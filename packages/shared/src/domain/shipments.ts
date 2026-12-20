@@ -22,6 +22,11 @@ export const returnSchema = z.object({
 export type Return = z.infer<typeof returnSchema>;
 
 export const shipmentItemSchema = z.object({
+  /** A bundle line names the bundle; its components are what fulfilment picks. */
+  bundleId: label.optional(),
+  components: z
+    .array(z.object({ offerId: label, quantity: z.int().min(1).max(999) }))
+    .optional(),
   offerId: label,
   productId: label,
   supplier: supplierId,

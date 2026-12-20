@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { seed } from "@shop/shared/data/seed";
 import { migrate } from "@shop/shared/data/migration/migrate";
 import { shopSchema } from "@shop/shared/domain/shop";
+import { apply } from "@shop/shared/data/shop_commands";
 import {
   bundleProblems,
   bundleStock,
@@ -120,5 +121,129 @@ describe("BUNDLE stock", () => {
       ),
     };
     expect(bundleStock(kit, empty)).toBe(0);
+  });
+});
+
+describe("BUNDLE in the cart, checkout and returns", () => {
+  const shopWithBundle = () => {
+    const shop = baseline();
+    const kit = bundle();
+    return { shop: { ...shop, bundles: [kit], cart: [] }, kit };
+  };
+
+  it("BUNDLE adds to the cart as one line priced as a bundle", () => {
+    const { shop, kit } = shopWithBundle();
+    const added = apply(shop, {
+      type: "quantity",
+      id: kit.id,
+      bundleId: kit.id,
+      value: 1,
+    } as never);
+    expect(added.cart).toHaveLength(1);
+    expect(added.cart[0]).toMatchObject({ id: kit.id, bundleId: kit.id, quantity: 1 });
+  });
+
+  it("BUNDLE checkout writes one line for the bundle, on the bundle's supplier shipment", () => {
+    const { shop, kit } = shopWithBundle();
+    const added = apply(shop, {
+      type: "quantity",
+      id: kit.id,
+      bundleId: kit.id,
+      value: 2,
+    } as never);
+    const order = apply(added, {
+      type: "checkout",
+      date: "2026-12-20T10:00:00.000Z",
+      delivery: {
+        recipient: "Nour",
+        phone: "+201000000000",
+        city: "Cairo",
+        district: added.zones[0].name,
+        address: "12 Nile Street",
+        notes: "",
+      },
+    } as never).orders[0];
+    const lines = order.items.filter((item) => item.id === kit.id);
+    expect(lines).toHaveLength(1);
+    expect(lines[0].price).toBe(kit.price);
+    const shipment = order.shipments!.find(
+      (candidate) => candidate.supplier === kit.supplier,
+    )!;
+    const item = shipment.items.find((candidate) => candidate.bundleId === kit.id)!;
+    expect(item.components).toEqual(kit.components);
+    expect(item.price).toBe(kit.price);
+    // The components' stock is what the bundle consumed.
+    for (const component of kit.components) {
+      const offer = added.products
+        .flatMap((product) => product.offers ?? [])
+        .find((candidate) => candidate.id === component.offerId)!;
+      expect(offer.stock).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it("BUNDLE refuses more than its components can supply", () => {
+    const { shop, kit } = shopWithBundle();
+    const index = indexOf(shop);
+    const room = bundleStock(kit, index);
+    expect(() =>
+      apply(shop, {
+        type: "quantity",
+        id: kit.id,
+        bundleId: kit.id,
+        value: room + 1,
+      } as never),
+    ).toThrow(/available quantity/);
+  });
+
+  it("BUNDLE returns record against the bundle line, not its components", () => {
+    const { shop, kit } = shopWithBundle();
+    const added = apply(shop, {
+      type: "quantity",
+      id: kit.id,
+      bundleId: kit.id,
+      value: 1,
+    } as never);
+    const placed = apply(added, {
+      type: "checkout",
+      date: "2026-12-01T10:00:00.000Z",
+      delivery: {
+        recipient: "Nour",
+        phone: "+201000000000",
+        city: "Cairo",
+        district: added.zones[0].name,
+        address: "12 Nile Street",
+        notes: "",
+      },
+    } as never);
+    const shipped = apply(placed, {
+      type: "advance",
+      role: "admin",
+      id: placed.orders[0].id,
+      stage: "Processing",
+      date: "2026-12-02T10:00:00.000Z",
+    } as never);
+    const delivered = apply(shipped, {
+      type: "advance",
+      role: "admin",
+      id: shipped.orders[0].id,
+      stage: "Shipped",
+      date: "2026-12-03T10:00:00.000Z",
+    } as never);
+    const item = delivered.orders[0].shipments![0].items.find(
+      (candidate) => candidate.bundleId === kit.id,
+    )!;
+    const returned = apply(delivered, {
+      type: "return",
+      role: "supplier",
+      supplier: kit.supplier,
+      orderId: delivered.orders[0].id,
+      offerId: item.offerId,
+      quantity: 1,
+      reason: "Wrong kit",
+      date: "2026-12-06T10:00:00.000Z",
+    } as never);
+    const shipment = returned.orders[0].shipments![0];
+    expect(shipment.returns).toHaveLength(1);
+    expect(shipment.returns[0].sku).toBe(item.sku);
   });
 });

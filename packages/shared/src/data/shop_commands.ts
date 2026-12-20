@@ -1,4 +1,5 @@
 import { quote, zoneSchema, zonesSchema, type Zone } from "../domain/delivery";
+import { bundleById, bundleStock } from "../domain/bundles";
 import { offerId } from "../domain/offers";
 import { deliveryFee } from "../domain/shipments";
 import { activeSupplierId, defaultSuppliers, type SupplierId } from "../domain/suppliers";
@@ -62,6 +63,8 @@ export type Action =
       type: "quantity";
       /** The offer the customer picked; without it the product's first offer is used. */
       offerId?: string;
+      /** Set when the customer is adding a bundle rather than a single product. */
+      bundleId?: string;
       packSize?: number;
       id: string;
       value: number;
@@ -476,6 +479,55 @@ export function apply(current: Shop, action: Action): Shop {
         : [action.id, ...state.saved];
       break;
     case "quantity": {
+      if (action.bundleId) {
+        const kit = (state.bundles ?? []).find(
+          (candidate) => candidate.id === action.bundleId,
+        );
+        const index = {
+          bundles: state.bundles ?? [],
+          offers: products.flatMap((product) =>
+            (product.offers ?? []).map((offer) => ({
+              id: offer.id,
+              productId: offer.productId,
+              supplier: offer.supplier,
+              stock: offer.stock,
+            })),
+          ),
+        };
+        check(kit && kit.status === "Published", "This bundle is not available.");
+        const room = bundleStock(kit!, index);
+        const inCart = cart
+          .filter((item) => item.bundleId === action.bundleId)
+          .reduce((sum, item) => sum + item.quantity, 0);
+        check(
+          action.value === 0 ||
+            (Number.isInteger(action.value) &&
+              action.value > 0 &&
+              inCart + action.value <= room),
+          "Check the available quantity.",
+        );
+        if (action.value > 0 && !state.settings.multiSupplierCart) {
+          const others = cart.filter(
+            (item) =>
+              item.bundleId !== action.bundleId &&
+              (bundleById(state.bundles ?? [], item.bundleId ?? "")?.supplier ??
+                products.find((candidate) => candidate.id === item.id)?.offers?.[0]
+                  ?.supplier) !== kit!.supplier,
+          );
+          check(!others.length, "Your cart can only hold items from one supplier.");
+        }
+        const existing = cart.find((item) => item.bundleId === action.bundleId);
+        if (action.value === 0)
+          state.cart = cart.filter((item) => item !== existing);
+        else if (existing) existing.quantity = action.value;
+        else
+          cart.push({
+            id: action.bundleId,
+            bundleId: action.bundleId,
+            quantity: action.value,
+          });
+        break;
+      }
       const p = products.find((p) => p.id === action.id);
       const value = action.value;
       const offer =
@@ -565,7 +617,59 @@ export function apply(current: Shop, action: Action): Shop {
       if (action.remember) saveLocation(state, details.data);
       check(cart.length > 0, "Your cart is empty.");
       const suppliers = state.suppliers?.length ? state.suppliers : defaultSuppliers();
-      const items = cart.map(({ id, offerId: lineOffer, quantity, options, packSize }) => {
+      const items = cart.map(({ id, offerId: lineOffer, bundleId: lineBundle, quantity, options, packSize }) => {
+        if (lineBundle) {
+          const kit = (state.bundles ?? []).find(
+            (candidate) => candidate.id === lineBundle,
+          );
+          check(kit && kit.status === "Published", "This bundle is not available.");
+          const index = {
+            bundles: state.bundles ?? [],
+            offers: products.flatMap((product) =>
+              (product.offers ?? []).map((offer) => ({
+                id: offer.id,
+                productId: offer.productId,
+                supplier: offer.supplier,
+                stock: offer.stock,
+              })),
+            ),
+          };
+          check(
+            bundleStock(kit!, index) >= quantity,
+            "Check the available quantity.",
+          );
+          // The components are what actually leaves the shelf.
+          for (const component of kit!.components) {
+            for (const product of products) {
+              const offer = product.offers?.find(
+                (candidate) => candidate.id === component.offerId,
+              );
+              if (!offer) continue;
+              offer.stock = Math.max(
+                0,
+                offer.stock - component.quantity * quantity,
+              );
+              offer.version++;
+              product.stock = offer.stock;
+              product.version++;
+            }
+          }
+          return {
+            id: kit!.id,
+            bundleId: kit!.id,
+            components: kit!.components,
+            offerId: undefined,
+            supplier: kit!.supplier,
+            owner: "supplier" as const,
+            options: {},
+            name: kit!.name,
+            ar: kit!.ar,
+            image: kit!.image,
+            price: kit!.price,
+            packSize: undefined,
+            quantity,
+          };
+        }
         const units = quantity * (packSize ?? 1);
         const p = products.find((p) => p.id === id);
         check(
@@ -620,6 +724,9 @@ export function apply(current: Shop, action: Action): Shop {
           deliveryFee: charge.fee,
           feeSource: charge.source,
           items: lines.map((line) => ({
+            bundleId: (line as { bundleId?: string }).bundleId,
+            components: (line as { components?: { offerId: string; quantity: number }[] })
+              .components,
             offerId: (line as { offerId?: string }).offerId ?? offerId(line.id, supplier),
             productId: line.id,
             supplier: supplier as (typeof suppliers)[number]["id"],

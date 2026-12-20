@@ -147,6 +147,8 @@ const line = z.object({
   packSize: packSize.optional(),
   /** The offer a cart line is keyed by; `id` stays for older saved carts. */
   offerId: text.optional(),
+  /** Set when the line is a bundle: the bundle is the purchasable unit. */
+  bundleId: text.optional(),
   id: text,
   options: z.record(text, text).optional(),
   quantity: z.int().positive().max(9999),
