@@ -7,6 +7,7 @@ import {
   LayoutGrid,
   Search,
   ShoppingCart,
+  Store,
   Tag,
   Truck,
   UserRound,
@@ -140,6 +141,18 @@ export function StoreHeader() {
             >
               <GraduationCap size={17} />
               {t("Kits")}
+            </button>
+            <button
+              className="inline"
+              aria-current={
+                location.pathname === routeNames.customer.suppliers
+                  ? "page"
+                  : undefined
+              }
+              onClick={() => navigate(routeNames.customer.suppliers)}
+            >
+              <Store size={17} />
+              {t("Suppliers")}
             </button>
             {collections.map((collection) => (
               <button

@@ -39,6 +39,16 @@ function ProductDetailsScreen({ id, packed }: { id: string; packed: boolean }) {
   }, []);
   const details = screen.status === "success" ? screen.details : undefined;
   const p = details?.product;
+  const { send } = useShop();
+  // Opening a product is what a person did, and the home page's rows are built from it. The
+  // record is written once per product opened: the store update re-renders this screen, and an
+  // effect that fired again on every render would keep writing.
+  const visited = useRef("");
+  useEffect(() => {
+    if (!p || visited.current === p.id) return;
+    visited.current = p.id;
+    send({ type: "view", id: p.id });
+  }, [p, send]);
   const pack = p?.pack?.size === packSize ? p?.pack : undefined;
   return (
     <div className="product-page" ref={root}>

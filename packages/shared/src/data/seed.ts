@@ -163,6 +163,8 @@ export function seed(): Shop {
     settings: { submissions: true, review: true, multiSupplierCart: true },
     saved: [],
     lists: [],
+    followedSuppliers: [],
+    recentlyViewed: [],
     cart: [
       { id: "D101", quantity: 1 },
       { id: "D103", quantity: 1 },

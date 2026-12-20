@@ -2,6 +2,7 @@ import { quote, zoneSchema, zonesSchema, type Zone } from "../domain/delivery";
 import { bundleAvailable, bundleById, bundleStock } from "../domain/bundles";
 import { offerId } from "../domain/offers";
 import { listCartLines, listKey, purchasingListSchema } from "../domain/lists";
+import { afterVisit } from "../domain/recent";
 import { aggregateStage, deliveryFee } from "../domain/shipments";
 import { activeSupplierId, defaultSuppliers, type SupplierId } from "../domain/suppliers";
 import { supplierForOwner } from "./migration/mappings";
@@ -52,6 +53,8 @@ export type Action =
   | { type: "visibility"; role: Role; target: Version }
   | { type: "setting"; role: Role; key: keyof Shop["settings"]; value: boolean }
   | { type: "favorite"; id: string }
+  | { type: "follow"; supplier: string }
+  | { type: "view"; id: string }
   | { type: "zone"; role: "admin"; zone: Zone }
   | {
       type: "newBanner";
@@ -617,6 +620,28 @@ export function apply(current: Shop, action: Action): Shop {
         ? state.saved.filter((id) => id !== action.id)
         : [action.id, ...state.saved];
       break;
+    case "view": {
+      // A visit is a fact about the person, not a claim about the catalogue: an id that is no
+      // longer published is simply not recorded.
+      if (
+        !products.some(
+          (product) => product.id === action.id && product.status === "Published",
+        )
+      )
+        break;
+      state.recentlyViewed = afterVisit(state.recentlyViewed, action.id);
+      break;
+    }
+    case "follow": {
+      check(
+        (state.suppliers ?? []).some((supplier) => supplier.id === action.supplier),
+        "This supplier is no longer here.",
+      );
+      state.followedSuppliers = state.followedSuppliers.includes(action.supplier)
+        ? state.followedSuppliers.filter((id) => id !== action.supplier)
+        : [action.supplier, ...state.followedSuppliers];
+      break;
+    }
     case "quantity": {
       if (action.bundleId) {
         const kit = (state.bundles ?? []).find(

@@ -620,6 +620,9 @@ export function demoShop(options: DemoOptions = {}): Shop {
     accent: "Ocean",
     settings: { submissions: true, review: true, multiSupplierCart: true },
     saved: products.filter((product) => product.status === "Published").slice(0, 6).map((product) => product.id),
+    // The shopper already follows one seller, so the followed-sellers row has something in it.
+    followedSuppliers: sellers.slice(0, 1).map((seller) => seller.id),
+    recentlyViewed: products.filter((product) => product.status === "Published").slice(20, 24).map((product) => product.id),
     // A shopper's own list, so the surface has something real in it on a first visit.
     lists: [
       {

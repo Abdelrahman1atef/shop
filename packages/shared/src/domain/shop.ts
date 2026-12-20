@@ -233,6 +233,10 @@ export const shopSchema = z
     saved: z.array(text),
     /** The person's own purchasing lists; personal, never shared or approved. */
     lists: z.array(purchasingListSchema).default([]),
+    /** Sellers this shopper follows; a shopper following a seller, not a seller's list. */
+    followedSuppliers: z.array(text).default([]),
+    /** Products this shopper opened, newest first, for the home page rows. */
+    recentlyViewed: z.array(text).default([]),
   })
   .refine((shop) => {
     const ids = new Set(shop.categories.map((c) => c.id));

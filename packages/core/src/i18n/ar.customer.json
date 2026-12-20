@@ -187,5 +187,15 @@
   "Every year": "كل السنوات",
   "products": "منتجات",
   "{{count}} in stock": "متوفر {{count}}",
-  "Add kit to cart": "أضف الحقيبة إلى السلة"
+  "Add kit to cart": "أضف الحقيبة إلى السلة",
+  "Suppliers": "الموردون",
+  "Follow a seller to keep their offers close and see them on your home page.": "تابع مورّدًا لتبقى عروضه قريبة وتظهر في صفحتك الرئيسية.",
+  "No suppliers yet.": "لا يوجد موردون بعد.",
+  "Follow": "متابعة",
+  "Following": "تتابعه",
+  "Unfollowed": "تم إلغاء المتابعة",
+  "offers in stock": "عرضًا متوفرًا",
+  "Recently viewed": "شوهدت مؤخرًا",
+  "From suppliers you follow": "من موردين تتابعهم",
+  "View product": "عرض المنتج"
 }

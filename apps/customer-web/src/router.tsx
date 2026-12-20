@@ -11,6 +11,7 @@ import { checkoutRoutes } from "./features/checkout/router/checkout_routes";
 import { ordersRoutes } from "@shop/shared/features/orders/router/orders_routes";
 import { listsRoutes } from "./features/lists/router/lists_routes";
 import { kitsRoutes } from "./features/kits/router/kits_routes";
+import { suppliersRoutes } from "./features/suppliers/router/suppliers_routes";
 import { storePagesRoutes } from "@shop/shared/features/store-pages/router/store_pages_public_routes";
 import { StoreLayout } from "./layout/StoreLayout";
 
@@ -33,6 +34,7 @@ export const storefrontRoutes: RouteObject[] = [
           ...ordersRoutes,
           ...listsRoutes,
           ...kitsRoutes,
+          ...suppliersRoutes,
           ...storePagesRoutes,
           { path: "*", element: <NotFoundView /> },
         ],
