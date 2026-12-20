@@ -18,12 +18,14 @@ export function ProductCard({
 }) {
   const { t, label, money } = useLocale();
   const navigate = useNavigate();
-  const pack = packed ? p.pack : undefined;
+  const pack = p.pack;
+  /* A pack product shows its pack price on every card, not only in the pack scopes. */
   const listing = pack
     ? { ...p, price: pack.price, original: pack.original }
     : p;
+  const packedCard = packed && !!pack;
   const unavailable = !!pack && p.stock < pack.size;
-  const href = "/#" + routeNames.customer.product(p.id, !!pack);
+  const href = "/#" + routeNames.customer.product(p.id, packedCard);
   return (
     <article className="product">
       <a
@@ -72,13 +74,13 @@ export function ProductCard({
         <button
           className="primary add"
           onClick={() =>
-            navigate(routeNames.customer.product(p.id, !unavailable && !!pack))
+            navigate(routeNames.customer.product(p.id, !unavailable && packedCard))
           }
         >
           {t(
             unavailable
               ? "View single unit"
-              : pack
+              : packedCard
                 ? "Choose package"
                 : "Choose options",
           )}
