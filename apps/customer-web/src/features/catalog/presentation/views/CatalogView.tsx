@@ -57,7 +57,7 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
           {category ? label(category) : t(scope ?? "Home")}{" "}
           {!emptySearch && <small>({products.length})</small>}
         </h1>
-        {products.length > 0 && (
+        {products.length > 0 && !emptySearch && (
         <select
           aria-label={t("Sort by")}
           value={sort}
