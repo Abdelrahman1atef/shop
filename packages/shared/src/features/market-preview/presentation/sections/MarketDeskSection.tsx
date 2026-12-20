@@ -32,14 +32,12 @@ import {
   useLoading,
   Variant,
 } from "../widgets/market";
-import { Directory } from "./DirectorySection";
 import { useLocale } from "@shop/core/i18n";
 import { Records } from "../widgets/Records";
 import "../styles/market-desk.css";
 
 const tabs = {
   home: ["Overview", LayoutDashboard],
-  people: ["People", Users],
   applications: ["Marketplace", Store],
   catalog: ["Catalog", Boxes],
   orders: ["Commerce", Truck],
@@ -55,20 +53,19 @@ const tabs = {
   delivery: ["Delivery", Truck],
   store: ["Storefront", Store],
   customers: ["Customers", Users],
-  team: ["Team", Users],
   reports: ["Reports", ChartColumn],
   support: ["Support", LifeBuoy],
 } as const;
 type Tab = keyof typeof tabs;
 const adminTabs: Tab[][] = [
-  ["home", "people", "applications"],
+  ["home", "applications"],
   ["catalog", "orders", "finance"],
   ["marketing", "content", "operations", "governance"],
 ];
 const supplierTabs: Tab[][] = [
   ["home", "products", "inventory", "pricing"],
   ["orders", "returns", "delivery", "store", "customers"],
-  ["finance", "team", "reports", "support"],
+  ["finance", "reports", "support"],
 ];
 export function MarketDesk({
   admin = false,
@@ -156,10 +153,6 @@ export function MarketDesk({
             <Overview seller={scope} />
           ) : id === "orders" || id === "returns" ? (
             <Fulfillment seller={scope} />
-          ) : id === "team" || id === "people" ? (
-            <Directory
-              organization={admin ? undefined : suppliers[seller].name}
-            />
           ) : id === "finance" || id === "reports" ? (
             <Statements seller={scope} />
           ) : (

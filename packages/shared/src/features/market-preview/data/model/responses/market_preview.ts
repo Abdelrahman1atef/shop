@@ -213,12 +213,6 @@ export const previewSchema = z.object({
   applications: records(status),
   feedback: records(z.string()).default({}),
   drafts: records(records(z.string())).default({}),
-  accounts: records(z.string()),
-  memberships: records(z.string()),
-  permissions: records(z.array(z.string())),
-  invitations: z.array(
-    z.object({ organization: z.string(), role: z.string() }),
-  ),
   returns: records(z.string()),
   log: z.array(
     z.object({ scope: z.string(), action: z.string(), target: z.string() }),
@@ -306,10 +300,6 @@ export function samplePreview(): Preview {
       "Sinai Med": "Pending",
       "Oral Plus": "Approved",
     },
-    accounts: {},
-    memberships: {},
-    permissions: {},
-    invitations: [],
     returns: {},
     log: [],
     favorites: [0],

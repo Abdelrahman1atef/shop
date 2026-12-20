@@ -169,7 +169,7 @@ it("takes a proposal through catalog review without publishing a new product", a
   });
   expect(catalog.some((p) => p.name === "Specimen")).toBe(false);
 });
-it("requires verification and separates account and membership state", async () => {
+it("requires document verification before a supplier application is approved", async () => {
   mount("admin", "/applications");
   expect(screen.getByText(/Loading preview/)).toBeTruthy();
   fireEvent.click(await screen.findByText("Alex Dental"));
@@ -179,18 +179,6 @@ it("requires verification and separates account and membership state", async () 
     .forEach((el) => fireEvent.click(el));
   click("Approve");
   expect(snapshot().applications["Alex Dental"]).toBe("Approved");
-  mount("admin", "/people");
-  await screen.findByText("Nour");
-  fill("Search Users & permissions", "Dr Salma");
-  const rows = screen.getAllByRole("button", { name: "Dr Salma" });
-  expect(rows).toHaveLength(2);
-  fireEvent.click(rows[1]);
-  fill("Membership", "Suspended");
-  expect(screen.getByLabelText("Purchase").hasAttribute("disabled")).toBe(true);
-  expect(snapshot().accounts).toEqual({});
-  click("Close");
-  fill("Search Users & permissions", "none");
-  expect(screen.getByText("No matching records.")).toBeTruthy();
 });
 it("supports Arabic, empty lists, invalid links and recovery from damaged sample data", async () => {
   localStorage.setItem(key, "broken");

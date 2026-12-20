@@ -15,7 +15,7 @@ const groups: Record<string, string[]> = {
   ],
   content: ["Articles", "Workshops", "Store pages"],
   operations: ["Delivery zones", "Coverage", "Support"],
-  governance: ["Permissions", "Settings", "Activity history"],
+  governance: ["Settings", "Activity history"],
 };
 export function MarketAdminView() {
   return (
