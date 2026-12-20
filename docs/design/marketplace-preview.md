@@ -1,8 +1,8 @@
 # Kelancare marketplace design preview
 
-The approved design plan of 19 December 2026 covers a frontend exploration. The first approval milestone connects ten screens across the three existing Vite entry points. All prices, coverage, delivery dates, stock, permissions, verification documents and financial figures are examples. They establish no production rules.
+The approved design plan of 19 December 2026 covers a frontend exploration. The first approval milestone connects ten screens across the three existing Vite entry points. All prices, coverage, delivery dates, stock and financial figures are examples. They establish no production rules.
 
-## Approval screens
+## Screens
 
 | Screen | Local route | Sample interaction |
 | --- | --- | --- |
@@ -13,16 +13,15 @@ The approved design plan of 19 December 2026 covers a frontend exploration. The 
 | Buy Again | `/#/market/again` | Compare past and current prices. An unavailable rotary file links to alternatives without replacing the original. |
 | Supplier dashboard | `/supplier/#/market` | Switch suppliers and inspect today's shipment and listing queues. |
 | Offer editor | `/supplier/#/market/products` | Match a product by reference or barcode, edit one configuration or submit a proposal for review. |
-| Admin dashboard | `/admin/#/market` | Open an urgent task and review shipment, supplier or catalog status. |
-| Supplier verification | `/admin/#/market/applications` | Inspect sample documents or return a submission with feedback. |
-| People | `/admin/#/market/people` | Compare Dr Salma's personal and clinic memberships, preview permissions and simulate invitations. |
+| Admin dashboard | `/admin/#/market` | Open an urgent task and review shipment or catalog status. |
+| Supplier directory | `/admin/#/market/applications` | Inspect the sample suppliers and open a storefront. There is no applications queue. |
 
 ## Connected scenarios
 
 - In the supplier portal, select Cairo Dental and change the default Filtek price. The customer cart requires acceptance of the new price. Stock below the requested quantity blocks confirmation. The sample order K-2048 includes a delivered shipment and a delayed one. A return appears under the corresponding supplier and in admin Commerce.
-- Supplier Storefront includes sample onboarding and store-specific coverage. A submission appears in admin Marketplace. Catalog proposals and their feedback appear under Products. Review changes only the proposal status. The six master products stay fixed for this design milestone.
-- The customer store includes comparison with a differences filter, price targets, replenishment reminders, saved lists, clinic requests, editable kits, student collections, rewards and learning samples. No reminder, invitation or alert sends a message.
-- The management directories provide search, status filters, sorting, page selection, bulk review and record dialogs. Shipment queues also support simulated bulk advancement. Marketing, content, operations, governance settings, support and financial reporting are representative records, not complete management systems.
+- Supplier Storefront includes store-specific coverage. A submitted product appears in admin Catalog for review, and the supplier sees the decision and its note under Approval history. Catalog proposals and their feedback appear under Products. Review changes only the proposal status. The six master products stay fixed for this design milestone.
+- The customer store includes comparison with a differences filter, price targets, replenishment reminders, saved lists, editable clinic lists, kits, student collections, rewards and learning samples. No reminder or alert sends a message.
+- The management records provide search, status filters, sorting, page selection, bulk review and record dialogs. Shipment queues also support simulated bulk advancement. Marketing, content, operations, governance settings, support and financial reporting are representative records, not complete management systems.
 
 ## Isolation and verification
 
