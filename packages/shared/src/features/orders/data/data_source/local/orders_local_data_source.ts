@@ -11,10 +11,28 @@ export class OrdersLocalDataSource implements OrdersDataSource {
     return result.value;
   }
 
-  list({ limit, offset = 0, history, stage, search }: OrdersPage = {}): OrderList {
+  list({
+    limit,
+    offset = 0,
+    history,
+    stage,
+    search,
+    supplier,
+  }: OrdersPage = {}): OrderList {
     const orders = this.snapshot().orders;
+    // A supplier's board holds the orders that carry its lines, the same scope the accounting
+    // report uses, so mounting this screen in the supplier app cannot show the whole store.
+    const scoped = supplier
+      ? orders.filter(
+          (order) =>
+            (order.shipments ?? []).some(
+              (shipment) => shipment.supplier === supplier,
+            ) ||
+            order.items.some((item) => item.owner === "supplier"),
+        )
+      : orders;
     const query = (search ?? "").trim().replace(/^#/, "").toLowerCase();
-    const visible = orders
+    const visible = scoped
       .filter((order) => {
         if (history === "Delivered") return order.stage === "Delivered";
         if (history && history !== "All") return order.stage !== "Delivered";

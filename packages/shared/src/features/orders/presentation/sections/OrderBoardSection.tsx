@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Dialog } from "../../../../presentation/widgets/AppDialog";
 import { useLocale } from "@shop/core/i18n";
 import { useShopReload } from "../../../../state/use_shop";
+import type { Role } from "../../../../domain/shop";
 import { SkeletonCards, SkeletonGroup } from "@shop/core/ui";
 import { ScreenState } from "../../../../presentation/widgets/ScreenState";
 import { useOrderBoardScreen } from "../../state/use_order_board_screen";
@@ -13,7 +14,7 @@ import { orderStages } from "../../data/model/enums/order_scopes";
 import { OrderCard } from "../widgets/OrderCard";
 import { OrderDetailsSection } from "./OrderDetailsSection";
 
-export function OrderBoardSection() {
+export function OrderBoardSection({ role = "admin" }: { role?: Role } = {}) {
   const { t } = useLocale();
   const reload = useShopReload();
   const [stage, choose] = useState<(typeof orderStages)[number]>("All");
@@ -21,7 +22,7 @@ export function OrderBoardSection() {
   const [open, setOpen] = useState("");
   const [pageSize, setPageSize] = usePageSize("orders-board", 25);
   const [page, setPage] = useState(0);
-  const screen = useOrderBoardScreen({
+  const screen = useOrderBoardScreen(role, {
     limit: pageSize,
     offset: page * pageSize,
     stage,

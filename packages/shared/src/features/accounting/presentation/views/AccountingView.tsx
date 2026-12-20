@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import {
   ChartColumn,
   Package,
@@ -11,6 +12,10 @@ import { SkeletonCards, SkeletonGroup } from "@shop/core/ui";
 import { ScreenState } from "../../../../presentation/widgets/ScreenState";
 import { useAccountingScreen } from "../../state/use_accounting_screen";
 import { useAccountingStore } from "../../state/accounting_store";
+import {
+  Pagination,
+  usePageSize,
+} from "../../../../presentation/widgets/Pagination";
 import { useLocale } from "@shop/core/i18n";
 import { LineOptions, Photo } from "@shop/core/ui";
 import { lineKey } from "../../../../domain/options";
@@ -66,6 +71,19 @@ export function AccountingView({ role }: { role: Role }) {
     dates: [],
   };
   const byOrder = view === "order";
+  // The report is one document, so its two long lists are paged here: the sales lines and the
+  // by-order breakdown each keep their own page and size.
+  const [lineSize, setLineSize] = usePageSize("accounting-lines", 25);
+  const [linePage, setLinePage] = useState(0);
+  const [orderSize, setOrderSize] = usePageSize("accounting-orders", 25);
+  const [orderPage, setOrderPage] = useState(0);
+  // A new range or stage is a new report, so both lists go back to their first page.
+  useEffect(() => {
+    setLinePage(0);
+    setOrderPage(0);
+  }, [start, end, stage]);
+  const lineRows = products.slice(linePage * lineSize, (linePage + 1) * lineSize);
+  const orderRows = orders.slice(orderPage * orderSize, (orderPage + 1) * orderSize);
   // A range or a stage is a filter; with neither, an empty report means nothing has sold.
   const filtered = Boolean(start || end || stage !== "All");
   const metrics = [
@@ -243,7 +261,7 @@ export function AccountingView({ role }: { role: Role }) {
                 </div>
               </div>
               {byOrder ? (
-                <Breakdown orders={orders} />
+                <Breakdown orders={orderRows} />
               ) : (
                 <table>
                   <thead>
@@ -254,7 +272,7 @@ export function AccountingView({ role }: { role: Role }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {products.map(({ item, units, value }) => (
+                    {lineRows.map(({ item, units, value }) => (
                       <tr key={item.id}>
                         <th scope="row">
                           <div className="item inline">
@@ -275,6 +293,31 @@ export function AccountingView({ role }: { role: Role }) {
                     ))}
                   </tbody>
                 </table>
+              )}
+              {byOrder ? (
+                <Pagination
+                  page={orderPage}
+                  pageSize={orderSize}
+                  total={orders.length}
+                  onPage={setOrderPage}
+                  onPageSize={(size) => {
+                    setOrderSize(size);
+                    setOrderPage(0);
+                  }}
+                  label={t("Order pages")}
+                />
+              ) : (
+                <Pagination
+                  page={linePage}
+                  pageSize={lineSize}
+                  total={products.length}
+                  onPage={setLinePage}
+                  onPageSize={(size) => {
+                    setLineSize(size);
+                    setLinePage(0);
+                  }}
+                  label={t("Sales pages")}
+                />
               )}
             </section>
           </>

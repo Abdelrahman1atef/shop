@@ -3,6 +3,8 @@ import type { OrderList } from "../model/responses/orders";
 
 /** One page of orders, or every order when no limit is given. The filters narrow before paging. */
 export type OrdersPage = {
+  /** The session supplier: a supplier reads only the orders that carry its lines. */
+  supplier?: string;
   limit?: number;
   offset?: number;
   /** The customer history tabs: Delivered, or everything not delivered yet. */

@@ -5,7 +5,15 @@ import type { ProductList, ProductScope } from "../../model/responses/products";
 export class ProductsLocalDataSource implements ProductsDataSource {
   constructor(private readonly shop: ShopRepository) {}
 
-  list({ role, owner, status, query, limit, offset = 0 }: ProductScope): ProductList {
+  list({
+    role,
+    owner,
+    status,
+    query,
+    listing = "all",
+    limit,
+    offset = 0,
+  }: ProductScope): ProductList {
     const result = this.shop.read();
     if (result.isErr()) throw new Error(result.error.message);
     const shop = result.value;
@@ -15,6 +23,14 @@ export class ProductsLocalDataSource implements ProductsDataSource {
     const visible = products
       .filter((product) => owner === "all" || owner === product.owner)
       .filter((product) => status === "All" || product.status === status)
+      // The packages screen asks for packs, or for offers, instead of filtering a page it has.
+      .filter((product) =>
+        listing === "packages"
+          ? !!product.pack
+          : listing === "offers"
+            ? !!(product.original || product.pack?.original)
+            : true,
+      )
       .filter((product) =>
         [
           product.name,

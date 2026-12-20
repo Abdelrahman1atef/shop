@@ -10,12 +10,16 @@ import type {
 export class AccountingLocalDataSource implements AccountingDataSource {
   constructor(private readonly shop: ShopRepository) {}
 
-  report({ role, start, end, stage }: AccountingScope): AccountingReport {
+  report({ role, supplier, start, end, stage }: AccountingScope): AccountingReport {
     const result = this.shop.read();
     if (result.isErr()) throw new Error(result.error.message);
     // The admin reads the whole marketplace; a supplier reads only its own lines.
     return role === "admin"
       ? salesReport(result.value, role, { start, end, stage })
-      : supplierReport(result.value, activeSupplierId, { start, end, stage });
+      : supplierReport(result.value, supplier ?? activeSupplierId, {
+          start,
+          end,
+          stage,
+        });
   }
 }

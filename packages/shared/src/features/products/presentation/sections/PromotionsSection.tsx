@@ -1,11 +1,18 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Boxes, BadgePercent, PenLine, Search } from "lucide-react";
 import type { Product, Role } from "../../../../domain/shop";
 import { useLocale } from "@shop/core/i18n";
 import { useShop, useShopReload } from "../../../../state/use_shop";
 import { Photo, SkeletonCards, SkeletonGroup } from "@shop/core/ui";
 import { ScreenState } from "../../../../presentation/widgets/ScreenState";
-import { usePromotionsScreen } from "../../state/use_promotions_screen";
+import {
+  usePromotionsCounts,
+  usePromotionsScreen,
+} from "../../state/use_promotions_screen";
+import {
+  Pagination,
+  usePageSize,
+} from "../../../../presentation/widgets/Pagination";
 
 export function PromotionsSection({
   role,
@@ -16,36 +23,27 @@ export function PromotionsSection({
 }) {
   const { shop } = useShop();
   const reload = useShopReload();
-  const screen = usePromotionsScreen(role);
   const { t, label, money } = useLocale();
   const [filter, setFilter] = useState("All products");
   const [query, search] = useState("");
+  const [pageSize, setPageSize] = usePageSize("promotions", 25);
+  const [page, setPage] = useState(0);
+  const listing =
+    filter === "Packages" ? "packages" : filter === "Offers" ? "offers" : "all";
+  const screen = usePromotionsScreen(role, {
+    listing,
+    query,
+    limit: pageSize,
+    offset: page * pageSize,
+  });
+  const counts = usePromotionsCounts(role);
   const supplier = role === "supplier";
   const paused = supplier && !shop.settings.submissions;
-  const listings = screen.status === "success" ? screen.products : [];
-  function accepts(p: Product, choice: string) {
-    return choice === "Packages"
-      ? !!p.pack
-      : choice === "Offers"
-        ? !!(p.original || p.pack?.original)
-        : true;
-  }
-  const rows = listings
-    .filter(
-      (p) =>
-        accepts(p, filter) &&
-        [p.name, p.brand, p.ar, p.id]
-          .join(" ")
-          .toLowerCase()
-          .includes(query.trim().toLowerCase()),
-    )
-    .sort(
-      (a, b) =>
-        Number(!!b.pack) * 2 +
-        Number(!!b.original) -
-        Number(!!a.pack) * 2 -
-        Number(!!a.original),
-    );
+  const rows = screen.status === "success" ? screen.products : [];
+  const total = screen.status === "success" ? screen.total : 0;
+  // A new filter or search is a new result set, so it starts at the first page.
+  useEffect(() => setPage(0), [filter, query]);
+
   // The filter and the search both narrow a list that may still hold rows.
   const narrowed = filter !== "All products" || Boolean(query.trim());
   const empty = narrowed
@@ -85,7 +83,13 @@ export function PromotionsSection({
               onClick={() => setFilter(choice)}
             >
               {t(choice)}{" "}
-              <span>{listings.filter((p) => accepts(p, choice)).length}</span>
+              <span>
+                {choice === "Packages"
+                  ? counts.packages
+                  : choice === "Offers"
+                    ? counts.offers
+                    : counts.all}
+              </span>
             </button>
           ))}
         </div>
@@ -189,6 +193,19 @@ export function PromotionsSection({
           })}
         </div>
       </ScreenState>
+      {screen.status === "success" && (
+        <Pagination
+          page={page}
+          pageSize={pageSize}
+          total={total}
+          onPage={setPage}
+          onPageSize={(size) => {
+            setPageSize(size);
+            setPage(0);
+          }}
+          label={t("Package pages")}
+        />
+      )}
     </div>
   );
 }

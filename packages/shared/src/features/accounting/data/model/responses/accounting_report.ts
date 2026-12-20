@@ -1,7 +1,10 @@
 import type { Role, Shop } from "../../../../../domain/shop";
+import type { SupplierId } from "../../../../../domain/suppliers";
 
 export type AccountingScope = {
   role: Role;
+  /** The session supplier: the report is that supplier's lines, not one fixed supplier's. */
+  supplier?: SupplierId;
   start?: string;
   end?: string;
   stage?: "All" | "Processing" | "Shipped" | "Delivered";
