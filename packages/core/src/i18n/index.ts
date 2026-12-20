@@ -3,7 +3,7 @@ import { initReactI18next, useTranslation } from "react-i18next";
 import ar from "./ar.base.json";
 import marketAr from "./market-ar.json";
 import { formatMoney } from "../utils/money";
-import { formatDate } from "../utils/dates";
+import { formatDate, formatDayMonth, formatTime } from "../utils/dates";
 import { formatNumber } from "../utils/number";
 import { appConfig } from "../config/app";
 
@@ -58,10 +58,13 @@ export function useLocale() {
     t,
     rtl,
     language: i18n.language,
+    locale,
     toggle: () => switchLanguage(rtl ? "en" : "ar"),
     label: (p: { name: string; ar?: string }) => (rtl && p.ar ? p.ar : p.name),
     money: (cents: number) => formatMoney(cents, locale),
     number: (value: number) => formatNumber(value, locale),
     date: (value: string) => formatDate(value, locale),
+    dayMonth: (value: string) => formatDayMonth(value, locale),
+    time: (value: string) => formatTime(value, locale),
   };
 }

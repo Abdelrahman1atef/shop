@@ -10,6 +10,7 @@ import { type Order, type Role, stages, total } from "../../../../domain/shop";
 import { useShopReload } from "../../../../state/use_shop";
 import { SkeletonCards, SkeletonGroup } from "@shop/core/ui";
 import { ScreenState } from "../../../../presentation/widgets/ScreenState";
+import { DateField } from "../../../../presentation/widgets/DateField";
 import { useAccountingScreen } from "../../state/use_accounting_screen";
 import { useAccountingStore } from "../../state/accounting_store";
 import {
@@ -56,7 +57,7 @@ function Breakdown({ orders }: { orders: Order[] }) {
 }
 export function AccountingView({ role }: { role: Role }) {
   const reload = useShopReload();
-  const { t, label, money, date, rtl, number } = useLocale();
+  const { t, label, money, date, dayMonth, number } = useLocale();
   // The filters live in the store so the report hook and the fields agree on one range.
   const { start, end, stage, view, setStart, setEnd, setStage, setView } =
     useAccountingStore();
@@ -92,11 +93,6 @@ export function AccountingView({ role }: { role: Role }) {
     { title: "Order count", value: number(orders.length), icon: ShoppingBag },
     { title: "Units ordered", value: number(units), icon: Package },
   ];
-  const dayFormat = new Intl.DateTimeFormat(rtl ? "ar-EG" : "en-GB", {
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
   const peak = dates.reduce((max, [, amount]) => Math.max(amount, max), 1);
   const reset = () => {
     setStart("");
@@ -115,28 +111,18 @@ export function AccountingView({ role }: { role: Role }) {
         {t("Dates are day/month/year.")}
       </p>
       <div className="report-filters inline">
-        <label>
-          {t("From")}
-          <input
-            type="date"
-            lang={rtl ? "ar-EG" : "en-GB"}
-            dir="ltr"
-            value={start}
-            max={end || undefined}
-            onChange={(e) => setStart(e.target.value)}
-          />
-        </label>
-        <label>
-          {t("To")}
-          <input
-            type="date"
-            lang={rtl ? "ar-EG" : "en-GB"}
-            dir="ltr"
-            value={end}
-            min={start || undefined}
-            onChange={(e) => setEnd(e.target.value)}
-          />
-        </label>
+        <DateField
+          label={t("From")}
+          value={start}
+          max={end || undefined}
+          onChange={setStart}
+        />
+        <DateField
+          label={t("To")}
+          value={end}
+          min={start || undefined}
+          onChange={setEnd}
+        />
         <label>
           {t("Status")}
           <select
@@ -219,7 +205,7 @@ export function AccountingView({ role }: { role: Role }) {
                             ),
                           }}
                         />
-                        <small>{dayFormat.format(new Date(day))}</small>
+                        <small>{dayMonth(day)}</small>
                       </div>
                     ))}
                   </div>
