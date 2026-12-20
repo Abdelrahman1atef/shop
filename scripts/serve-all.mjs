@@ -101,17 +101,15 @@ if (preview) {
         app,
         child,
         startupError: null,
-        viteReady: false,
         output: "",
       };
+      // Both listeners are attached here, synchronously, before this callback returns and
+      // before anything is awaited, so no early output is lost. The output is diagnostic
+      // only: readiness is decided by probing the server, never by what Vite prints.
       const forwardOutput = (stream, chunk) => {
-        const text = chunk.toString();
-        entry.output = (entry.output + text).slice(-8_000);
+        entry.output = (entry.output + chunk.toString()).slice(-8_000);
         if (stream === "stdout") process.stdout.write(chunk);
         else process.stderr.write(chunk);
-        entry.viteReady =
-          /\bVITE v[\d.]+\s+ready in/.test(entry.output) &&
-          entry.output.includes(`http://localhost:${app.port}${app.prefix}`);
       };
       child.stdout.on("data", (chunk) => forwardOutput("stdout", chunk));
       child.stderr.on("data", (chunk) => forwardOutput("stderr", chunk));
