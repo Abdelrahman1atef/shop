@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { PenLine, Truck, Undo2 } from "lucide-react";
 import { useLocale } from "@shop/core/i18n";
+import { Button, Card, Field } from "@shop/core/ui";
 import { WorkspaceTitle } from "@shop/shared/presentation/widgets/WorkspaceTitle";
 import { Dialog } from "@shop/shared/presentation/widgets/AppDialog";
 import { parsePrice, type Role } from "@shop/shared/domain/shop";
@@ -27,7 +28,7 @@ export function SuppliersView({ role }: { role: Role }) {
   return (
     <>
       <WorkspaceTitle title={t("Suppliers")} />
-      <div className="panel stack">
+      <Card className="stack">
         <p className="muted">
           {t(
             "Each supplier prepares its own orders and sets its own return window. A buyer sees both on the product page, and the return window is what the return command enforces.",
@@ -39,7 +40,7 @@ export function SuppliersView({ role }: { role: Role }) {
               (product.offers ?? []).some((offer) => offer.supplier === supplier.id),
             ).length;
             return (
-              <article className="panel supplier-card stack" key={supplier.id}>
+              <Card as="article" size="compact" className="supplier-card stack" key={supplier.id}>
                 <div className="between">
                   <div className="inline">
                     <span className="badge">{supplier.initials}</span>
@@ -53,10 +54,10 @@ export function SuppliersView({ role }: { role: Role }) {
                     </div>
                   </div>
                   {role === "admin" && (
-                    <button className="text-link" onClick={() => edit(supplier)}>
+                    <Button variant="text" onClick={() => edit(supplier)}>
                       <PenLine size={16} />
                       {t("Edit terms")}
-                    </button>
+                    </Button>
                   )}
                 </div>
                 <ul className="stack supplier-terms">
@@ -80,11 +81,11 @@ export function SuppliersView({ role }: { role: Role }) {
                       : t("Delivery fee") + " " + money(supplier.fee)}
                   </li>
                 </ul>
-              </article>
+              </Card>
             );
           })}
         </div>
-      </div>
+      </Card>
       {editing && (
         <SupplierEditor supplier={editing} close={() => edit(null)} />
       )}
@@ -156,82 +157,80 @@ function SupplierEditor({
     <Dialog title={t("Supplier terms")} close={close}>
       <form className="stack supplier-editor" onSubmit={submit} noValidate>
         <div className="pair">
-          <label>
-            {t("English name")}
+          <Field label={t("English name")}>
             <input dir="ltr" maxLength={60} {...register("name")} required />
-          </label>
-          <label>
-            {t("Arabic name")}
+          </Field>
+          <Field label={t("Arabic name")}>
             <input dir="rtl" lang="ar" maxLength={60} {...register("ar")} required />
-          </label>
+          </Field>
         </div>
         <div className="pair">
-          <label>
-            {t("Area")}
+          <Field label={t("Area")}>
             <input maxLength={60} {...register("area")} required />
-          </label>
-          <label>
-            {t("Delivery fee (EGP)")}
+          </Field>
+          <Field
+            label={t("Delivery fee (EGP)")}
+            hint={t("Leave the delivery fee empty to charge the zone rate.")}
+            error={valid ? undefined : t("Use an amount with up to two decimals.")}
+          >
             <input
               inputMode="decimal"
               placeholder={t("Zone rate")}
               {...register("fee")}
               aria-invalid={!valid}
             />
-          </label>
+          </Field>
         </div>
-        <small>
-          {t("Leave the delivery fee empty to charge the zone rate.")}
-        </small>
         <div className="pair">
-          <label>
-            {t("Preparation days")}
+          <Field label={t("Preparation days")}>
             <input
               type="number"
               min={0}
               max={30}
               {...register("prepDays", { valueAsNumber: true })}
             />
-          </label>
-          <label>
-            {t("Return window (days)")}
+          </Field>
+          <Field
+            label={t("Return window (days)")}
+            hint={t(
+              "The return window starts when the shipment is delivered, and a return dated later than it is refused.",
+            )}
+          >
             <input
               type="number"
               min={0}
               max={90}
               {...register("returnWindowDays", { valueAsNumber: true })}
             />
-          </label>
+          </Field>
         </div>
-        <small>
-          {t(
-            "The return window starts when the shipment is delivered, and a return dated later than it is refused.",
-          )}
-        </small>
-        <label>
-          {t("Return policy (English)")}
-          <textarea rows={2} maxLength={160} dir="ltr" {...register("returnPolicy")} />
-        </label>
-        <label>
-          {t("Return policy (Arabic)")}
-          <textarea rows={2} maxLength={160} dir="rtl" lang="ar" {...register("returnPolicyAr")} />
-        </label>
-        <small>
-          {t(
+        <Field
+          label={t("Return policy (English)")}
+          hint={t(
             "The window above is the number the store enforces and the number a buyer sees; keep it out of the sentence so the two cannot disagree.",
           )}
-        </small>
-        <label>
-          {t("Short policy note")}
+        >
+          <textarea rows={2} maxLength={160} dir="ltr" {...register("returnPolicy")} />
+        </Field>
+        <Field label={t("Return policy (Arabic)")}>
+          <textarea
+            rows={2}
+            maxLength={160}
+            dir="rtl"
+            lang="ar"
+            {...register("returnPolicyAr")}
+          />
+        </Field>
+        <Field label={t("Short policy note")}>
           <input maxLength={80} {...register("policy")} />
-        </label>
+        </Field>
         <div className="between">
-          <button className="text-link" type="button" onClick={close}>
+          <Button variant="text" onClick={close}>
             {t("Cancel")}
-          </button>
-          <button className="primary" disabled={isSubmitting || !valid}>
+          </Button>
+          <Button type="submit" disabled={isSubmitting || !valid}>
             {t("Save supplier")}
-          </button>
+          </Button>
         </div>
       </form>
     </Dialog>

@@ -1,7 +1,16 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { ArrowDown, ArrowUp, PenLine, Search, X } from "lucide-react";
-import { AppSwitch, SkeletonCards, SkeletonGroup } from "@shop/core/ui";
+import { ArrowDown, ArrowUp, PenLine, Search } from "lucide-react";
+import {
+  AppSwitch,
+  Button,
+  Card,
+  Checkbox,
+  Chip,
+  Field,
+  SkeletonCards,
+  SkeletonGroup,
+} from "@shop/core/ui";
 import { useLocale } from "@shop/core/i18n";
 import { routeNames } from "@shop/core/router/route_names";
 import { WorkspaceTitle } from "@shop/shared/presentation/widgets/WorkspaceTitle";
@@ -38,7 +47,7 @@ function HomeRows() {
   const { t } = useLocale();
   const [editing, edit] = useState<HomeSectionId | null>(null);
   return (
-    <div className="panel stack home-page">
+    <Card className="stack home-page">
       <p className="muted">
         {t(
           "Rows appear on the storefront home page in this order. A hidden row is not shown at all.",
@@ -72,7 +81,7 @@ function HomeRows() {
           </div>
         )}
       </ScreenState>
-    </div>
+    </Card>
   );
 }
 
@@ -108,18 +117,15 @@ function RowCard({
     }
     if (section.id === "bestSellers" && section.products.length)
       return `${number(section.products.length)} ${t("picked products")}`;
-    if (section.id === "hero")
-      return `${number(section.limit)} ${t("slides")}`;
+    if (section.id === "hero") return `${number(section.limit)} ${t("slides")}`;
     return `${t("Shows up to")} ${number(section.limit)} ${t("items")}`;
   }, [section, categories, number, t]);
   return (
-    <article className="panel home-row" data-row={section.id}>
+    <Card as="article" size="compact" className="home-row" data-row={section.id}>
       <div className="between">
         <div className="inline">
           <strong>{name}</strong>
-          <span className={"pill " + (section.visible ? "Published" : "Hidden")}>
-            {t(section.visible ? "Shown" : "Hidden")}
-          </span>
+          <Chip plain label={t(section.visible ? "Shown" : "Hidden")} />
           {written && written !== name && <small>{written}</small>}
         </div>
         <div className="inline row-controls">
@@ -128,49 +134,66 @@ function RowCard({
             checked={section.visible}
             onChange={(visible) =>
               send(
-                { type: "homeSection", role: "admin", section: { ...section, visible } },
+                {
+                  type: "homeSection",
+                  role: "admin",
+                  section: { ...section, visible },
+                },
                 "Row saved",
               )
             }
           />
-          <button
-            className="icon"
+          <Button
+            variant="ghost"
+            iconOnly
             aria-label={t("Move up") + " " + name}
             title={t("Move up")}
             disabled={first}
             onClick={() =>
-              send({ type: "moveHomeSection", role: "admin", id: section.id, step: -1 })
+              send({
+                type: "moveHomeSection",
+                role: "admin",
+                id: section.id,
+                step: -1,
+              })
             }
           >
             <ArrowUp size={17} />
-          </button>
-          <button
-            className="icon"
+          </Button>
+          <Button
+            variant="ghost"
+            iconOnly
             aria-label={t("Move down") + " " + name}
             title={t("Move down")}
             disabled={last}
             onClick={() =>
-              send({ type: "moveHomeSection", role: "admin", id: section.id, step: 1 })
+              send({
+                type: "moveHomeSection",
+                role: "admin",
+                id: section.id,
+                step: 1,
+              })
             }
           >
             <ArrowDown size={17} />
-          </button>
-          <button className="text-link" aria-expanded={editing} onClick={edit}>
+          </Button>
+          <Button variant="text" aria-expanded={editing} onClick={edit}>
             <PenLine size={16} />
             {t(editing ? "Close" : "Edit")}
-          </button>
+          </Button>
         </div>
       </div>
       <small className="muted">{summary}</small>
       {section.id === "hero" && (
         <small className="muted">
           {t("The slides themselves are edited in Home banners.")}{" "}
-          <button
-            className="text-link"
+          <Button
+            variant="text"
+            size="sm"
             onClick={() => navigate(routeNames.admin.banners)}
           >
             {t("Home banners")}
-          </button>
+          </Button>
         </small>
       )}
       {editing && (
@@ -181,7 +204,7 @@ function RowCard({
           close={edit}
         />
       )}
-    </article>
+    </Card>
   );
 }
 
@@ -210,25 +233,27 @@ function RowEditor({
     <div className="stack row-editor">
       {section.id !== "hero" && (
         <div className="pair">
-          <label>
-            {t("Heading in English")}
+          <Field label={t("Heading in English")}>
             <input
               dir="ltr"
               maxLength={60}
               value={draft.title.en}
-              onChange={(e) => set({ title: { ...draft.title, en: e.target.value } })}
+              onChange={(e) =>
+                set({ title: { ...draft.title, en: e.target.value } })
+              }
             />
-          </label>
-          <label>
-            {t("Heading in Arabic")}
+          </Field>
+          <Field label={t("Heading in Arabic")}>
             <input
               dir="rtl"
               lang="ar"
               maxLength={60}
               value={draft.title.ar}
-              onChange={(e) => set({ title: { ...draft.title, ar: e.target.value } })}
+              onChange={(e) =>
+                set({ title: { ...draft.title, ar: e.target.value } })
+              }
             />
-          </label>
+          </Field>
         </div>
       )}
       <small>
@@ -236,49 +261,42 @@ function RowEditor({
           "Leave a heading empty to keep the store's own wording. The heading is the row's title on the home page.",
         )}
       </small>
-      <label>
-        {t(section.id === "hero" ? "Slides shown" : "Items shown")}
+      <Field label={t(section.id === "hero" ? "Slides shown" : "Items shown")}>
         <input
           type="number"
           min={1}
           max={24}
           value={draft.limit}
-          onChange={(e) => set({ limit: Math.max(1, Math.min(24, Number(e.target.value) || 1)) })}
+          onChange={(e) =>
+            set({ limit: Math.max(1, Math.min(24, Number(e.target.value) || 1)) })
+          }
         />
-      </label>
+      </Field>
       {section.id === "categories" && (
         <div className="stack">
           <strong>{t("Categories on this row")}</strong>
-          <small>
-            {t("Leave empty to show every listed category.")}
-          </small>
+          <small>{t("Leave empty to show every listed category.")}</small>
           <div className="picker-list">
-            {categories.map((category) => {
-              const on = draft.categories.includes(category.id);
-              return (
-                <label className="inline picker-row" key={category.id}>
-                  <input
-                    type="checkbox"
-                    checked={on}
-                    onChange={() =>
-                      set({
-                        categories: on
-                          ? draft.categories.filter((id) => id !== category.id)
-                          : categories
-                              .filter(
-                                (candidate) =>
-                                  draft.categories.includes(candidate.id) ||
-                                  candidate.id === category.id,
-                              )
-                              .map((candidate) => candidate.id),
-                      })
-                    }
-                  />
-                  <bdi>{label(category)}</bdi>
-                  {!category.listed && <small>{t("Hidden in navigation")}</small>}
-                </label>
-              );
-            })}
+            {categories.map((category) => (
+              <Checkbox
+                key={category.id}
+                label={label(category)}
+                checked={draft.categories.includes(category.id)}
+                onChange={(on) =>
+                  set({
+                    categories: on
+                      ? categories
+                          .filter(
+                            (candidate) =>
+                              draft.categories.includes(candidate.id) ||
+                              candidate.id === category.id,
+                          )
+                          .map((candidate) => candidate.id)
+                      : draft.categories.filter((id) => id !== category.id),
+                  })
+                }
+              />
+            ))}
           </div>
           <small className="muted">
             {number(pickedCategories.length)} {t("selected")}
@@ -294,11 +312,10 @@ function RowEditor({
         />
       )}
       <div className="between">
-        <button className="text-link" onClick={close} type="button">
+        <Button variant="text" onClick={close}>
           {t("Close")}
-        </button>
-        <button
-          className="primary"
+        </Button>
+        <Button
           disabled={!dirty}
           onClick={() => {
             if (
@@ -311,7 +328,7 @@ function RowEditor({
           }}
         >
           {t("Save row")}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -348,48 +365,47 @@ function ProductPicker({
       {pickedRows.length > 0 && (
         <div className="inline picked">
           {pickedRows.map((product) => (
-            <span className="pill" key={product.id}>
-              <bdi>{label(product)}</bdi>
-              <button
-                aria-label={t("Remove") + " " + product.name}
-                onClick={() => choose(picked.filter((id) => id !== product.id))}
-              >
-                <X size={14} />
-              </button>
-            </span>
+            <Chip
+              key={product.id}
+              label={label(product)}
+              removeLabel={t("Remove") + " " + product.name}
+              onRemove={() => choose(picked.filter((id) => id !== product.id))}
+            />
           ))}
         </div>
       )}
-      <label className="inline">
-        <Search size={18} />
-        <input
-          type="search"
-          aria-label={t("Search products")}
-          placeholder={t("Search products")}
-          value={query}
-          onChange={(e) => search(e.target.value)}
-        />
-      </label>
+      <Field label={t("Search products")}>
+        <span className="inline">
+          <Search size={18} />
+          <input
+            type="search"
+            placeholder={t("Search products")}
+            value={query}
+            onChange={(e) => search(e.target.value)}
+          />
+        </span>
+      </Field>
       {term && (
         <div className="picker-list">
-          {matches.length === 0 && <small>{t("No products match your search.")}</small>}
+          {matches.length === 0 && (
+            <small>{t("No products match your search.")}</small>
+          )}
           {matches.map((product) => {
             const on = picked.includes(product.id);
             return (
-              <label className="inline picker-row" key={product.id}>
-                <input
-                  type="checkbox"
-                  checked={on}
-                  disabled={!on && picked.length >= 24}
-                  onChange={() =>
-                    choose(on ? picked.filter((id) => id !== product.id) : [...picked, product.id])
-                  }
-                />
-                <bdi>{label(product)}</bdi>
-                <small>
-                  <bdi>{product.id}</bdi> · {t(product.status)}
-                </small>
-              </label>
+              <Checkbox
+                key={product.id}
+                label={label(product) + " · " + product.id}
+                checked={on}
+                disabled={!on && picked.length >= 24}
+                onChange={() =>
+                  choose(
+                    on
+                      ? picked.filter((id) => id !== product.id)
+                      : [...picked, product.id],
+                  )
+                }
+              />
             );
           })}
         </div>

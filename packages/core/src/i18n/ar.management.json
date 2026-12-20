@@ -215,5 +215,6 @@
   "slides": "شرائح",
   "Return policy (English)": "سياسة الإرجاع (بالإنجليزية)",
   "Return policy (Arabic)": "سياسة الإرجاع (بالعربية)",
-  "The window above is the number the store enforces and the number a buyer sees; keep it out of the sentence so the two cannot disagree.": "المدة أعلاه هي الرقم الذي يطبّقه المتجر ويراه المشتري، فلا تكتبه داخل الجملة حتى لا يختلفا."
+  "The window above is the number the store enforces and the number a buyer sees; keep it out of the sentence so the two cannot disagree.": "المدة أعلاه هي الرقم الذي يطبّقه المتجر ويراه المشتري، فلا تكتبه داخل الجملة حتى لا يختلفا.",
+  "Use an amount with up to two decimals.": "استخدم مبلغًا يتضمن منزلتين عشريتين على الأكثر."
 }

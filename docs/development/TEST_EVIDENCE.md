@@ -31,6 +31,15 @@ pages, the supplier terms and the upload-only photo rule land here.
   refusal, a saved old listing, the composed storefront in both languages at 360 and 1440, and the
   two policy pages, under `/downloads/captures/admin-control` in the run that produced them. Not
   a browser matrix: 390 and 768 were not captured for the new screens.
+- Rebased onto `design/one-system` (`5c3306d`). The composer, the suppliers screen and the store
+  pages editor now build from `@shop/core/ui`: `Card` for their surfaces, `Button` for every
+  action, `Field` for every labelled input, `Checkbox` for the pickers, `Chip` for the row state
+  and the picked products, and `ChipToggle` for the page and language tabs. Their own stylesheets
+  keep only the local layout, with every spacing value on a token.
+- Two i18n keys are still missing Arabic in this branch: "Applied filters" and "Search and filter
+  products", both introduced by `design/one-system` in the catalogue toolbar. They are the keys
+  that branch is red on, and its follow-up commit carries them. Every key this branch adds has
+  Arabic in the bundle its app registers.
 
 ## Data model review round · 2026-12-20
 

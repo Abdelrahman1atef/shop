@@ -1,4 +1,5 @@
-/* The supplier registry: one card per supplier, with its commercial promises. */
+/* The supplier registry: what is local to the screen. The card, the button and the field come
+   from @shop/core/ui; this file only lays the roster out and sizes the initials mark. */
 .supplier-cards {
   display: grid;
   gap: var(--grid-gap);
@@ -24,6 +25,6 @@
 }
 
 /* The action keeps to one line so a narrow card does not split "Edit terms" in two. */
-.supplier-card .text-link {
+.supplier-card .btn {
   white-space: nowrap;
 }

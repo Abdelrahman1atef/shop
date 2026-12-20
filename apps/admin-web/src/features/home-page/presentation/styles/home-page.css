@@ -1,10 +1,7 @@
-/* The home page composer: one card per storefront row, with its own small form. */
+/* The home page composer: what is genuinely local to the screen. The card, the button, the
+   chip, the checkbox and the field come from @shop/core/ui; this file only lays the rows out. */
 .home-rows {
   gap: var(--space-3);
-}
-
-.home-row {
-  gap: var(--space-2);
 }
 
 .home-row .row-controls {
@@ -19,6 +16,7 @@
   border-block-start: 1px solid var(--border);
 }
 
+/* A list of picks long enough to scroll rather than push the card open. */
 .picker-list {
   display: grid;
   gap: var(--space-2);
@@ -30,35 +28,7 @@
   background: var(--soft);
 }
 
-.picker-row {
-  gap: var(--space-3);
-  min-height: var(--space-6);
-}
-
-.picker-row input[type="checkbox"] {
-  inline-size: var(--space-5);
-  block-size: var(--space-5);
-}
-
 .home-row .picked {
   gap: var(--space-2);
   flex-wrap: wrap;
-}
-
-.home-row .picked .pill {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.home-row .picked .pill button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: var(--space-5);
-  block-size: var(--space-5);
-  border: 0;
-  background: none;
-  color: inherit;
-  cursor: pointer;
 }
