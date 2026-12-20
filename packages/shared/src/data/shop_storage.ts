@@ -124,6 +124,14 @@ async function hydrate() {
  */
 function loadRaw(raw: string) {
   if (raw === last) return;
+  // The snapshot as it was before the migration is what makes the migration reversible, so it
+  // is kept before anything is applied.
+  try {
+    if (idb) void writeSnapshot(previousSnapshotKey, raw);
+    else localStorage.setItem(previousShopStorageKey, raw);
+  } catch {
+    /* keeping the previous copy is best effort */
+  }
   try {
     const data = JSON.parse(raw);
     if (data.delivery && !data.delivery.id) data.delivery.id = "legacy";
