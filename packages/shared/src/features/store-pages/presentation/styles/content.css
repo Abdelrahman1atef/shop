@@ -4,14 +4,14 @@
 }
 .content-panel .between {
   flex-wrap: wrap;
-  gap: 14px;
+  gap: var(--space-3);
 }
 .content-panel > .between {
   border-block-end: 1px solid var(--border);
-  padding-block-end: 16px;
+  padding-block-end: var(--space-4);
 }
 .copy-form label {
-  gap: 6px;
+  gap: var(--space-1);
   font-weight: 550;
   font-size: 14px;
 }
@@ -27,11 +27,11 @@
 }
 .copy-form .page-intro,
 .copy-form .page-body {
-  padding: 22px;
+  padding: var(--space-5);
 }
 .copy-actions {
   border-block-start: 1px solid var(--border);
-  padding-block-start: 18px;
+  padding-block-start: var(--space-4);
 }
 .accent-picker {
   flex-wrap: wrap;
@@ -66,7 +66,7 @@
   white-space: pre-line;
 }
 .change-copy p {
-  margin-block-start: 12px;
+  margin-block-start: var(--space-3);
 }
 .banner-preview {
   padding: var(--space-lg);
@@ -82,7 +82,7 @@
 }
 .banner-preview h3 {
   font-size: 26px;
-  margin-block: 12px;
+  margin-block: var(--space-3);
 }
 .content-panel > .between > .order-filters {
   flex: 1;
@@ -95,7 +95,7 @@
   grid-template-columns: minmax(0, 1fr);
 }
 .banner-config label.stack {
-  gap: 6px;
+  gap: var(--space-1);
   font-weight: 600;
 }
 .banner-config fieldset {
@@ -106,7 +106,7 @@
 }
 .banner-config legend {
   font-weight: 600;
-  margin-block-end: 6px;
+  margin-block-end: var(--space-1);
 }
 .banner-config input[type="checkbox"] {
   accent-color: var(--action);
@@ -143,13 +143,13 @@ dialog:has(.banner-new) {
 }
 .banner-new label:not(.inline) {
   display: grid;
-  gap: 6px;
+  gap: var(--space-1);
   font-size: 14px;
   font-weight: 600;
 }
 .banner-new section {
   min-width: 0;
-  gap: 12px;
+  gap: var(--space-3);
 }
 .banner-new fieldset {
   padding: 0;

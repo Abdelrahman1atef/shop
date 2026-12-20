@@ -5,8 +5,8 @@
 .crumbs {
   color: var(--muted);
   font-size: 14px;
-  margin-block-end: 26px;
-  gap: 12px;
+  margin-block-end: var(--space-5);
+  gap: var(--space-3);
 }
 .crumbs button {
   white-space: nowrap;
@@ -20,8 +20,8 @@
 .product-layout {
   display: grid;
   grid-template-columns: minmax(0, 0.97fr) minmax(0, 1fr);
-  column-gap: clamp(36px, 5vw, 88px);
-  row-gap: 40px;
+  column-gap: clamp(var(--space-6), 5vw, var(--space-7));
+  row-gap: var(--space-6);
   align-items: start;
 }
 .gallery {
@@ -75,21 +75,21 @@
   top: 18px;
   inset-inline-start: 18px;
   font-size: 14px;
-  padding: 6px 12px;
+  padding: var(--space-1) var(--space-3);
 }
 .gallery-controls {
   justify-content: center;
   gap: var(--space);
-  margin-block-start: 18px;
+  margin-block-start: var(--space-4);
 }
 .thumbnails {
   display: flex;
   justify-content: center;
-  gap: 12px;
+  gap: var(--space-3);
 }
 .thumbnails button {
   width: 72px;
-  padding: 3px;
+  padding: var(--space-1);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 13px;
@@ -109,33 +109,33 @@ dialog:has(.zoom-shot) {
   overflow: hidden;
 }
 .purchase {
-  padding-block: 7px;
+  padding-block: var(--space-2);
   overflow-wrap: anywhere;
 }
 .purchase-meta {
   font-size: 14px;
   color: var(--muted);
-  gap: 14px;
+  gap: var(--space-3);
   flex-wrap: wrap;
 }
 .purchase-meta strong {
   font-size: 17px;
   color: var(--accent-text);
   border-inline-end: 1px solid var(--border);
-  padding-inline-end: 14px;
+  padding-inline-end: var(--space-3);
 }
 .availability,
 .sold-out {
   margin-inline-start: auto;
   color: var(--green);
   background: var(--success-bg);
-  padding: 5px 12px;
+  padding: var(--space-1) var(--space-3);
   border-radius: 40px;
   font-weight: 600;
   font-size: 13px;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--space-2);
 }
 .availability i {
   background: currentColor;
@@ -148,7 +148,7 @@ dialog:has(.zoom-shot) {
   background: var(--danger-bg);
 }
 .purchase h1 {
-  margin-block: 14px 10px;
+  margin-block: var(--space-3) var(--space-2);
   font-size: clamp(30px, 2.75vw, 43px);
   font-weight: 720;
 }
@@ -162,8 +162,8 @@ dialog:has(.zoom-shot) {
   font-size: 16px;
 }
 .purchase .price {
-  margin-block: 19px 22px;
-  gap: 15px;
+  margin-block: var(--space-4) var(--space-5);
+  gap: var(--space-4);
 }
 .purchase .price strong {
   font-size: 28px;
@@ -176,7 +176,7 @@ dialog:has(.zoom-shot) {
   border-top: 1px solid var(--border);
 }
 .choice {
-  margin: 22px 0 0;
+  margin: var(--space-5) 0 0;
   padding: 0;
   border: 0;
   min-width: 0;
@@ -184,17 +184,17 @@ dialog:has(.zoom-shot) {
 .choice legend {
   font-weight: 650;
   padding: 0;
-  margin-block-end: 11px;
+  margin-block-end: var(--space-3);
 }
 .choice legend span {
   color: var(--accent-text);
-  margin-inline-start: 6px;
+  margin-inline-start: var(--space-1);
   font-size: 14px;
 }
 .choice-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 9px;
+  gap: var(--space-2);
 }
 .choice-list label {
   position: relative;
@@ -217,7 +217,7 @@ dialog:has(.zoom-shot) {
   gap: var(--space-sm);
   min-width: 52px;
   min-height: 44px;
-  padding: 9px 15px;
+  padding: var(--space-2) var(--space-4);
   border-radius: 11px;
   border: 1px solid var(--field-border);
   font-size: 14px;
@@ -246,13 +246,13 @@ dialog:has(.zoom-shot) {
 .choice-list.shades {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 7px;
+  gap: var(--space-2);
 }
 .shades span {
   min-width: 0;
   flex-direction: column;
-  padding: 8px 1px;
-  gap: 5px;
+  padding: var(--space-2) 1px;
+  gap: var(--space-1);
   font-size: 13px;
 }
 .shades i {
@@ -268,12 +268,12 @@ dialog:has(.zoom-shot) {
 }
 .options small {
   display: block;
-  margin-block-start: 13px;
+  margin-block-start: var(--space-3);
 }
 .buy {
   display: flex;
-  gap: 14px;
-  margin-block-start: 30px;
+  gap: var(--space-3);
+  margin-block-start: var(--space-6);
 }
 .buy .stepper {
   gap: 0;
@@ -296,9 +296,9 @@ dialog:has(.zoom-shot) {
   flex-wrap: wrap;
 }
 .buy bdi {
-  padding-inline-start: 13px;
+  padding-inline-start: var(--space-3);
   border-inline-start: 1px solid var(--action-divider);
-  margin-inline-start: 4px;
+  margin-inline-start: var(--space-1);
 }
 .payment {
   color: var(--muted);
@@ -311,11 +311,11 @@ dialog:has(.zoom-shot) {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 9%;
-  padding-block: 34px;
+  padding-block: var(--space-6);
 }
 .details-facts h2 {
   font-size: 21px;
-  margin-block-end: 19px;
+  margin-block-end: var(--space-4);
 }
 .details-facts svg {
   color: var(--accent-text);
@@ -326,8 +326,8 @@ dialog:has(.zoom-shot) {
 .details-facts dl > div {
   display: flex;
   justify-content: space-between;
-  gap: 14px;
-  padding-block: 9px;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
   font-size: 14px;
 }
 .details-facts dl > div + div {
@@ -343,13 +343,13 @@ dialog:has(.zoom-shot) {
   overflow-wrap: anywhere;
 }
 .details-facts p {
-  margin-block: 26px 12px;
+  margin-block: var(--space-5) var(--space-3);
 }
 .details-facts p svg {
   color: var(--green);
 }
 .related h2 {
-  margin-block: 38px 19px;
+  margin-block: var(--space-6) var(--space-4);
 }
 @media (min-width: 801px) and (max-width: 1100px) {
   .product-layout {
@@ -357,7 +357,7 @@ dialog:has(.zoom-shot) {
   }
   .buy .primary {
     font-size: 14px;
-    padding-inline: 8px;
+    padding-inline: var(--space-2);
   }
 }
 @media (max-width: 800px) {
@@ -371,8 +371,8 @@ dialog:has(.zoom-shot) {
   }
   .details-facts {
     grid-template-columns: 1fr;
-    gap: 26px;
-    padding-block: 24px;
+    gap: var(--space-5);
+    padding-block: var(--space-5);
   }
   .purchase {
     padding: 0;
@@ -382,12 +382,12 @@ dialog:has(.zoom-shot) {
   }
   .gallery-controls {
     gap: var(--space-sm);
-    margin-block-start: 13px;
+    margin-block-start: var(--space-3);
   }
   .crumbs {
-    margin-block-end: 16px;
+    margin-block-end: var(--space-4);
     font-size: 12px;
-    gap: 6px;
+    gap: var(--space-1);
   }
   .gallery-stage {
     border-radius: 16px;
@@ -399,25 +399,25 @@ dialog:has(.zoom-shot) {
     font-size: 15px;
   }
   .purchase .price {
-    margin-block: 12px 16px;
+    margin-block: var(--space-3) var(--space-4);
   }
   .choice-list span {
-    padding: 9px 11px;
+    padding: var(--space-2) var(--space-3);
   }
   .choice-list {
     gap: var(--space-sm);
   }
   .buy {
-    gap: 9px;
-    margin-block-start: 22px;
+    gap: var(--space-2);
+    margin-block-start: var(--space-5);
   }
   .buy .primary {
     font-size: 14px;
-    padding: 9px;
-    gap: 6px;
+    padding: var(--space-2);
+    gap: var(--space-1);
   }
   .buy bdi {
-    padding-inline-start: 7px;
+    padding-inline-start: var(--space-2);
     margin-inline-start: 1px;
   }
   .buy .stepper button {
@@ -429,7 +429,7 @@ dialog:has(.zoom-shot) {
     font-size: 12px;
   }
   .choice-list.shades {
-    gap: 4px;
+    gap: var(--space-1);
   }
   .buy bdi {
     border: 0;
@@ -437,7 +437,7 @@ dialog:has(.zoom-shot) {
     width: 100%;
   }
   .buy .primary {
-    gap: 2px 8px;
+    gap: 2px var(--space-2);
   }
 }
 .pack-choice label {
@@ -445,7 +445,7 @@ dialog:has(.zoom-shot) {
 }
 .pack-choice span {
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 118px;
 }
 .pack-choice input:disabled + span {

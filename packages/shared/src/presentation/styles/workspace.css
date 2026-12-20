@@ -7,19 +7,19 @@
 .workspace aside {
   background: var(--surface);
   border-inline-end: 1px solid var(--border);
-  padding: 24px 16px;
+  padding: var(--space-5) var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: 30px;
+  gap: var(--space-6);
 }
 .workspace .logo {
-  margin-inline: 10px;
+  margin-inline: var(--space-2);
 }
 .identity {
-  padding: 14px;
+  padding: var(--space-3);
   background: var(--soft);
   border-radius: 12px;
-  gap: 11px;
+  gap: var(--space-3);
   font-size: 14px;
 }
 .identity span {
@@ -33,18 +33,18 @@
 .workspace small {
   display: block;
   font-size: 12px;
-  margin-block-start: 3px;
+  margin-block-start: var(--space-1);
 }
 .tabs {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: var(--space-1);
 }
 .tabs button {
   display: flex;
-  gap: 13px;
+  gap: var(--space-3);
   align-items: center;
-  padding: 13px 16px;
+  padding: var(--space-3) var(--space-4);
   color: var(--muted);
   border-radius: var(--radius-sm);
   font-size: 14px;
@@ -60,10 +60,10 @@
   font-size: 12px;
   min-width: 21px;
   border-radius: 20px;
-  padding: 1px 5px;
+  padding: 1px var(--space-1);
 }
 .switcher {
-  padding: 17px 14px;
+  padding: var(--space-4) var(--space-3);
   border-top: 1px solid var(--border);
 }
 .switcher .apps {
@@ -72,24 +72,24 @@
 }
 .bar {
   background: var(--surface);
-  padding: 20px 4%;
+  padding: var(--space-4) 4%;
   border-bottom: 1px solid var(--border);
   font-size: 14px;
 }
 .bar > div {
-  gap: 20px;
+  gap: var(--space-4);
 }
 .demo {
   background: var(--accent-soft);
   color: var(--accent-text);
   font-size: 12px;
   font-weight: 630;
-  padding: 5px 10px;
+  padding: var(--space-1) var(--space-2);
   border-radius: 9px;
 }
 .desk {
   width: min(92%, 1210px);
-  margin: 36px auto;
+  margin: var(--space-6) auto;
   gap: var(--space-lg);
 }
 .desk-title h1 {
@@ -100,19 +100,19 @@
   background: var(--accent-soft);
   color: var(--accent-text);
   font-size: 14px;
-  padding: 14px 18px;
+  padding: var(--space-3) var(--space-4);
 }
 .metrics {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 15px;
+  gap: var(--space-4);
 }
 .metrics button,
 .panel {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 21px;
+  padding: var(--space-5);
 }
 .metrics button {
   text-align: start;
@@ -136,7 +136,7 @@
 .metrics strong {
   display: block;
   font-size: 30px;
-  margin-block-start: 10px;
+  margin-block-start: var(--space-2);
   letter-spacing: -0.03em;
 }
 .listings {
@@ -145,15 +145,15 @@
 }
 .listings > .between,
 .listings > p {
-  padding: 20px 24px;
+  padding: var(--space-4) var(--space-5);
 }
 .record {
   display: grid;
   grid-template-columns: minmax(180px, 2.2fr) 1fr 0.55fr 0.9fr 1.35fr;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
   border-block-start: 1px solid var(--border);
-  padding: 16px 24px;
+  padding: var(--space-4) var(--space-5);
   font-size: 14px;
 }
 .table-head {
@@ -161,13 +161,13 @@
   font-weight: 550;
   background: var(--soft);
   color: var(--muted);
-  padding-block: 12px;
+  padding-block: var(--space-3);
 }
 .table-head span:last-child {
   text-align: end;
 }
 .item {
-  gap: 14px;
+  gap: var(--space-3);
   overflow-wrap: anywhere;
 }
 .item strong {
@@ -189,18 +189,18 @@
   font-size: 13px;
 }
 .operations .inline {
-  gap: 6px;
+  gap: var(--space-1);
 }
 .operations .primary {
-  padding: 7px 10px;
-  gap: 4px;
+  padding: var(--space-2) var(--space-2);
+  gap: var(--space-1);
   font-size: 13px;
   min-height: 32px;
 }
 .tools label {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding-inline-start: 12px;
+  padding-inline-start: var(--space-3);
   color: var(--muted);
   min-width: 0;
 }
@@ -214,12 +214,12 @@
   font-size: 14px;
 }
 .setting {
-  padding-block: 12px 24px;
+  padding-block: var(--space-3) var(--space-5);
   border-bottom: 1px solid var(--border);
 }
 .setting p {
   font-size: 14px;
-  margin-block-start: 6px;
+  margin-block-start: var(--space-1);
   max-width: 65ch;
 }
 .switch {
@@ -227,7 +227,7 @@
   border-radius: 40px;
   width: 48px;
   flex: none;
-  padding: 4px;
+  padding: var(--space-1);
 }
 .switch::before {
   content: "";
@@ -248,13 +248,13 @@
 }
 .editor label {
   display: grid;
-  gap: 6px;
+  gap: var(--space-1);
   min-width: 0;
   font-weight: 550;
 }
 .pair {
   display: grid;
-  gap: 14px;
+  gap: var(--space-3);
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .editor fieldset {
@@ -265,7 +265,7 @@
 }
 .editor legend {
   font-weight: 550;
-  margin-block-end: 8px;
+  margin-block-end: var(--space-2);
 }
 .photos {
   display: grid;
@@ -273,7 +273,7 @@
   gap: var(--space-sm);
 }
 .photos button {
-  padding: 6px;
+  padding: var(--space-1);
   border: 1px solid var(--border);
   border-radius: 8px;
 }
@@ -292,24 +292,24 @@
     grid-template-columns: 195px minmax(0, 1fr);
   }
   .workspace aside {
-    padding-inline: 9px;
+    padding-inline: var(--space-2);
   }
   .record {
-    padding-inline: 14px;
+    padding-inline: var(--space-3);
     font-size: 13px;
     grid-template-columns: minmax(160px, 2fr) 1fr 0.45fr 0.9fr 1.5fr;
   }
   .item {
-    gap: 9px;
+    gap: var(--space-2);
   }
   .operations {
-    gap: 9px;
+    gap: var(--space-2);
   }
   .metrics button {
-    padding: 14px;
+    padding: var(--space-3);
   }
   .metrics {
-    gap: 10px;
+    gap: var(--space-2);
   }
   .desk {
     width: 95%;
@@ -321,16 +321,16 @@
     flex-direction: column;
   }
   .workspace aside {
-    gap: 12px;
+    gap: var(--space-3);
     display: grid;
     grid-template-columns: 1fr auto;
-    padding: 12px 3% 0;
+    padding: var(--space-3) 3% 0;
   }
   .workspace .logo {
     margin-inline: 0;
   }
   .identity {
-    padding: 4px 11px;
+    padding: var(--space-1) var(--space-3);
   }
   .identity small,
   .identity span {
@@ -343,21 +343,21 @@
   }
   .tabs button {
     gap: var(--space-sm);
-    padding: 10px;
+    padding: var(--space-2);
   }
   .switcher {
     grid-column: 1/-1;
-    padding: 7px;
+    padding: var(--space-2);
   }
   .switcher .apps {
     flex-direction: row;
     font-size: 13px;
   }
   .bar {
-    padding: 10px 3%;
+    padding: var(--space-2) 3%;
   }
   .desk {
-    margin-block-start: 23px;
+    margin-block-start: var(--space-5);
   }
 }
 @media (max-width: 760px) {
@@ -374,8 +374,8 @@
   }
   .desk-title button {
     font-size: 13px;
-    padding-inline: 9px;
-    gap: 4px;
+    padding-inline: var(--space-2);
+    gap: var(--space-1);
   }
   .metrics {
     grid-template-columns: 1fr 1fr;
@@ -385,12 +385,12 @@
   }
   .metrics strong {
     font-size: 24px;
-    margin-block-start: 4px;
+    margin-block-start: var(--space-1);
   }
   .record {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px;
+    gap: var(--space-3);
   }
   .table-head {
     display: none;
@@ -411,20 +411,20 @@
     min-height: 32px;
   }
   .listings > .between {
-    padding: 14px;
+    padding: var(--space-3);
   }
   .tools select {
     max-width: 44%;
   }
   .photos {
-    gap: 4px;
+    gap: var(--space-1);
   }
   .photos button {
-    padding: 3px;
+    padding: var(--space-1);
   }
   .editor input,
   .editor select {
-    padding-inline: 8px;
+    padding-inline: var(--space-2);
   }
 }
 
@@ -460,11 +460,11 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   font-size: 14px;
-  padding: 9px 14px;
+  padding: var(--space-2) var(--space-3);
 }
 .order-filters span {
   font-size: 12px;
-  margin-inline-start: 6px;
+  margin-inline-start: var(--space-1);
   color: var(--muted);
 }
 .order-filters button[aria-pressed="true"],
@@ -476,14 +476,14 @@
 .order-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
-  gap: 18px;
+  gap: var(--space-4);
   align-items: stretch;
 }
 .order-grid .order {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 20px;
+  gap: var(--space-3);
+  padding: var(--space-4);
   border-top: 3px solid var(--border);
   min-width: 0;
 }
@@ -497,16 +497,16 @@
   border-top-color: var(--accent-text);
 }
 .order-grid .order > small {
-  margin-block: -12px 2px;
+  margin-block: calc(-1 * var(--space-3)) 2px;
 }
 .order-grid .order-total {
   margin-block-start: auto;
   border-top: 1px solid var(--border);
-  padding-block-start: 15px;
+  padding-block-start: var(--space-4);
   flex-wrap: wrap;
 }
 .order-grid .line {
-  gap: 10px;
+  gap: var(--space-2);
 }
 .order-grid .line .photo {
   width: 43px;
@@ -556,8 +556,8 @@ dialog:has(.editor) {
 }
 .editor-actions {
   border-top: 1px solid var(--border);
-  padding-block-start: 17px;
-  gap: 10px;
+  padding-block-start: var(--space-4);
+  gap: var(--space-2);
 }
 .editor-actions .primary {
   justify-self: end;
@@ -571,11 +571,11 @@ dialog:has(.editor) {
 .image-picker {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
+  gap: var(--space-3);
 }
 .image-picker .photos {
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 7px;
+  gap: var(--space-2);
 }
 .drop-zone {
   display: grid;
@@ -585,7 +585,7 @@ dialog:has(.editor) {
   background: var(--soft);
   color: var(--accent-text);
   border: 1.5px dashed var(--accent-border);
-  padding: 18px 10px;
+  padding: var(--space-4) var(--space-2);
   min-height: 153px;
   border-radius: 13px;
 }
@@ -606,22 +606,22 @@ dialog:has(.editor) {
   color: var(--red);
 }
 .template-buttons {
-  gap: 6px;
-  margin-block-start: 12px;
+  gap: var(--space-1);
+  margin-block-start: var(--space-3);
 }
 .template-buttons button {
-  gap: 4px;
+  gap: var(--space-1);
   font-size: 13px;
-  padding: 7px 10px;
+  padding: var(--space-2) var(--space-2);
 }
 .option-editor-row {
-  margin-block-start: 13px;
+  margin-block-start: var(--space-3);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 10px 14px 14px;
+  padding: var(--space-2) var(--space-3) var(--space-3);
 }
 .option-editor-row .pair {
-  margin-block-start: 6px;
+  margin-block-start: var(--space-1);
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   font-size: 13px;
 }
@@ -631,12 +631,12 @@ dialog:has(.editor) {
   color: var(--muted);
 }
 .option-preview {
-  margin-block-start: 9px;
-  gap: 6px;
+  margin-block-start: var(--space-2);
+  gap: var(--space-1);
 }
 .option-preview bdi {
   font-size: 12px;
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
   background: var(--soft);
   border-radius: 6px;
   overflow-wrap: anywhere;
@@ -647,7 +647,7 @@ dialog:has(.editor) {
   font-weight: 650;
 }
 .option-editor .warning {
-  margin-block-start: 12px;
+  margin-block-start: var(--space-3);
 }
 @media (max-width: 760px) {
   .editor,
@@ -661,14 +661,14 @@ dialog:has(.editor) {
     justify-self: stretch;
   }
   .order-filters {
-    gap: 6px;
+    gap: var(--space-1);
   }
   .order-filters button {
     font-size: 13px;
-    padding: 7px 10px;
+    padding: var(--space-2) var(--space-2);
   }
   .order-grid .order {
-    padding: 15px;
+    padding: var(--space-4);
   }
 }
 @media (max-width: 440px) {
@@ -683,11 +683,11 @@ dialog:has(.editor) {
 .owner-tabs {
   display: flex;
   border-block-end: 1px solid var(--border);
-  gap: clamp(12px, 3vw, 40px);
-  padding-inline: 22px;
+  gap: clamp(var(--space-3), 3vw, var(--space-6));
+  padding-inline: var(--space-5);
 }
 .owner-tabs button {
-  padding-block: 17px;
+  padding-block: var(--space-4);
   font-size: 14px;
   color: var(--muted);
   border-block-end: 3px solid transparent;
@@ -698,7 +698,7 @@ dialog:has(.editor) {
 }
 .owner-tabs span {
   background: var(--soft);
-  padding: 2px 8px;
+  padding: 2px var(--space-2);
   font-size: 12px;
   border-radius: var(--radius);
 }
@@ -706,7 +706,7 @@ dialog:has(.editor) {
   background: var(--accent-soft);
 }
 .option-editor legend .demo {
-  margin-inline-start: 6px;
+  margin-inline-start: var(--space-1);
 }
 .template-buttons {
   display: grid;
@@ -715,8 +715,8 @@ dialog:has(.editor) {
 .template-buttons button {
   text-align: start;
   align-items: flex-start;
-  padding: 10px;
-  gap: 8px;
+  padding: var(--space-2);
+  gap: var(--space-2);
 }
 .template-buttons svg {
   margin-block-start: 2px;
@@ -724,7 +724,7 @@ dialog:has(.editor) {
 .template-buttons small {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 7px;
+  gap: 2px var(--space-2);
   font-weight: 450;
 }
 .template-buttons .custom-option {
@@ -735,14 +735,14 @@ dialog:has(.editor) {
   .owner-tabs {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 4px;
-    padding-inline: 8px;
+    gap: var(--space-1);
+    padding-inline: var(--space-2);
   }
   .owner-tabs button {
     flex-direction: column;
     font-size: 12px;
-    gap: 5px;
-    padding-block: 12px 8px;
+    gap: var(--space-1);
+    padding-block: var(--space-3) var(--space-2);
   }
   .owner-tabs span {
     margin-block-start: auto;
@@ -758,21 +758,21 @@ dialog:has(.editor) {
 }
 
 .bar > .inline:last-child {
-  gap: 12px;
+  gap: var(--space-3);
 }
 @media (max-width: 480px) {
   .bar .demo {
     display: none;
   }
   .bar > .inline {
-    gap: 8px;
+    gap: var(--space-2);
   }
 }
 .package-settings {
   background: var(--soft);
   border-radius: var(--radius-sm);
-  padding: 14px;
-  gap: 10px;
+  padding: var(--space-3);
+  gap: var(--space-2);
 }
 .editor .package-settings label.inline {
   display: flex;
@@ -798,13 +798,13 @@ dialog:has(.editor) {
 .promotion-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 295px), 1fr));
-  gap: 16px;
+  gap: var(--space-4);
 }
 .promo-card.panel {
-  padding: 20px;
+  padding: var(--space-4);
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 1fr auto auto auto;
-  gap: 14px;
+  gap: var(--space-3);
   overflow-wrap: anywhere;
 }
 .promo-card .photo {
@@ -813,20 +813,20 @@ dialog:has(.editor) {
 }
 .promo-card h3 {
   font-size: 16px;
-  margin-block-start: 5px;
+  margin-block-start: var(--space-1);
 }
 .promo-prices {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   background: var(--soft);
   border-radius: var(--radius-sm);
-  padding-block: 12px;
+  padding-block: var(--space-3);
 }
 .promo-prices > div {
   display: grid;
   align-content: start;
-  padding-inline: 12px;
-  gap: 6px;
+  padding-inline: var(--space-3);
+  gap: var(--space-1);
 }
 .promo-prices > div + div {
   border-inline-start: 1px solid var(--field-border);
@@ -858,6 +858,6 @@ dialog:has(.pricing-editor) {
 .record del,
 .promo-prices del {
   display: inline-block;
-  margin-inline-start: 4px;
+  margin-inline-start: var(--space-1);
   white-space: nowrap;
 }

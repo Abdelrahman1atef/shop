@@ -78,7 +78,7 @@ textarea {
   border: 1px solid var(--field-border);
   border-radius: var(--radius-sm);
   background: var(--surface);
-  padding: 10px 13px;
+  padding: var(--space-2) var(--space-3);
   min-width: 0;
   max-width: 100%;
   font-weight: 450;
@@ -111,21 +111,21 @@ small {
 .line {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: var(--space-2);
 }
 .between {
   justify-content: space-between;
 }
 .stack {
   display: grid;
-  gap: 18px;
+  gap: var(--space-4);
 }
 .logo {
   color: var(--ink);
   font-weight: 790;
   letter-spacing: -1.35px;
   font-size: 29px;
-  gap: 6px;
+  gap: var(--space-1);
   width: fit-content;
 }
 .language {
@@ -150,7 +150,7 @@ small {
 .secondary {
   border-radius: var(--radius-sm);
   min-height: 44px;
-  padding: 10px 19px;
+  padding: var(--space-2) var(--space-4);
   font-weight: 630;
   font-size: 14px;
 }
@@ -173,14 +173,14 @@ small {
   color: var(--accent-text);
   font-size: 14px;
   font-weight: 600;
-  gap: 5px;
+  gap: var(--space-1);
 }
 .text-link:enabled:hover {
   text-decoration: underline;
 }
 .apps {
   flex-wrap: wrap;
-  gap: 20px;
+  gap: var(--space-4);
   font-size: 14px;
   color: var(--muted);
 }
@@ -264,7 +264,7 @@ dialog::backdrop {
 .dialog-inner {
   padding: var(--space-lg);
   display: grid;
-  gap: 21px;
+  gap: var(--space-5);
   overflow-wrap: anywhere;
 }
 .dialog-inner h2 {
@@ -279,7 +279,7 @@ dialog::backdrop {
   background: var(--inverse);
   color: var(--on-inverse);
   border-radius: 12px;
-  padding: 14px 23px;
+  padding: var(--space-3) var(--space-5);
   box-shadow: 0 8px 24px var(--shadow-strong);
 }
 [dir="rtl"] .toast {
@@ -291,7 +291,7 @@ dialog::backdrop {
 .warning {
   background: var(--warning-bg);
   color: var(--amber);
-  padding: 12px;
+  padding: var(--space-3);
   border-radius: var(--radius-sm);
   font-size: 14px;
 }
@@ -299,12 +299,12 @@ dialog::backdrop {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 18px;
+  padding: var(--space-4);
   display: grid;
-  gap: 10px;
+  gap: var(--space-2);
 }
 .line {
-  gap: 14px;
+  gap: var(--space-3);
   font-size: 14px;
   overflow-wrap: anywhere;
 }
@@ -315,7 +315,7 @@ dialog::backdrop {
   flex: 1;
 }
 .pill {
-  padding: 4px 11px;
+  padding: var(--space-1) var(--space-3);
   border-radius: 30px;
   font-size: 12px;
   font-weight: 650;
@@ -352,11 +352,11 @@ dialog::backdrop {
     width: clamp(108px, 32vw, 132px);
   }
   .order {
-    padding: 13px;
+    padding: var(--space-3);
   }
   .line {
     font-size: 13px;
-    gap: 9px;
+    gap: var(--space-2);
   }
   .line .photo {
     width: 38px;
@@ -366,11 +366,11 @@ dialog::backdrop {
     max-width: 90%;
   }
   .apps {
-    gap: 13px;
+    gap: var(--space-3);
   }
   .primary,
   .secondary {
-    padding: 10px 13px;
+    padding: var(--space-2) var(--space-3);
   }
 }
 
@@ -500,19 +500,19 @@ dialog::backdrop {
   overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--border);
-  margin-block: 24px;
+  margin-block: var(--space-5);
   overflow-wrap: anywhere;
 }
 .page-intro,
 .page-body {
-  padding: clamp(24px, 5vw, 60px);
+  padding: clamp(var(--space-5), 5vw, var(--space-7));
 }
 .page-intro {
   background: var(--accent-soft);
 }
 .page-intro svg {
   color: var(--accent-text);
-  margin-block-end: 14px;
+  margin-block-end: var(--space-3);
 }
 .page-intro h1 {
   font-size: clamp(30px, 4vw, 48px);
@@ -520,7 +520,7 @@ dialog::backdrop {
 .page-intro p {
   font-size: clamp(17px, 1.5vw, 20px);
   line-height: 1.7;
-  margin-block-start: 14px;
+  margin-block-start: var(--space-3);
   white-space: pre-line;
 }
 .page-body p {
@@ -555,7 +555,7 @@ dialog::backdrop {
 /* Card panel used by the cart, checkout and order screens in every app. */
 .purchase-panel {
   min-width: 0;
-  padding: clamp(16px, 2.2vw, 30px);
+  padding: clamp(var(--space-4), 2.2vw, var(--space-6));
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);

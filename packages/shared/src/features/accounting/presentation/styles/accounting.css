@@ -1,9 +1,9 @@
 .accounting {
-  gap: 22px;
+  gap: var(--space-5);
   grid-template-columns: minmax(0, 1fr);
 }
 .accounting > p:first-child {
-  margin-block-start: -10px;
+  margin-block-start: calc(-1 * var(--space-2));
   font-size: 14px;
 }
 .report-filters {
@@ -13,7 +13,7 @@
 }
 .report-filters label {
   display: grid;
-  gap: 6px;
+  gap: var(--space-1);
   font-size: 13px;
   font-weight: 600;
   min-width: 0;
@@ -55,7 +55,7 @@
 .report-charts {
   display: grid;
   grid-template-columns: minmax(0, 1.65fr) minmax(265px, 1fr);
-  gap: 18px;
+  gap: var(--space-4);
 }
 .report-charts h3,
 .sales-lines h3 {
@@ -63,7 +63,7 @@
 }
 .chart-scroll {
   overflow-x: auto;
-  margin-block-start: 12px;
+  margin-block-start: var(--space-3);
 }
 .chart {
   display: flex;
@@ -83,7 +83,7 @@
   font-size: 12px;
   display: grid;
   justify-items: center;
-  gap: 7px;
+  gap: var(--space-2);
   min-width: 64px;
   font-weight: 600;
 }
@@ -102,7 +102,7 @@
   display: flex;
   overflow: hidden;
   height: 13px;
-  margin: 27px 0 22px;
+  margin: var(--space-5) 0 var(--space-5);
 }
 .report-charts i.Processing {
   background: var(--warning-mark);
@@ -115,7 +115,7 @@
 }
 .status-value {
   font-size: 14px;
-  margin-block-start: 11px;
+  margin-block-start: var(--space-3);
   flex-wrap: wrap;
 }
 .status-value i {
@@ -128,17 +128,17 @@
 }
 .sales-lines > .between {
   flex-wrap: wrap;
-  margin-block-end: 16px;
+  margin-block-end: var(--space-4);
 }
 .breakdown-switch {
   background: var(--soft);
   border-radius: var(--radius-sm);
-  padding: 4px;
+  padding: var(--space-1);
   font-size: 13px;
   gap: 2px;
 }
 .breakdown-switch button {
-  padding: 7px 12px;
+  padding: var(--space-2) var(--space-3);
   border-radius: 8px;
   color: var(--muted);
 }
@@ -154,7 +154,7 @@
 }
 .sales-lines th,
 .sales-lines td {
-  padding: 12px 4px;
+  padding: var(--space-3) var(--space-1);
   text-align: end;
   font-weight: 550;
   overflow-wrap: anywhere;
@@ -175,12 +175,12 @@
   list-style: none;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
-  gap: 12px;
+  gap: var(--space-3);
   align-items: center;
   font-size: 14px;
   cursor: pointer;
   font-weight: 600;
-  padding-block: 14px;
+  padding-block: var(--space-3);
 }
 .report-orders summary bdi {
   text-align: end;
@@ -190,10 +190,10 @@
   transform: rotate(180deg);
 }
 .report-orders .line {
-  padding: 10px;
+  padding: var(--space-2);
   border-radius: 9px;
   background: var(--soft);
-  margin-block-end: 10px;
+  margin-block-end: var(--space-2);
 }
 @media (prefers-reduced-motion: no-preference) {
   .day-bar > div {
@@ -207,7 +207,7 @@
 }
 @media (max-width: 1100px) {
   .accounting .metrics .panel {
-    padding: 15px;
+    padding: var(--space-4);
   }
 }
 @media (max-width: 760px) {
@@ -220,16 +220,16 @@
   .report-filters {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: var(--space-2);
   }
   .report-filters :is(select, input) {
     min-width: 0;
     width: 100%;
-    padding-inline: 6px;
+    padding-inline: var(--space-1);
   }
   .sales-lines,
   .report-charts .panel {
-    padding: 14px;
+    padding: var(--space-3);
   }
   .sales-lines th:first-child {
     width: 46%;
@@ -246,13 +246,13 @@
   }
   .report-orders summary {
     font-size: 13px;
-    gap: 5px;
+    gap: var(--space-1);
   }
   .report-orders summary .pill {
-    padding-inline: 6px;
+    padding-inline: var(--space-1);
   }
   .accounting .metrics .panel {
-    padding: 12px;
+    padding: var(--space-3);
     font-size: 13px;
   }
 }

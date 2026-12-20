@@ -18,12 +18,12 @@
 .pagination-pages {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
 }
 .pagination-pages button {
   min-width: 32px;
   height: 32px;
-  padding-inline: 8px;
+  padding-inline: var(--space-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm, 8px);
   background: var(--surface);
@@ -50,15 +50,15 @@
 }
 .pagination-gap {
   color: var(--muted);
-  padding-inline: 4px;
+  padding-inline: var(--space-1);
 }
 .pagination-size {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1);
   color: var(--muted);
 }
 .pagination-size select {
   font-size: 13px;
-  padding-block: 4px;
+  padding-block: var(--space-1);
 }
