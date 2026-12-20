@@ -228,7 +228,6 @@ export const previewSchema = z.object({
   alerts: records(amount),
   reminders: records(z.string()),
   lists: records(z.array(choice)),
-  requests: records(z.string()),
   recent: z.array(product),
 });
 export type Preview = z.infer<typeof previewSchema>;
@@ -321,7 +320,6 @@ export function samplePreview(): Preview {
       "Monthly supplies": [defaultChoice(1), defaultChoice(4)],
       "Room 2": [defaultChoice()],
     },
-    requests: {},
     recent: [],
   };
 }

@@ -8,16 +8,9 @@ import {
   suppliers,
   type Choice,
 } from "../../data/model/responses/market_preview";
-import {
-  Badge,
-  choiceLink,
-  market,
-  useMarket,
-  Variant,
-} from "../widgets/market";
+import { choiceLink, market, useMarket, Variant } from "../widgets/market";
 import { useLocale } from "@shop/core/i18n";
 import { AddLine } from "./MarketPurchasesSection";
-import { Directory } from "./DirectorySection";
 
 function Compare() {
   const { param, data } = useMarket();
@@ -231,7 +224,6 @@ function Lists() {
   const save = (list: Choice[]) =>
     update((d) => {
       d.lists[name] = list;
-      delete d.requests[name];
     });
   return (
     <>
@@ -289,41 +281,8 @@ function Lists() {
                 </option>
               ))}
           </select>
-          {clinic && (
-            <>
-              {data.requests[name] && <Badge status={data.requests[name]} />}
-              {data.requests[name] === "Pending" ? (
-                ["Approved", "Rejected"].map((s) => (
-                  <button
-                    key={s}
-                    className="secondary"
-                    onClick={() =>
-                      update((d) => {
-                        d.requests[name] = s;
-                      })
-                    }
-                  >
-                    {t(s === "Approved" ? "Approve" : "Reject")}
-                  </button>
-                ))
-              ) : (
-                <button
-                  className="primary"
-                  disabled={!items.length}
-                  onClick={() =>
-                    update((d) => {
-                      d.requests[name] = "Pending";
-                    })
-                  }
-                >
-                  {t("Request approval")}
-                </button>
-              )}
-            </>
-          )}
         </div>
       </div>
-      {clinic && <Directory organization="Pearl Clinic" />}
     </>
   );
 }

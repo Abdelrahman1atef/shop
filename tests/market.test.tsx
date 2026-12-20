@@ -235,7 +235,7 @@ it("shares application feedback and saves an unfinished draft for just one selle
     false,
   );
 });
-it("tracks an exact offer, schedules reminders and previews team purchasing without placing orders", () => {
+it("tracks an exact offer, schedules reminders and previews clinic lists without placing orders", () => {
   mount("store", "/item/0-2-2-0-1");
   click("Track price");
   fill("Target price (EGP)", "2999.50");
@@ -250,9 +250,7 @@ it("tracks an exact offer, schedules reminders and previews team purchasing with
   mount("store", "/compare/0-2-2-0-1");
   fireEvent.click(screen.getByLabelText("Show differences"));
   mount("store", "/clinic");
-  click("Request approval");
-  click("Approve");
-  expect(snapshot().requests["Monthly supplies"]).toBe("Approved");
+  expect(screen.getByText("Monthly supplies")).toBeTruthy();
   expect(snapshot().orders).toHaveLength(4);
 });
 it("limits a return to one delivered item and shares the dispute state", async () => {
