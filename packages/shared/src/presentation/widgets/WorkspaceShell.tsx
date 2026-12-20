@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { ArrowUpRight, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, UserRound, type LucideIcon } from "lucide-react";
 import { useLocale } from "@shop/core/i18n";
+import { firstLetterInScript } from "@shop/core/i18n/initials";
 import { LanguageSwitch, Logo } from "@shop/core/ui";
 import { AppearanceToggle } from "./AppearanceToggle";
 import { AppLinks } from "./AppLinks";
@@ -28,14 +29,19 @@ export function WorkspaceShell({
   const navigate = useNavigate();
   const location = useLocation();
   const admin = role === "admin";
+  const name = admin ? t("Super admin") : "Nile Supply";
+  // The letter comes from the name as it is shown, in the script it is shown in.
+  const initial = firstLetterInScript(name);
   return (
     <div className="workspace">
       <aside>
         <Logo />
         <div className="identity inline">
-          <span>{admin ? "SA" : "NS"}</span>
+          <span>
+            {initial ?? <UserRound size={18} aria-hidden="true" />}
+          </span>
           <div>
-            <strong>{admin ? t("Super admin") : "Nile Supply"}</strong>
+            <strong>{name}</strong>
             <small>{t(admin ? "Store management" : "Supplier")}</small>
           </div>
         </div>
