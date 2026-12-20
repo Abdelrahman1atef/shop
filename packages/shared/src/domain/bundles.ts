@@ -1,0 +1,88 @@
+import { z } from "zod";
+import { offerStatuses } from "./offers";
+import { supplierId } from "./suppliers";
+
+/**
+ * A bundle is its own sellable unit: several different products sold together, priced once,
+ * owned by one supplier. It is not a pack — a pack is more of one product; a bundle is a set of
+ * offers, each with a quantity.
+ */
+const label = z.string().trim().min(1).max(100);
+const price = z.int().min(1).max(99999999);
+
+export const bundleComponentSchema = z.object({
+  offerId: label,
+  quantity: z.int().min(1).max(999),
+});
+export type BundleComponent = z.infer<typeof bundleComponentSchema>;
+
+export const bundleSchema = z.object({
+  id: label,
+  version: z.int().nonnegative(),
+  name: label,
+  ar: label.optional(),
+  supplier: supplierId,
+  price,
+  original: price.optional(),
+  image: z.union([z.int().min(0).max(11), z.string()]),
+  status: z.enum(offerStatuses),
+  /** At least one component, and never a bundle: a component names an offer, not a bundle. */
+  components: z.array(bundleComponentSchema).min(1).max(20),
+});
+export type Bundle = z.infer<typeof bundleSchema>;
+
+export type BundleIndex = {
+  bundles: Bundle[];
+  offers: { id: string; productId: string; supplier: string; stock: number }[];
+};
+
+/**
+ * How many bundles can be sold: the components' own stock, divided by what each bundle takes.
+ */
+export function bundleStock(bundle: Bundle, index: BundleIndex): number {
+  if (!bundle.components.length) return 0;
+  return Math.min(
+    ...bundle.components.map((component) => {
+      const offer = index.offers.find((candidate) => candidate.id === component.offerId);
+      if (!offer) return 0;
+      return Math.floor(offer.stock / component.quantity);
+    }),
+  );
+}
+
+/** A bundle can only sell while every component is published and in stock. */
+export function bundleAvailable(bundle: Bundle, index: BundleIndex): boolean {
+  return bundle.status === "Published" && bundleStock(bundle, index) > 0;
+}
+
+export function bundleById(
+  bundles: Bundle[],
+  id: string,
+): Bundle | undefined {
+  return bundles.find((bundle) => bundle.id === id);
+}
+
+/**
+ * Why a bundle is invalid against the catalogue, if it is. Kept as a plain list so the editor
+ * and the schema can say the same thing.
+ */
+export function bundleProblems(bundle: Bundle, index: BundleIndex): string[] {
+  const problems: string[] = [];
+  if (!bundle.components.length) problems.push("A bundle needs at least one component.");
+  if (bundle.components.some((component) => component.quantity < 1))
+    problems.push("Every component needs a quantity.");
+  if (bundle.components.some((component) => component.offerId === bundle.id))
+    problems.push("A bundle cannot contain a bundle.");
+  for (const component of bundle.components) {
+    const offer = index.offers.find((candidate) => candidate.id === component.offerId);
+    if (!offer) {
+      problems.push(`Component ${component.offerId} is not an offer.`);
+      continue;
+    }
+    if (offer.supplier !== bundle.supplier)
+      problems.push(
+        `Component ${component.offerId} belongs to another supplier.`,
+      );
+  }
+  return problems;
+}

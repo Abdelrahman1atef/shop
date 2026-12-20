@@ -8,6 +8,7 @@ import {
   languages,
 } from "./content";
 import { coordinates, sampleZones, zonesSchema } from "./delivery";
+import { bundleProblems, bundleSchema } from "./bundles";
 import { offerSchema } from "./offers";
 import { shipmentSchema } from "./shipments";
 import { supplierSchema } from "./suppliers";
@@ -201,6 +202,8 @@ export const shopSchema = z
     pages: pagesSchema,
     accent: z.enum(accents),
     products: z.array(product),
+    /** Sellable sets of several products; see domain/bundles.ts. */
+    bundles: z.array(bundleSchema).optional(),
     orders: z.array(order),
     settings,
     cart: z.array(line),
@@ -218,6 +221,19 @@ export const shopSchema = z
       ) &&
       shop.cart.every((line) => shop.products.some((p) => p.id === line.id)) &&
       shop.products.every((p) => ids.has(p.category)) &&
+      (shop.bundles ?? []).every((bundle) => {
+        const offers = shop.products.flatMap((product) =>
+          (product.offers ?? []).map((offer) => ({
+            id: offer.id,
+            productId: offer.productId,
+            supplier: offer.supplier,
+            stock: offer.stock,
+          })),
+        );
+        return (
+          bundleProblems(bundle, { bundles: shop.bundles ?? [], offers }).length === 0
+        );
+      }) &&
       (() => {
         const registered = new Set(
           (shop.suppliers ?? []).map((supplier) => supplier.id),
