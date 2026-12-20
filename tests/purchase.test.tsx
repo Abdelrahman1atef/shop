@@ -8,6 +8,7 @@ import {
   waitFor,
   act,
 } from "@testing-library/react";
+import { uploadPhoto } from "./photo";
 import { Storefront } from "../apps/customer-web/src/App";
 import { Admin } from "../apps/admin-web/src/App";
 import { Supplier } from "../apps/supplier-web/src/App";
@@ -249,6 +250,7 @@ it.each([
   fill("Brand", "Sample");
   fill("Price (EGP)", "35.75");
   fill("Stock", "55");
+  await uploadPhoto();
   fireEvent.click(screen.getByRole("checkbox", { name: "Also sell in packs" }));
   fill("Units per pack", "1");
   fill("Pack price (EGP)", "125.55");
@@ -277,7 +279,7 @@ function mockPhoto() {
   const data = "data:image/webp;base64,QUJD";
   vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(data);
   const file = new File(["demo"], "sample.png", { type: "image/png" });
-  fireEvent.drop(screen.getByRole("button", { name: /Drop an image/ }), {
+  fireEvent.drop(screen.getByRole("button", { name: /Upload a photo/ }), {
     dataTransfer: { files: [file] },
   });
   return data;

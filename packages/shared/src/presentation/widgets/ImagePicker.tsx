@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { ImagePlus } from "lucide-react";
+import { ImagePlus, Trash2 } from "lucide-react";
 import { Photo } from "@shop/core/ui";
 import { useLocale } from "@shop/core/i18n";
 import type { Product } from "../../domain/shop";
@@ -37,6 +37,12 @@ type Props = {
   choose: (image: Product["image"]) => void;
   busy: boolean;
   setBusy: (busy: boolean) => void;
+  /**
+   * Whether the photo can be taken away again. A banner falls back to the store's own artwork,
+   * while a listing or a category must keep a photo, so only the banner sets this.
+   */
+  clearable?: boolean;
+  clear?: () => void;
 };
 /**
  * The photo field. A listing or a category carries a photo the person uploaded; the bundled
@@ -49,13 +55,17 @@ export function ImagePicker({
   busy,
   setBusy,
   title = "Product photo",
+  clearable = false,
+  clear,
 }: Props) {
   const { t } = useLocale();
   const picker = useRef<HTMLInputElement>(null);
   const [dragging, drag] = useState(false);
   const [error, fail] = useState(false);
   const uploaded = typeof image === "string";
-  const sample = typeof image === "number";
+  // A banner without a custom photo keeps the store's own artwork, so a number there is not a
+  // sample image at all; for a listing or a category it is one, and it says so.
+  const sample = typeof image === "number" && !clearable;
   async function upload(files: FileList | null) {
     if (!files?.length || busy) return;
     const file = files[0];
@@ -114,6 +124,12 @@ export function ImagePicker({
         </strong>
         <small>{t("JPG, PNG or WebP up to 5 MB")}</small>
       </button>
+      {clearable && uploaded && clear && (
+        <button type="button" className="text-link" onClick={clear}>
+          <Trash2 size={15} />
+          {t("Remove photo")}
+        </button>
+      )}
       {sample && (
         <p className="warning" role="status">
           {t("This still uses one of the store's sample images. Upload the real photo.")}

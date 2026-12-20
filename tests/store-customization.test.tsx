@@ -10,6 +10,7 @@ import {
 import { Admin } from "../apps/admin-web/src/App";
 import { Storefront } from "../apps/customer-web/src/App";
 import { Supplier } from "../apps/supplier-web/src/App";
+import { uploadPhoto } from "./photo";
 import { store } from "@shop/shared/data/shop_storage";
 import { templates } from "@shop/shared/domain/options";
 import { apply } from "@shop/shared/data/shop_commands";
@@ -64,6 +65,7 @@ it("starts with store-owned products, scopes filters and shows new admin publica
   fill("Product name", "Clinic pack");
   fill("Brand", "Demo");
   fill("Price (EGP)", "21");
+  await uploadPhoto();
   click("Publish product");
   expect(await screen.findByText("Clinic pack")).toBeTruthy();
   expect(button(/^My products/).getAttribute("aria-pressed")).toBe("true");

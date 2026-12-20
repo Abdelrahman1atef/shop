@@ -93,6 +93,10 @@ export function BannerControls({
           image={image ?? 0}
           busy={busy}
           setBusy={setBusy}
+          clearable
+          clear={() =>
+            setValue("image", undefined, { shouldDirty: true })
+          }
           choose={(img) =>
             setValue("image", typeof img === "string" ? img : undefined, {
               shouldDirty: true,
@@ -217,6 +221,8 @@ export function NewBanner({
           busy={busy}
           setBusy={wait}
           image={image ?? 0}
+          clearable
+          clear={() => setImage(undefined)}
           choose={(img) => setImage(typeof img === "string" ? img : undefined)}
         />
         {!image && (

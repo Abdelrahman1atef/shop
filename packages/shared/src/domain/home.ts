@@ -70,7 +70,8 @@ export function defaultHome(): Home {
   return {
     sections: [
       section("hero", 3),
-      section("categories", 8),
+      // Every listed category shows by default; the admin lowers it to curate the strip.
+      section("categories", 24),
       section("recentlyViewed", 8),
       section("buyAgain", 8),
       section("followedSellers", 8),
