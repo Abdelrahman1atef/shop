@@ -5,7 +5,11 @@ import { useLocale } from "@shop/core/i18n";
 import { WorkspaceTitle } from "@shop/shared/presentation/widgets/WorkspaceTitle";
 import { Dialog } from "@shop/shared/presentation/widgets/AppDialog";
 import { parsePrice, type Role } from "@shop/shared/domain/shop";
-import { supplierSchema, type Supplier } from "@shop/shared/domain/suppliers";
+import {
+  returnPolicyFor,
+  supplierSchema,
+  type Supplier,
+} from "@shop/shared/domain/suppliers";
 import { useShop } from "@shop/shared/state/use_shop";
 import "../styles/suppliers.css";
 
@@ -67,7 +71,7 @@ export function SuppliersView({ role }: { role: Role }) {
                     {t(supplier.returnWindowDays === 1 ? "day" : "days")}
                   </li>
                   <li className="muted">
-                    <bdi>{supplier.returnPolicy}</bdi>
+                    <bdi>{returnPolicyFor(supplier, "en")}</bdi>
                   </li>
                   <li className="muted">
                     {number(products)} {t("listings")} ·{" "}
@@ -97,6 +101,7 @@ type Fields = {
   prepDays: number;
   returnWindowDays: number;
   returnPolicy: string;
+  returnPolicyAr: string;
 };
 
 function SupplierEditor({
@@ -123,6 +128,7 @@ function SupplierEditor({
       prepDays: supplier.prepDays,
       returnWindowDays: supplier.returnWindowDays,
       returnPolicy: supplier.returnPolicy,
+      returnPolicyAr: supplier.returnPolicyAr,
     },
   });
   const fee = watch("fee").trim();
@@ -140,6 +146,7 @@ function SupplierEditor({
       prepDays: Number(values.prepDays),
       returnWindowDays: Number(values.returnWindowDays),
       returnPolicy: values.returnPolicy.trim(),
+      returnPolicyAr: values.returnPolicyAr.trim(),
     };
     if (!supplierSchema.safeParse(next).success) return;
     if (send({ type: "supplier", role: "admin", supplier: next }, "Supplier saved"))
@@ -202,9 +209,18 @@ function SupplierEditor({
           )}
         </small>
         <label>
-          {t("Return policy")}
-          <textarea rows={3} maxLength={160} {...register("returnPolicy")} />
+          {t("Return policy (English)")}
+          <textarea rows={2} maxLength={160} dir="ltr" {...register("returnPolicy")} />
         </label>
+        <label>
+          {t("Return policy (Arabic)")}
+          <textarea rows={2} maxLength={160} dir="rtl" lang="ar" {...register("returnPolicyAr")} />
+        </label>
+        <small>
+          {t(
+            "The window above is the number the store enforces and the number a buyer sees; keep it out of the sentence so the two cannot disagree.",
+          )}
+        </small>
         <label>
           {t("Short policy note")}
           <input maxLength={80} {...register("policy")} />

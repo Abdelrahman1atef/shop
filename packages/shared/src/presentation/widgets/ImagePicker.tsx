@@ -66,7 +66,6 @@ export function ImagePicker({
   // A banner without a custom photo keeps the store's own artwork, so a number there is not a
   // sample image at all. A listing or a category that still points at the first bundled image is
   // an empty field; any other bundled image is a sample, and it says so.
-  const empty = typeof image === "number" && image === 0 && !clearable;
   const sample = typeof image === "number" && image > 0 && !clearable;
   async function upload(files: FileList | null) {
     if (!files?.length || busy) return;

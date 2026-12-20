@@ -28,6 +28,7 @@ import { shipsOn } from "@shop/shared/domain/order_service";
 import { supplierById } from "@shop/shared/domain/suppliers";
 import type { Offer } from "@shop/shared/domain/offers";
 import type { Product } from "@shop/shared/domain/shop";
+import { returnPolicyFor } from "@shop/shared/domain/suppliers";
 import { productInfo } from "../../data/model/responses/product_info";
 import { useProductDetailsStore } from "../../state/product_details_store";
 import { Choices } from "../widgets/Choices";
@@ -42,7 +43,7 @@ export function PurchaseSection({
   offer?: Offer;
 }) {
   const { shop, send } = useShop();
-  const { t, label, money, number, date } = useLocale();
+  const { t, label, money, number, date, rtl } = useLocale();
   const openCart = useUiStore((state) => state.open);
   const navigate = useNavigate();
   // The seller behind the lead offer is the one that prepares and takes back this listing.
@@ -263,9 +264,11 @@ export function PurchaseSection({
               {t("Returns within")} {number(seller.returnWindowDays)}{" "}
               {t(seller.returnWindowDays === 1 ? "day" : "days")}
             </span>
-            <small className="muted">
-              <bdi>{seller.returnPolicy}</bdi>
-            </small>
+            {returnPolicyFor(seller, rtl ? "ar" : "en") && (
+              <small className="muted">
+                <bdi>{returnPolicyFor(seller, rtl ? "ar" : "en")}</bdi>
+              </small>
+            )}
             <button
               className="text-link"
               onClick={() => navigate(routeNames.customer.returns)}

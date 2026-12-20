@@ -32,9 +32,22 @@ export const supplierSchema = z.object({
   rating: z.number().min(0).max(5),
   area: supplierLabel,
   policy: z.string().trim().max(80),
-  /** How long after delivery a customer can request a return, and the policy shown with it. */
+  /**
+   * How long after delivery a customer can request a return. This number is the one the store
+   * enforces and the one the product page prints, so the policy sentences below never repeat it:
+   * a sentence that repeats a number can drift away from the field it copied.
+   */
   returnWindowDays: z.int().min(0).max(90).default(14),
-  returnPolicy: z.string().trim().max(160).default("Unopened items within 14 days of delivery."),
+  returnPolicy: z
+    .string()
+    .trim()
+    .max(160)
+    .default("Unopened items in their original packaging."),
+  returnPolicyAr: z
+    .string()
+    .trim()
+    .max(160)
+    .default("المنتجات غير المفتوحة بغلافها الأصلي."),
 });
 export type Supplier = z.infer<typeof supplierSchema>;
 
@@ -50,7 +63,8 @@ export const defaultSuppliers = (): Supplier[] => [
     area: "Cairo & Giza",
     policy: "Sealed packs only",
     returnWindowDays: 14,
-    returnPolicy: "Unopened items within 14 days of delivery.",
+    returnPolicy: "Unopened items in their original packaging.",
+    returnPolicyAr: "المنتجات غير المفتوحة بغلافها الأصلي.",
   },
   {
     id: "nile-supply",
@@ -62,7 +76,8 @@ export const defaultSuppliers = (): Supplier[] => [
     area: "Cairo & Giza",
     policy: "Sealed packs only",
     returnWindowDays: 14,
-    returnPolicy: "Unopened items within 14 days of delivery.",
+    returnPolicy: "Unopened items in their original packaging.",
+    returnPolicyAr: "المنتجات غير المفتوحة بغلافها الأصلي.",
   },
   {
     id: "cairo-dental",
@@ -74,7 +89,8 @@ export const defaultSuppliers = (): Supplier[] => [
     area: "Greater Cairo",
     policy: "Request a pickup",
     returnWindowDays: 7,
-    returnPolicy: "Unopened items within 7 days; pickup arranged by the supplier.",
+    returnPolicy: "Unopened items only; the supplier arranges the pickup.",
+    returnPolicyAr: "المنتجات غير المفتوحة فقط، والمورّد يرتب الاستلام.",
   },
   {
     id: "delta-dental",
@@ -86,7 +102,8 @@ export const defaultSuppliers = (): Supplier[] => [
     area: "Cairo & the Delta",
     policy: "Contact the store first",
     returnWindowDays: 10,
-    returnPolicy: "Unopened items within 10 days; contact the store first.",
+    returnPolicy: "Unopened items only; contact the store first.",
+    returnPolicyAr: "المنتجات غير المفتوحة فقط، وتواصل مع المتجر أولًا.",
   },
 ];
 
@@ -103,6 +120,14 @@ export function supplierById(
  * single identity; a later phase replaces it with the signed-in supplier.
  */
 export const activeSupplierId: SupplierId = "nile-supply";
+
+/** The policy sentence for the language being read, or nothing when the supplier wrote none. */
+export function returnPolicyFor(
+  supplier: Supplier,
+  language: "en" | "ar",
+): string {
+  return language === "ar" ? supplier.returnPolicyAr : supplier.returnPolicy;
+}
 
 export function supplierName(id: SupplierId, suppliers: Supplier[]): string {
   return suppliers.find((supplier) => supplier.id === id)?.name ?? id;

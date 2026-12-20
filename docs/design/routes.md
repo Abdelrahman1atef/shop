@@ -44,6 +44,7 @@ Composed in `apps/customer-web/src/router.tsx` under `StoreLayout`.
 | `/orders` | The customer's orders | `packages/shared/src/features/orders/router/orders_routes.tsx` |
 | `/orders/:id` | One order, with its items and its stage | same file |
 | `/about`, `/privacy` | Store pages | `packages/shared/src/features/store-pages/router/store_pages_public_routes.tsx` |
+| `/returns`, `/delivery` | Return policy and delivery time, the same page screen, editable in the admin and the supplier portal | same file |
 | anything else | Not found | `views/NotFoundView.tsx` |
 
 `/:collection` is one route for several scopes. A single segment is a category id, one of the
@@ -69,6 +70,8 @@ Composed in `apps/admin-web/src/router.tsx` under `AdminWorkspaceLayout`.
 | `/delivery-zones` | Delivery zones and fees | `apps/admin-web/src/features/delivery-zones/router/delivery_zones_routes.tsx` |
 | `/accounting` | Accounting | `.../accounting/router/accounting_routes.tsx` |
 | `/banners` | Banner editor | `.../store-pages/router/store_pages_admin_routes.tsx` |
+| `/home` | Home page composer: which rows show, their order, headings, sizes and picks | `apps/admin-web/src/features/home-page/router/home_page_routes.tsx` |
+| `/suppliers` | Supplier registry and the terms each supplier publishes | `apps/admin-web/src/features/suppliers/router/suppliers_routes.tsx` |
 | `/store-pages` | Store page editor | same file |
 | `/settings` | Settings: the submission and review switches, the multi-supplier cart switch, the migration review queue and a damaged-snapshot notice when one was kept | `apps/admin-web/src/features/settings/router/settings_routes.tsx` |
 | anything else | Overview | `apps/admin-web/src/router.tsx` |
