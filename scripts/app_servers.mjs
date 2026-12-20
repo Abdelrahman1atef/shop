@@ -7,6 +7,7 @@
  */
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer, request as httpRequest } from "node:http";
+import { connect } from "node:net";
 import { extname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
@@ -19,14 +20,71 @@ export const APPS = [
 
 export const ORIGIN_PORT = 5170;
 
+/**
+ * The loopback addresses a dev server can end up on.
+ *
+ * Vite's default `server.host` is the name `localhost`, and it hands that name straight to
+ * `server.listen()`, so the address family is decided by the platform's resolver: Linux with
+ * only `127.0.0.1 localhost` in its hosts file binds IPv4, while Windows resolves `localhost`
+ * to `::1` first and binds IPv6 only. A probe pinned to one family therefore reports a healthy
+ * server as refused on the other, which is what the Windows launcher saw. Both are tried, and
+ * whichever one answers is remembered.
+ */
+export const LOOPBACK_HOSTS = ["127.0.0.1", "::1"];
+
+const CONNECT_TIMEOUT_MS = 300;
+const CONNECTION_ERRORS = /ECONNREFUSED|EHOSTUNREACH|ENETUNREACH|EADDRNOTAVAIL|EPROTO|ETIMEDOUT/;
+
+/** port -> the loopback address that answered on it, once one has. */
+const REACHABLE_HOST = new Map();
+
+/** Forgets the remembered address for a port, so the next probe looks again. */
+export function forgetReachableHost(port) {
+  REACHABLE_HOST.delete(port);
+}
+
+/** Whether a TCP connection to this address and port is accepted. */
+function canConnect(host, port) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const socket = connect({ host, port });
+    const finish = (reached) => {
+      if (settled) return;
+      settled = true;
+      socket.destroy();
+      resolve(reached);
+    };
+    socket.setTimeout(CONNECT_TIMEOUT_MS, () => finish(false));
+    socket.once("connect", () => finish(true));
+    socket.once("error", () => finish(false));
+  });
+}
+
+/**
+ * The loopback address this port accepts on. A port that nothing answers on yet falls back to
+ * the first family, and the request that follows is what decides; a successful connection is
+ * remembered so the hot path stays one probe per server.
+ */
+export async function reachableHost(port) {
+  const remembered = REACHABLE_HOST.get(port);
+  if (remembered) return remembered;
+  for (const host of LOOPBACK_HOSTS) {
+    if (await canConnect(host, port)) {
+      REACHABLE_HOST.set(port, host);
+      return host;
+    }
+  }
+  return LOOPBACK_HOSTS[0];
+}
+
 const MAX_BODY_BYTES = 256 * 1024;
 const REQUEST_TIMEOUT_MS = 2_000;
 const GATE_TIMEOUT_MS = 20_000;
 const MAX_MODULE_REQUESTS = 40;
 const MAX_MODULE_DEPTH = 2;
 
-/** One GET against an app's own port. Resolves with status, content type and (capped) body. */
-function requestDevApp(app, path, timeoutMs = REQUEST_TIMEOUT_MS) {
+/** One GET against one address. Resolves with status, content type and (capped) body. */
+function requestOnce(host, app, path, timeoutMs) {
   return new Promise((resolve) => {
     let settled = false;
     let watchdog;
@@ -38,7 +96,7 @@ function requestDevApp(app, path, timeoutMs = REQUEST_TIMEOUT_MS) {
     };
     const request = httpRequest(
       {
-        hostname: "127.0.0.1",
+        hostname: host,
         port: app.port,
         path,
         method: "GET",
@@ -86,6 +144,25 @@ function requestDevApp(app, path, timeoutMs = REQUEST_TIMEOUT_MS) {
     );
     request.end();
   });
+}
+
+/**
+ * One GET against an app's own port, on the loopback address that app actually listens on.
+ *
+ * The address is discovered rather than assumed: the first attempt uses the remembered one, and
+ * a connection refused there is retried once on the other family, so a server that came up on
+ * `::1` is not reported as down by a probe that only ever tried `127.0.0.1`.
+ */
+export async function requestDevApp(app, path, timeoutMs = REQUEST_TIMEOUT_MS) {
+  const host = await reachableHost(app.port);
+  const result = await requestOnce(host, app, path, timeoutMs);
+  if (!result.error || !CONNECTION_ERRORS.test(String(result.error))) return result;
+  const other = LOOPBACK_HOSTS.find((candidate) => candidate !== host);
+  if (!other) return result;
+  const retried = await requestOnce(other, app, path, timeoutMs);
+  if (retried.error) forgetReachableHost(app.port);
+  else REACHABLE_HOST.set(app.port, other);
+  return retried;
 }
 
 function describeResponse(result) {
@@ -156,11 +233,11 @@ function unresolvedDetail(output) {
  * own imports are fine. A stale install (a node_modules without the workspace packages) only
  * shows up one level down, at the first module that imports something unresolvable.
  */
-async function checkAppServes(app) {
+export async function checkAppServes(app) {
   const shell = await requestDevApp(app, app.prefix);
   if (shell.error)
     throw new Error(
-      `${app.prefix} on port ${app.port} is not answering yet: ${shell.error}`,
+      `${app.prefix} on port ${app.port} is not answering yet on ${LOOPBACK_HOSTS.join(" or ")}: ${shell.error}`,
     );
   if (shell.truncated)
     throw new Error(
@@ -364,26 +441,46 @@ export function startProxy({ port = ORIGIN_PORT } = {}) {
     const target =
       APPS.find((app) => app.prefix !== "/" && path.startsWith(app.prefix)) ??
       APPS[0];
-    const forwarded = httpRequest(
-      {
-        hostname: "127.0.0.1",
-        port: target.port,
-        path,
-        method: request.method,
-        headers: { ...request.headers, host: `127.0.0.1:${target.port}` },
-      },
-      (upstream) => {
-        response.writeHead(upstream.statusCode ?? 502, upstream.headers);
-        upstream.pipe(response);
-      },
-    );
-    forwarded.on("error", () => {
-      response.writeHead(502, { "content-type": "text/plain; charset=utf-8" });
-      response.end(
-        `no app listening for ${target.prefix} (${target.name}) on port ${target.port}`,
+    // A body cannot be replayed, so only a bodiless request is retried on the other family.
+    const retryable = request.method === "GET" || request.method === "HEAD";
+    const forward = (host, retried) => {
+      const forwarded = httpRequest(
+        {
+          hostname: host,
+          port: target.port,
+          path,
+          method: request.method,
+          // The Host header stays 127.0.0.1 whatever address the socket uses: Vite's
+          // allowedHosts check rejects a bare `::1`, and it is the socket that has to
+          // follow the server, not the header the app is configured for.
+          headers: { ...request.headers, host: `127.0.0.1:${target.port}` },
+        },
+        (upstream) => {
+          response.writeHead(upstream.statusCode ?? 502, upstream.headers);
+          upstream.pipe(response);
+        },
       );
-    });
-    request.pipe(forwarded);
+      forwarded.on("error", (error) => {
+        const other = LOOPBACK_HOSTS.find((candidate) => candidate !== host);
+        if (
+          retryable &&
+          !retried &&
+          other &&
+          CONNECTION_ERRORS.test(String(error.code ?? error.message))
+        ) {
+          // The app may be listening on the other loopback address; look again.
+          forgetReachableHost(target.port);
+          forward(other, true);
+          return;
+        }
+        response.writeHead(502, { "content-type": "text/plain; charset=utf-8" });
+        response.end(
+          `no app listening for ${target.prefix} (${target.name}) on port ${target.port}`,
+        );
+      });
+      request.pipe(forwarded);
+    };
+    reachableHost(target.port).then((host) => forward(host, false));
   });
   return new Promise((resolve, reject) => {
     server.once("error", reject);
