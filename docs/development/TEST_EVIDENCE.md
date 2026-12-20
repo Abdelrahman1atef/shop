@@ -186,3 +186,36 @@ Domain checks cover price parsing, review and rejection, resubmission, automatic
 The first component run exposed a missing space in a product button's accessible name. The button now includes an explicit name and the test targets the active dialog. Read-only review also identified unapproved product details in cart rows and an unusable quantity stepper after a stock reduction. Both have regression coverage in the final run.
 
 No browser runs were performed under the user instructions. Responsive appearance and native dialog behavior remain visually unverified. Live authorization, payments, supplier services, concurrent writes across devices, backend integration and deployment are outside this prototype.
+
+## Order lifecycle and the facts a buyer needs · 2026-12-21
+
+Branch `feat/order-lifecycle-and-policy-display`, rebased onto main `c6f8c55` (design system) after
+main `17d1c9a`. Three commits: the batch itself, the days left in the return window, and the time
+left in the cancel window.
+
+- `npm run typecheck` (every workspace and the root) exited 0 on the rebased head.
+- `npm test` on the rebased head, run in three shards because one run exceeds the command limit:
+  119 + 142 + 75 = 336 tests in 49 files, no failures.
+- `npm run boundaries`, `npm run build` (three apps), `npm run bundle-check`, `npm run app-paths` and
+  `npm run dev:dependency-scan` were run on the pre-rebase head `17d1c9a` + this branch and passed.
+  They were not re-run after the rebase onto `c6f8c55`; the rebase touched `base.css` and the
+  Arabic bundles.
+- New tests. `tests/order-lifecycle.test.ts` (15) drives the commands: cancel inside and outside the
+  window, cancel after shipping, a second cancel, the stock coming back, the sales report dropping a
+  cancelled order, a cancelled order refusing to advance, a return request recorded with its case, a
+  return refused before delivery / outside the window / over the quantity / without a reason, a live
+  return counting against what is left, a return refused on a cancelled order, staff accepting a
+  customer's request, a complaint case, and the helpers the screens read (window end, refusal,
+  delivery day from prep days, case numbering).
+  `tests/order-screens.test.tsx` (6) renders the customer order page and the admin board: the cancel
+  action and the minutes it has left, the closed-window explanation, the return window with the days
+  left and the supplier's policy, a return request showing its case and status, a complaint case,
+  staff accepting a return from the board, and the Arabic page.
+  `tests/offer-comparison.test.tsx` (2) renders the product page: two suppliers compared with their
+  own price, processing time and return window, the chosen offer on the cart line, and no comparison
+  when a product has one listing. `tests/order-labels.test.ts` now also guards the `Cancelled` label
+  and the four return statuses.
+- Captures were attempted and are not part of this evidence. The headless browser path migrates the
+  stored snapshot on load and the demo installer then replaces it, so every order-page capture showed
+  the same "Order unavailable" screen; the files were deleted rather than reported. The screens are
+  proven by the tests above, not by a screenshot.
