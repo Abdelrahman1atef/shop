@@ -7,6 +7,7 @@ import {
   type Details,
 } from "@shop/shared/domain/shop";
 import { apply, ShopError } from "@shop/shared/data/shop_commands";
+import { migrate } from "@shop/shared/data/migration/migrate";
 const data: Details = {
   name: "New mask",
   stock: 2,
@@ -179,5 +180,60 @@ describe("Demo orders", () => {
     const shipped = apply(seed(), action);
     expect(shipped.orders[0].stage).toBe("Shipped");
     expect(() => apply(shipped, action)).toThrow(ShopError);
+  });
+});
+
+describe("Marketplace checkout", () => {
+  const checkout = (shop: ReturnType<typeof migrate>["shop"], date: string) =>
+    apply(shop, {
+      type: "checkout",
+      date,
+      delivery: {
+        recipient: "Nour",
+        phone: "+201000000000",
+        city: "Cairo",
+        district: shop.zones[0].districts?.[0] ?? "Nasr City",
+        address: "12 Nile Street",
+        notes: "",
+      },
+    } as never);
+
+  it("splits a two-supplier cart into one shipment per supplier, each with its own fee", () => {
+    const base = migrate(seed()).shop;
+    const zoneFee = base.zones[0].fee;
+    const shop = {
+      ...base,
+      suppliers: base.suppliers!.map((supplier) =>
+        supplier.id === "kelancare-supply" ? { ...supplier, fee: 1500 } : { ...supplier, fee: undefined },
+      ),
+      // One line from Kelancare's own listings and one from Nile's.
+      cart: [
+        { id: "D101", quantity: 1, offerId: "D101@kelancare-supply" },
+        { id: "D102", quantity: 1, offerId: "D102@nile-supply" },
+      ],
+    };
+    const order = checkout(shop, "2026-12-20T10:00:00.000Z").orders[0];
+    expect(order.shipments).toHaveLength(2);
+    const kelancare = order.shipments!.find((shipment) => shipment.supplier === "kelancare-supply")!;
+    const nile = order.shipments!.find((shipment) => shipment.supplier === "nile-supply")!;
+    expect(kelancare.deliveryFee).toBe(1500);
+    expect(kelancare.feeSource).toBe("supplier");
+    expect(nile.feeSource).toBe("zone");
+    expect(nile.deliveryFee).toBeGreaterThan(0);
+    expect(zoneFee).toBeGreaterThan(0);
+    // The order total is the sum of the shipments, never the zone fee charged again on top.
+    expect(order.deliveryFee).toBe(1500 + nile.deliveryFee);
+  });
+
+  it("freezes each shipment's prices and supplier on the order", () => {
+    const base = migrate(seed()).shop;
+    const order = checkout(base, "2026-12-20T10:00:00.000Z").orders[0];
+    const items = order.shipments!.flatMap((shipment) => shipment.items);
+    expect(items.length).toBe(base.cart.length);
+    for (const item of items) {
+      expect(item.offerId.endsWith(`@${item.supplier}`)).toBe(true);
+      expect(item.price).toBeGreaterThan(0);
+      expect(item.sku).toContain(item.productId);
+    }
   });
 });
