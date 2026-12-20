@@ -472,6 +472,7 @@ function buildOrders(
       date: day,
       shipments,
       stage: aggregateStage(shipments),
+      cases: [],
       deliveryFee: shipments.reduce((sum, shipment) => sum + shipment.deliveryFee, 0),
       delivery: {
         // The delivery id, label and address always describe the same clinic.

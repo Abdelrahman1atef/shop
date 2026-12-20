@@ -163,3 +163,64 @@ dialog .order-detail .purchase-panel {
 .reorder-note {
   display: block;
 }
+
+/* The per-supplier shipment block: one supplier's processing time, return window and policy,
+   then the lines that supplier shipped and the returns already asked for on them. */
+.shipments-panel .shipment {
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--border);
+}
+.shipments-panel .shipment:first-of-type {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+.return-policy {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--soft);
+}
+.return-row {
+  padding-block: var(--space-2);
+  border-block-start: 1px dashed var(--border);
+  align-items: start;
+  gap: var(--space-3);
+}
+.return-row > span:first-child {
+  display: grid;
+  gap: 2px;
+}
+.return-row .inline {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.support-actions {
+  flex-wrap: wrap;
+}
+.case-list {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.case-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--soft);
+}
+.case-list li > span:first-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+@media (max-width: 480px) {
+  .return-row,
+  .case-list li {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

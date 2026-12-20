@@ -14,7 +14,10 @@ const base = JSON.parse(
   readFileSync(resolve(__dirname, "../packages/core/src/i18n/ar.base.json"), "utf8"),
 ) as Record<string, string>;
 
-const everyStage = [...stages, "Receipt confirmed"];
+const everyStage = [...stages, "Receipt confirmed", "Cancelled"];
+
+/** The statuses a return moves through, rendered through `t(entry.status)`. */
+const returnStatuses = ["Requested", "Accepted", "Rejected", "Received"];
 
 describe("order stage labels", () => {
   it("names every stage the storefront can display", () => {
@@ -28,6 +31,13 @@ describe("order stage labels", () => {
     for (const filter of orderHistoryFilters) {
       expect(base[filter], `missing Arabic label for ${filter}`).toBeTruthy();
       expect(base[filter], `${filter} still renders its English key`).not.toBe(filter);
+    }
+  });
+
+  it("names every return status the order page can display", () => {
+    for (const status of returnStatuses) {
+      expect(base[status], `missing Arabic label for ${status}`).toBeTruthy();
+      expect(base[status], `${status} still renders its English key`).not.toBe(status);
     }
   });
 

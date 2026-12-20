@@ -1,0 +1,198 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import i18n from "i18next";
+import { store } from "@shop/shared/data/shop_storage";
+import { seed } from "@shop/shared/data/seed";
+import { shopSchema, type Shop } from "@shop/shared/domain/shop";
+import { apply } from "@shop/shared/data/shop_commands";
+import { Storefront } from "../apps/customer-web/src/App";
+import { Admin } from "../apps/admin-web/src/App";
+
+/**
+ * ORDER-SCREENS: the customer's order page and the staff board, driven through the store.
+ *
+ * These are the screens the main project's specs call for and the app did not have: a cancel
+ * inside the published window (F04 FR-ORD-001), a return request with its status (F09
+ * FR-RET-001/002), the supplier's return window and policy shown to the buyer, and a case with a
+ * reference and a date for each action (F12 FR-WEB-SS06).
+ */
+
+const delivery = {
+  recipient: "Test",
+  city: "Giza",
+  district: "Dokki",
+  address: "25 Sample Street",
+  phone: "01000000000",
+  notes: "Reception",
+};
+
+function placed(date: string): Shop {
+  const shop = shopSchema.parse({ ...seed(), cart: [{ id: "D101", quantity: 2 }] });
+  return apply(shop, { type: "checkout", date, remember: false, delivery });
+}
+
+function delivered(date: string): Shop {
+  const shop = placed(date);
+  const id = shop.orders[0].id;
+  return apply(
+    apply(shop, {
+      type: "advance",
+      role: "admin",
+      id,
+      stage: "Processing",
+      date: "2026-12-19T12:00:00.000Z",
+    }),
+    {
+      type: "advance",
+      role: "admin",
+      id,
+      stage: "Shipped",
+      date: "2026-12-19T12:00:00.000Z",
+    },
+  );
+}
+
+/** Installs a snapshot the way the store reads one, then lets the app boot from it. */
+function install(shop: Shop) {
+  localStorage.setItem("dentora.demo.v1", JSON.stringify(shop));
+  window.dispatchEvent(new StorageEvent("storage", { key: "dentora.demo.v1" }));
+}
+
+function mount(hash: string, App = Storefront) {
+  cleanup();
+  history.replaceState(null, "", "/" + hash);
+  render(<App />);
+}
+
+beforeEach(() => {
+  window.scrollTo = vi.fn();
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
+  store.send("reset", store.snapshot());
+});
+afterEach(async () => {
+  cleanup();
+  await i18n.changeLanguage("en");
+});
+
+it("cancels an order inside the window and shows the case it opened", async () => {
+  const shop = placed(new Date().toISOString());
+  const id = shop.orders[0].id;
+  install(shop);
+  mount("#/orders/" + id);
+  fireEvent.click(await screen.findByRole("button", { name: "Cancel order" }));
+  await waitFor(() =>
+    expect(screen.getByText("SR-" + id + "-C1")).toBeTruthy(),
+  );
+  expect(screen.getAllByText("Cancelled").length).toBeGreaterThan(0);
+  expect(
+    screen.getAllByText("The order never shipped, and the stock went back.")
+      .length,
+  ).toBeGreaterThan(0);
+  // The stock went back to the shelf the checkout took it from.
+  expect(store.snapshot().products.find((p) => p.id === "D101")!.stock).toBe(
+    seed().products.find((p) => p.id === "D101")!.stock,
+  );
+});
+
+it("explains a closed cancellation window instead of offering the button", async () => {
+  const shop = placed("2026-12-20T10:00:00.000Z");
+  install(shop);
+  mount("#/orders/" + shop.orders[0].id);
+  await screen.findByRole("heading", { name: /Order #/ });
+  expect(screen.queryByRole("button", { name: "Cancel order" })).toBeNull();
+  expect(
+    screen.getByText("The 30-minute cancellation window has closed."),
+  ).toBeTruthy();
+});
+
+it("shows the supplier's return window and policy, and requests a return", async () => {
+  const shop = delivered("2026-12-18T10:00:00.000Z");
+  const id = shop.orders[0].id;
+  const item = shop.orders[0].shipments![0].items[0];
+  install(shop);
+  mount("#/orders/" + id);
+  await screen.findByRole("heading", { name: /Order #/ });
+  expect(screen.getByText(/Returns open until/)).toBeTruthy();
+  expect(screen.getByText(/14-day return window/)).toBeTruthy();
+  expect(
+    screen.getByText("Unopened items within 14 days of delivery."),
+  ).toBeTruthy();
+  expect(screen.getByText(item.sku)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Request a return" }));
+  fireEvent.change(screen.getByLabelText("Quantity to return"), {
+    target: { value: "1" },
+  });
+  fireEvent.change(screen.getByLabelText("Reason for the return"), {
+    target: { value: "Seal was broken" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Send request" }));
+  await waitFor(() =>
+    expect(screen.getByText("SR-" + id + "-R1")).toBeTruthy(),
+  );
+  expect(screen.getAllByText("Requested").length).toBeGreaterThan(0);
+  expect(
+    store.snapshot().orders[0].shipments![0].returns[0].status,
+  ).toBe("Requested");
+});
+
+it("opens a complaint case with its own reference", async () => {
+  const shop = placed(new Date().toISOString());
+  const id = shop.orders[0].id;
+  install(shop);
+  mount("#/orders/" + id);
+  fireEvent.click(await screen.findByRole("button", { name: "Report a problem" }));
+  fireEvent.change(screen.getByLabelText("What went wrong?"), {
+    target: { value: "The box arrived crushed" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Send complaint" }));
+  await waitFor(() =>
+    expect(screen.getByText("SR-" + id + "-P1")).toBeTruthy(),
+  );
+  expect(screen.getByText("Complaint")).toBeTruthy();
+});
+
+it("lets staff decide a return on the order board", async () => {
+  const asked = apply(delivered("2026-12-18T10:00:00.000Z"), {
+    type: "returnRequest",
+    orderId: "1049",
+    offerId: "D101@kelancare-supply",
+    quantity: 1,
+    reason: "Seal was broken",
+    date: "2026-12-19T15:00:00.000Z",
+  });
+  install(asked);
+  mount("#/orders", Admin);
+  const card = (await screen.findByText("Order #1049")).closest(".order")!;
+  fireEvent.click(within(card as HTMLElement).getByRole("button", { name: "View details" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Accept return" }));
+  await waitFor(() =>
+    expect(
+      store.snapshot().orders.find((order) => order.id === "1049")!
+        .shipments![0].returns[0].status,
+    ).toBe("Accepted"),
+  );
+  expect(await screen.findAllByText("Accepted")).toBeTruthy();
+});
+
+it("reads in Arabic", async () => {
+  await i18n.changeLanguage("ar");
+  const shop = delivered("2026-12-18T10:00:00.000Z");
+  install(shop);
+  mount("#/orders/" + shop.orders[0].id);
+  await screen.findByRole("heading", { name: /طلب #/ });
+  expect(screen.getByText("مساعدة بشأن هذا الطلب")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "طلب إرجاع" })).toBeTruthy();
+  expect(screen.getByText(/الإرجاع متاح حتى/)).toBeTruthy();
+});

@@ -208,5 +208,9 @@
   "Up to {{price}}": "حتى {{price}}",
   "Category": "القسم",
   "Brand": "الماركة",
-  "Applied filters": "الفلاتر المطبقة"
+  "Applied filters": "الفلاتر المطبقة",
+  "Choose": "اختيار",
+  "Compare suppliers": "قارن بين الموردين",
+  "Lowest price": "أقل سعر",
+  "Selected": "مختار"
 }

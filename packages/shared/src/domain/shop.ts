@@ -174,12 +174,36 @@ export const purchasingListSchema = z.object({
   items: z.array(listItemSchema).max(200),
 });
 export type PurchasingList = z.infer<typeof purchasingListSchema>;
+/**
+ * The customer-service actions a person can take on an order: cancel it inside its own window,
+ * ask to return a delivered line, or report a problem. Each one is a case with a reference and
+ * a date, so a person and a member of staff are talking about the same thing.
+ */
+export const caseKinds = ["cancel", "return", "complaint"] as const;
+export type CaseKind = (typeof caseKinds)[number];
+export const supportCaseSchema = z.object({
+  kind: z.enum(caseKinds),
+  /** The reference the person is given, e.g. SR-1049-1. */
+  ref: z.string().trim().min(1).max(40),
+  at: z.iso.datetime(),
+  /** The returned line's SKU, so a return case can show that return's own status. */
+  sku: z.string().trim().min(1).max(100).optional(),
+  note: z.string().trim().min(1).max(200).optional(),
+});
+export type SupportCase = z.infer<typeof supportCaseSchema>;
 const order = z.object({
   id: text,
   date: text,
   /** Independent per-supplier shipments. `stage` and `items` remain the order-level view. */
   shipments: z.array(shipmentSchema).optional(),
   stage: z.enum(stages),
+  /**
+   * When the customer cancelled the order inside the 30-minute window. The stage stays where it
+   * stopped, because the shipments never moved; this is what says the order is not going out.
+   */
+  cancelledAt: z.iso.datetime().optional(),
+  /** Every cancel, return request and complaint taken on this order, newest last. */
+  cases: z.array(supportCaseSchema).default([]),
   deliveryFee: z.int().nonnegative().optional(),
   delivery: deliverySchema.optional(),
   shippedAt: z.iso.datetime().optional(),

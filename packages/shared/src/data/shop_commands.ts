@@ -11,8 +11,12 @@ import {
 import { offerId } from "../domain/offers";
 import { listCartLines, listKey, purchasingListSchema } from "../domain/lists";
 import { afterVisit } from "../domain/recent";
-import { aggregateStage, deliveryFee } from "../domain/shipments";
+import { aggregateStage, deliveryFee, type Shipment } from "../domain/shipments";
 import { activeSupplierId, defaultSuppliers, type SupplierId } from "../domain/suppliers";
+import {
+  CANCEL_WINDOW_MINUTES,
+  supportCaseRef,
+} from "../domain/order_service";
 import { supplierForOwner } from "./migration/mappings";
 import {
   customBannerId,
@@ -140,6 +144,36 @@ export type Action =
     }
   | { type: "receive"; id: string; date: string }
   | {
+      /**
+       * The customer cancels their own order, inside the window the store publishes. It is a
+       * customer action and carries no role: the storefront has no identity to check, and the
+       * window and the stage are the whole of the rule.
+       */
+      type: "cancel";
+      id: string;
+      date: string;
+    }
+  | {
+      /**
+       * The customer asks to return one line of a delivered shipment. It is the same request the
+       * staff `return` command records, with the supplier's own window and policy still deciding
+       * it, and without a role because the person asking is the customer.
+       */
+      type: "returnRequest";
+      orderId: string;
+      offerId: string;
+      quantity: number;
+      reason: string;
+      date: string;
+    }
+  | {
+      /** The customer reports a problem with an order. It opens a case; it decides nothing. */
+      type: "complaint";
+      orderId: string;
+      note: string;
+      date: string;
+    }
+  | {
       type: "returnStatus";
       role: "admin" | "supplier";
       supplier: SupplierId;
@@ -251,6 +285,143 @@ function publishChange(state: Shop, change: StoreChange, publish: boolean) {
     if (current) Object.assign(current, updated);
     else state.categories.push(updated);
   }
+}
+/**
+ * Puts back the units a cancelled order took off the shelf. A single line gave up product stock and
+ * its offer's stock and added to the product's sales; a bundle line gave up its components' offers
+ * and nothing else, because the bundle has no stock of its own.
+ */
+function restock(state: Shop, order: Order) {
+  const shipped = (order.shipments ?? []).flatMap((shipment) =>
+    shipment.items.map((item) => ({
+      productId: item.productId,
+      offerId: item.offerId,
+      units: item.quantity * (item.packSize ?? 1),
+      quantity: item.quantity,
+      components: item.components,
+    })),
+  );
+  // An order written before shipments carried only its own lines, and those are all there is.
+  const rows = shipped.length
+    ? shipped
+    : order.items.map((item) => ({
+        productId: item.id,
+        offerId: item.offerId,
+        units: item.quantity * (item.packSize ?? 1),
+        quantity: item.quantity,
+        components: undefined,
+      }));
+  for (const row of rows) {
+    if (row.components?.length) {
+      for (const component of row.components) {
+        const product = state.products.find((candidate) =>
+          (candidate.offers ?? []).some((offer) => offer.id === component.offerId),
+        );
+        const offer = product?.offers?.find(
+          (candidate) => candidate.id === component.offerId,
+        );
+        if (!product || !offer) continue;
+        offer.stock += component.quantity * row.quantity;
+        offer.version++;
+        // The product's legacy stock mirrors its own supplier's offer, never another's.
+        const primary = product.offers?.find(
+          (candidate) => candidate.supplier === supplierForOwner[product.owner],
+        );
+        if (primary) product.stock = primary.stock;
+        product.version++;
+      }
+      continue;
+    }
+    const product = state.products.find(
+      (candidate) => candidate.id === row.productId,
+    );
+    if (!product) continue;
+    product.stock += row.units;
+    product.sales = Math.max(0, product.sales - row.units);
+    product.version++;
+    const offer = product.offers?.find(
+      (candidate) => candidate.id === row.offerId,
+    );
+    if (offer) {
+      offer.stock += row.units;
+      offer.version++;
+    }
+  }
+}
+/**
+ * Records a return request against one line of one shipment, and the case that goes with it.
+ *
+ * The staff `return` command and the customer's `returnRequest` reach the same rules through this
+ * function: the shipment has to be delivered, the supplier's own window decides, the quantity has
+ * to be left to return, and a reason has to be given. `guard` is where the staff commands check
+ * that the shipment is theirs; the customer has no supplier to check and passes nothing.
+ */
+function addReturn(
+  state: Shop,
+  input: {
+    orderId: string;
+    offerId: string;
+    quantity: number;
+    reason: string;
+    date: string;
+  },
+  guard?: (shipment: Shipment) => void,
+) {
+  const order = state.orders.find((candidate) => candidate.id === input.orderId);
+  check(order, "Order not found.");
+  check(!order.cancelledAt, "This order was cancelled.");
+  const shipments = order.shipments ?? [];
+  const shipment = shipments.find((candidate) =>
+    candidate.items.some((item) => item.offerId === input.offerId),
+  );
+  check(shipment, "This line is not on the order.");
+  guard?.(shipment);
+  check(shipment.stage === "Delivered", "Returns open after delivery.");
+  const item = shipment.items.find(
+    (candidate) => candidate.offerId === input.offerId,
+  )!;
+  const supplier = (state.suppliers ?? defaultSuppliers()).find(
+    (candidate) => candidate.id === shipment.supplier,
+  );
+  const window = supplier?.returnWindowDays ?? 14;
+  const delivered = Date.parse(shipment.deliveredAt ?? order.date);
+  const at = Date.parse(input.date);
+  // The window opens at delivery and closes after the supplier's days; a return dated before
+  // delivery is refused rather than counted inside the window.
+  check(at >= delivered, "A return cannot be dated before the shipment was delivered.");
+  check(
+    at - delivered <= window * 24 * 60 * 60 * 1000,
+    "The return window for this shipment has closed.",
+  );
+  const already = shipment.returns
+    .filter((entry) => entry.sku === item.sku && entry.status !== "Rejected")
+    .reduce((sum, entry) => sum + entry.quantity, 0);
+  check(
+    Number.isInteger(input.quantity) &&
+      input.quantity > 0 &&
+      input.quantity <= item.quantity - already,
+    "Check the return quantity.",
+  );
+  check(input.reason.trim().length >= 3, "Add a reason for the return.");
+  shipment.returns = [
+    ...shipment.returns,
+    {
+      sku: item.sku,
+      quantity: input.quantity,
+      reason: input.reason.trim(),
+      status: "Requested",
+      at: input.date,
+    },
+  ];
+  order.cases = [
+    ...(order.cases ?? []),
+    {
+      kind: "return",
+      ref: supportCaseRef(order, "return"),
+      at: input.date,
+      sku: item.sku,
+    },
+  ];
 }
 function saveLocation(state: Shop, delivery: Delivery) {
   const entry = { ...delivery, id: delivery.id ?? "legacy" };
@@ -1123,6 +1294,7 @@ export function apply(current: Shop, action: Action): Shop {
       state.orders.unshift({
         id: nextOrderId(state),
         stage: "Processing",
+        cases: [],
         date: action.date,
         delivery: details.data,
         deliveryFee: charged,
@@ -1141,6 +1313,8 @@ export function apply(current: Shop, action: Action): Shop {
           order.stage === action.stage &&
           stage,
       );
+      // A cancelled order never goes out, so nothing may move it forward.
+      check(!order!.cancelledAt, "This order was cancelled.");
       check(validTime(action.date, order.shippedAt ?? order.date));
       order.stage = stage;
       if (stage === "Shipped") order.shippedAt = action.date;
@@ -1154,56 +1328,59 @@ export function apply(current: Shop, action: Action): Shop {
       break;
     }
     case "return": {
-      const order = state.orders.find((candidate) => candidate.id === action.orderId);
-      check(order, "Order not found.");
-      const shipments = order.shipments ?? [];
-      const shipment = shipments.find((candidate) =>
-        candidate.items.some((item) => item.offerId === action.offerId),
-      );
-      check(shipment, "This line is not on the order.");
       // A supplier only ever touches its own shipment.
+      addReturn(state, action, (shipment) => {
+        check(
+          action.role === "admin" || shipment.supplier === activeSupplierId,
+          "This shipment belongs to another supplier.",
+        );
+      });
+      break;
+    }
+    case "returnRequest": {
+      addReturn(state, action);
+      break;
+    }
+    case "cancel": {
+      const order = state.orders.find((candidate) => candidate.id === action.id);
+      check(order, "Order not found.");
+      check(!order.cancelledAt, "This order is already cancelled.");
       check(
-        action.role === "admin" || shipment.supplier === activeSupplierId,
-        "This shipment belongs to another supplier.",
+        order.stage === "Processing",
+        "An order can only be cancelled before it ships.",
       );
-      check(shipment.stage === "Delivered", "Returns open after delivery.");
-      const item = shipment.items.find(
-        (candidate) => candidate.offerId === action.offerId,
-      )!;
-      const supplier = (state.suppliers ?? defaultSuppliers()).find(
-        (candidate) => candidate.id === shipment.supplier,
-      );
-      const window = supplier?.returnWindowDays ?? 14;
-      const delivered = Date.parse(shipment.deliveredAt ?? order.date);
       const at = Date.parse(action.date);
-      // The window opens at delivery and closes after the supplier's days; a return dated
-      // before delivery is refused rather than counted inside the window.
+      const placed = Date.parse(order.date);
       check(
-        at >= delivered,
-        "A return cannot be dated before the shipment was delivered.",
+        Number.isFinite(at) &&
+          at >= placed &&
+          at - placed <= CANCEL_WINDOW_MINUTES * 60 * 1000,
+        "The 30-minute cancellation window has closed.",
       );
-      check(
-        at - delivered <= window * 24 * 60 * 60 * 1000,
-        "The return window for this shipment has closed.",
+      // Nothing left the shelf for a cancelled order, so the stock goes back.
+      restock(state, order);
+      order.cancelledAt = action.date;
+      order.cases = [
+        ...(order.cases ?? []),
+        { kind: "cancel", ref: supportCaseRef(order, "cancel"), at: action.date },
+      ];
+      break;
+    }
+    case "complaint": {
+      const order = state.orders.find(
+        (candidate) => candidate.id === action.orderId,
       );
-      const already = shipment.returns
-        .filter((entry) => entry.sku === item.sku && entry.status !== "Rejected")
-        .reduce((sum, entry) => sum + entry.quantity, 0);
-      check(
-        Number.isInteger(action.quantity) &&
-          action.quantity > 0 &&
-          action.quantity <= item.quantity - already,
-        "Check the return quantity.",
-      );
-      check(action.reason.trim().length >= 3, "Add a reason for the return.");
-      shipment.returns = [
-        ...shipment.returns,
+      check(order, "Order not found.");
+      const note = action.note.trim();
+      check(note.length >= 3, "Add a reason for the complaint.");
+      check(Number.isFinite(Date.parse(action.date)), "Check the date.");
+      order.cases = [
+        ...(order.cases ?? []),
         {
-          sku: item.sku,
-          quantity: action.quantity,
-          reason: action.reason.trim(),
-          status: "Requested",
+          kind: "complaint",
+          ref: supportCaseRef(order, "complaint"),
           at: action.date,
+          note,
         },
       ];
       break;
@@ -1236,6 +1413,7 @@ export function apply(current: Shop, action: Action): Shop {
     case "advanceShipment": {
       const order = state.orders.find((candidate) => candidate.id === action.id);
       check(order, "Order not found.");
+      check(!order.cancelledAt, "This order was cancelled.");
       const owner = action.role === "admin" ? action.supplier : activeSupplierId;
       const shipment = (order.shipments ?? []).find(
         (candidate) => candidate.supplier === owner,
