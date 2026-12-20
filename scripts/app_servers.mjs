@@ -19,21 +19,34 @@ export const APPS = [
 
 export const ORIGIN_PORT = 5170;
 
-function probeDevApp(app, timeoutMs = 1000) {
+const MAX_BODY_BYTES = 256 * 1024;
+
+/** One GET against an app's own port. Resolves with status, content type and (capped) body. */
+function requestDevApp(app, path, timeoutMs = 2_000) {
   return new Promise((resolve) => {
     const request = httpRequest(
       {
         hostname: "127.0.0.1",
         port: app.port,
-        path: app.prefix,
+        path,
         method: "GET",
       },
       (response) => {
-        response.resume();
-        resolve({
-          status: response.statusCode,
-          contentType: response.headers["content-type"] ?? "",
+        let body = "";
+        response.setEncoding("utf8");
+        response.on("data", (chunk) => {
+          if (body.length < MAX_BODY_BYTES) body += chunk;
         });
+        response.on("end", () =>
+          resolve({
+            status: response.statusCode,
+            contentType: response.headers["content-type"] ?? "",
+            body,
+          }),
+        );
+        response.on("error", (error) =>
+          resolve({ error: error.code ?? error.message }),
+        );
       },
     );
     request.setTimeout(timeoutMs, () =>
@@ -46,7 +59,106 @@ function probeDevApp(app, timeoutMs = 1000) {
   });
 }
 
-/** Wait until every Vite dev server answers its own base path before starting the proxy. */
+function describeResponse(result) {
+  return result.error
+    ? String(result.error)
+    : `HTTP ${result.status} (${result.contentType || "unknown content type"})`;
+}
+
+const MODULE_SCRIPT =
+  /<script[^>]+type=["']module["'][^>]*\ssrc=["']([^"']+)["']/gi;
+const VITE_CLIENT = /(^|\/)@(?:vite\/client|react-refresh)(?:[?#]|$)/;
+const JAVASCRIPT = /\b(?:javascript|ecmascript)\b/i;
+const MODULE_IMPORT = /(?:from\s*|import\s*|import\(\s*)["']([^"']+)["']/g;
+const MAX_FOLLOWED_IMPORTS = 15;
+const UNRESOLVED =
+  /Failed to run dependency scan|The following dependencies are imported but could not be resolved|Failed to resolve import/i;
+const STALE_INSTALL_HINT =
+  'If node_modules predates the monorepo, run "npm ci" in the repository root.';
+
+/**
+ * The module the page itself loads. Vite injects its own client script into the head, so the
+ * first module script in the HTML is not the app's entry; skip the client and the refresh
+ * preamble and take the first script that is the app's own.
+ */
+function entryScript(html) {
+  for (const match of html.matchAll(MODULE_SCRIPT)) {
+    if (!VITE_CLIENT.test(match[1])) return match[1];
+  }
+  return null;
+}
+
+/** The first concrete unresolved import in a child's output, if it names one. */
+function unresolvedDetail(output) {
+  const named = output.match(
+    /Failed to resolve import ["']([^"']+)["'] from ["']([^"']+)["']/i,
+  );
+  if (named) return `"${named[1]}" from ${named[2]}`;
+  const listed = output.match(
+    /imported but could not be resolved:\s*\n\s*(\S+)/i,
+  );
+  if (listed) return `${listed[1]} (and others)`;
+  return "Vite reported unresolved dependencies";
+}
+
+/**
+ * Loads an app the way a browser does: the HTML shell, the module entry the shell points at,
+ * then that module's own imports. A bare 200 on the base path proves nothing, because Vite
+ * answers 200 with the HTML shell for any route, and it answers 200 for an entry module whose
+ * own imports are fine. A stale install (a node_modules without the workspace packages) only
+ * shows up one level down, at the first module that imports something unresolvable.
+ */
+async function checkAppServes(app) {
+  const shell = await requestDevApp(app, app.prefix);
+  if (
+    shell.error ||
+    shell.status !== 200 ||
+    !shell.contentType.includes("text/html")
+  )
+    throw new Error(
+      `${app.prefix} answered ${describeResponse(shell)} instead of the HTML shell`,
+    );
+
+  const script = entryScript(shell.body);
+  if (!script)
+    throw new Error(`${app.prefix} served an HTML shell with no module entry`);
+  const entryPath = script.startsWith(app.prefix)
+    ? script
+    : app.prefix + script.replace(/^\/+/, "");
+
+  const entry = await requestDevApp(app, entryPath);
+  if (
+    entry.error ||
+    entry.status !== 200 ||
+    !JAVASCRIPT.test(entry.contentType)
+  )
+    throw new Error(
+      `entry module ${entryPath} answered ${describeResponse(entry)} instead of JavaScript. ${STALE_INSTALL_HINT}`,
+    );
+
+  const imports = [
+    ...new Set(
+      [...entry.body.matchAll(MODULE_IMPORT)].map((match) => match[1]),
+    ),
+  ]
+    .filter((url) => url.startsWith("/"))
+    .slice(0, MAX_FOLLOWED_IMPORTS);
+  const results = await Promise.all(
+    imports.map(async (url) => ({ url, ...(await requestDevApp(app, url)) })),
+  );
+  const broken = results.find(
+    (result) =>
+      result.error ||
+      result.status !== 200 ||
+      result.contentType.includes("text/html"),
+  );
+  if (broken)
+    throw new Error(
+      `${broken.url} (imported by ${entryPath}) answered ${describeResponse(broken)} instead of a module. ${STALE_INSTALL_HINT}`,
+    );
+}
+
+/** Wait until every Vite dev server serves its own base path and its own modules. */
 export async function waitForDevApps(children, timeoutMs = 30_000) {
   const byName = new Map(children.map((entry) => [entry.app.name, entry]));
   const pending = new Map(
@@ -74,16 +186,26 @@ export async function waitForDevApps(children, timeoutMs = 30_000) {
           `${name} exited before answering ${item.app.prefix} on port ${item.app.port} (code ${entry.child.exitCode})${tail ? `: ${tail}` : ""}`,
         );
       }
+      if (entry.output && UNRESOLVED.test(entry.output)) {
+        throw new Error(
+          `${name} cannot resolve its imports: ${unresolvedDetail(entry.output)}. ${STALE_INSTALL_HINT}`,
+        );
+      }
       if (!entry.viteReady) {
         item.last = "Vite has not announced its expected local URL";
         continue;
       }
-      const result = await probeDevApp(item.app);
-      item.last = result.status
-        ? `HTTP ${result.status} (${result.contentType || "unknown content type"})`
-        : String(result.error);
-      if (result.status === 200 && result.contentType.includes("text/html"))
+      try {
+        await checkAppServes(item.app);
         pending.delete(name);
+      } catch (error) {
+        item.last = error.message;
+        item.failures = (item.failures ?? 0) + 1;
+        if (item.failures >= 2)
+          throw new Error(
+            `${name} started but cannot serve its own modules: ${error.message}`,
+          );
+      }
     }
     if (!pending.size) return;
     if (Date.now() >= deadline) {

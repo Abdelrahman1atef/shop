@@ -99,7 +99,9 @@ npm run dev --workspace @shop/supplier-web -- --port 5175 --strictPort  # http:/
 
 ## Start with a double-click
 
-On Windows, double-click `START_DEV.bat` in the repository root. It checks for Node.js and npm, installs dependencies only if `node_modules` is missing, starts `npm run dev` in a separate window unless the expected app is already responding on port 5170, waits up to 30 seconds for the server, then opens the customer, admin, and supplier apps in your default browser. If another service is using port 5170, close it and run the script again. If startup times out, the server window stays open with the error output; fix the issue there and run the script again.
+On Windows, double-click `START_DEV.bat` in the repository root. It checks for Node.js and npm, installs dependencies when `node_modules` is missing or older than `package-lock.json`, starts `npm run dev` in a separate window unless the expected app is already responding on port 5170, waits up to 30 seconds for the server, then opens the customer, admin, and supplier apps in your default browser. If another service is using port 5170, close it and run the script again. If startup times out, the server window stays open with the error output; fix the issue there and run the script again.
+
+If the app starts but every import fails to resolve (`Failed to run dependency scan`, or `Failed to resolve import "@shop/core/..."`), the root `node_modules` predates the npm-workspaces restructure and has no `@shop/core`, `@shop/shared`, `react-router`, `zustand` or `@tanstack/react-query`. Run `npm ci` in the repository root and start again. The launcher now treats that state as a startup failure and says so, instead of reporting all three servers ready.
 
 ## Demo behaviour
 
