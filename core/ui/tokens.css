@@ -1,0 +1,126 @@
+/* Shared design tokens for storefront, admin and supplier. */
+:root {
+  color-scheme: light;
+  --font-ar: "Cairo Variable", sans-serif;
+  --font-body: "Inter Variable", var(--font-ar);
+  --radius-sm: 10px;
+  --radius: 14px;
+  --radius-lg: 22px;
+  --space-sm: 8px;
+  --space: 16px;
+  --space-lg: 24px;
+
+  --canvas: #f3f6fa;
+  --surface: #fcfdff;
+  --ink: #142643;
+  --muted: #53647b;
+  --border: #dce3ee;
+  --field-border: #c3cddd;
+  --soft: #edf2f8;
+  --green: #06684c;
+  --success-bg: #def5ec;
+  --red: #b62543;
+  --danger-bg: #ffebef;
+  --amber: #89420a;
+  --warning-bg: #fff0d7;
+  --inverse: #142744;
+  --on-inverse: #f7faff;
+  --inverse-muted: #cee1ff;
+  --on-action: #fff;
+  --action-divider: #ffffff66;
+  --toggle-off: #758399;
+  --success-mark: #16aa86;
+  --warning-mark: #e89a23;
+  --overlay: #0c203e66;
+  --shadow: #13284112;
+  --shadow-strong: #0e2e5e33;
+  --media: #f0f4f9;
+  --swatch-edge: #0001;
+  --swatch-gloss: #fff6;
+
+  --hero: #deefff;
+  --hero-mint: #d8f3ef;
+  --hero-lilac: #e7e5ff;
+  --hero-ink: #0c264e;
+  --hero-text: #384f6e;
+  --hero-dot: #91aabe;
+  --hero-brightness: 1;
+  --tile-1: #e6efff;
+  --tile-2: #def4f2;
+  --tile-3: #ffefdf;
+  --tile-4: #e0f2ff;
+  --tile-5: #ebe8ff;
+  --tile-6: #ffe7ec;
+  --tile-7: #efe6fc;
+  --tile-8: #e2eef4;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #0d1521;
+  --surface: #162233;
+  --ink: #ecf2fc;
+  --muted: #afc0d6;
+  --border: #304157;
+  --field-border: #536881;
+  --soft: #202f43;
+  --green: #68e0bc;
+  --success-bg: #123e35;
+  --red: #ffa7b7;
+  --danger-bg: #502237;
+  --amber: #ffc67a;
+  --warning-bg: #49341e;
+  --inverse: #213e65;
+  --toggle-off: #596d86;
+  --overlay: #020812aa;
+  --shadow: #02081240;
+  --shadow-strong: #02081285;
+  --media: #dce4ef;
+  --hero: #172e4b;
+  --hero-mint: #12383b;
+  --hero-lilac: #2b2951;
+  --hero-ink: var(--ink);
+  --hero-text: #d6e3f7;
+  --hero-dot: #6a84a6;
+  --hero-brightness: 0.79;
+  --tile-1: #1b304b;
+  --tile-2: #163439;
+  --tile-3: #362e29;
+  --tile-4: #182f43;
+  --tile-5: #262b49;
+  --tile-6: #372739;
+  --tile-7: #2f2745;
+  --tile-8: #21323e;
+}
+
+/* The action fill is deliberately deeper than accent text in dark mode. */
+:root,
+[data-accent="Ocean"] {
+  --action: #145def;
+  --action-hover: #0c49c8;
+  --accent-dark: #92bcff;
+}
+[data-accent="Teal"] {
+  --action: #007767;
+  --action-hover: #005c51;
+  --accent-dark: #61deca;
+}
+[data-accent="Iris"] {
+  --action: #6840d5;
+  --action-hover: #5029b6;
+  --accent-dark: #c1adff;
+}
+:root,
+[data-accent] {
+  --accent-text: var(--action-hover);
+  --accent-soft: color-mix(in srgb, var(--action) 8%, var(--surface));
+  --highlight: color-mix(in srgb, var(--action) 16%, var(--surface));
+  --accent-border: color-mix(in srgb, var(--action) 42%, var(--surface));
+}
+:root[data-theme="dark"],
+[data-theme="dark"] [data-accent] {
+  --accent-text: var(--accent-dark);
+  --accent-soft: color-mix(in srgb, var(--accent-dark) 13%, var(--surface));
+  --highlight: color-mix(in srgb, var(--accent-dark) 23%, var(--surface));
+  --accent-border: color-mix(in srgb, var(--accent-dark) 52%, var(--surface));
+}

@@ -1,0 +1,274 @@
+name: E2E purchase
+
+# The only job that proves the flow rather than a screen: a real MySQL, the real
+# Laravel API, the real storefront, and a browser buying something.
+on:
+  workflow_dispatch:
+  # Every pull request that changes something the flow could move, and on main only where it can move.
+  #
+  # The positive filter was here and it was wrong in the one place that matters: a PR whose only
+  # change is this file did not run the job, measured twice at two heads, even though the workflow
+  # lists its own path. The file that decides whether the gate runs is the one thing a positive
+  # filter cannot be trusted to catch, so it was replaced by an ignore list instead: an exclusion
+  # cannot leave its own file out, because this file is not documentation.
+  #
+  # 2026-12-16 (owner): a change that touches no code does not need a run, and the owner ruled that
+  # the pull request carrying one does not either. In the 1,000 runs between 2026-12-15T17:49Z and
+  # 2026-12-16T08:57Z, two of them were this job started by a documentation-only pull request.
+  pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'customer-web/**'
+      - '.github/workflows/e2e-purchase.yml'
+
+# 2026-12-16: a branch or pull request run must stop when a newer push replaces it, and a `main` run must
+# not. Keying `main` on `github.run_id` puts every main run in a group of its own, so a merge can no longer
+# cancel the verdict on the merge before it; branch and pull request runs keep the ref-keyed group. Measured
+# on the 1,000 runs of 2026-12-15T17:49Z..2026-12-16T08:57Z: 125 branch runs were cancelled by that group -
+# the property to keep - and 11 `main` runs were cancelled by a later merge, which is the property this
+# change removes (run 49652732826 lost all five of its jobs; 49677091270 and 49639547609 lost the MySQL
+# catalog job after the other five had passed).
+concurrency:
+  group: e2e-purchase-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  purchase:
+    name: Buy one product end to end
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The same pinned digest ci-backend runs, so the flow meets the engine the
+    # foundation does.
+    services:
+      mysql:
+        # 2026-12-16: pulled through Docker Hub's own mirror, `mirror.gcr.io`, because an anonymous
+        # `docker.io/library/mysql@sha256:dda33f32...` pull is rate limited per runner IP and this job
+        # died three times on it before running a single test (`failed to authorize: ... 429 Too Many
+        # Requests` from `auth.docker.io/token`, run 49898273455 job 153777678210). The digest is
+        # unchanged and content-addressed, so the mirror cannot substitute different bytes: the same
+        # image, from a registry that does not answer 429 to a shared IP.
+        # If this pull fails, suspect mirror.gcr.io's own status before the repository: the mirror has no
+        # per-IP limit, so a failure here is an outage, not a 429.
+        image: mirror.gcr.io/library/mysql:8.4@sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5
+        env:
+          MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+          MYSQL_DATABASE: dental_shop_test
+          MYSQL_USER: dental_test
+          MYSQL_PASSWORD: synthetic-local-test
+        ports:
+          - 3306:3306
+        # Copied verbatim from ci-backend, which is where this block is proven: the
+        # flag is --health-timeout, not --timeout, and an unknown flag fails the
+        # container with exit 125 before any step runs.
+        options: >-
+          --health-cmd="mysql --protocol=TCP -h 127.0.0.1 -u dental_test -psynthetic-local-test dental_shop_test -e 'SELECT 1'"
+          --health-interval=3s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      # `testing` is what the preview seed's guard accepts, and it is also one of the
+      # two environments the dev sign-in allows. Nothing here is a production path.
+      APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      APP_URL: http://127.0.0.1:8000
+      DB_CONNECTION: mysql
+      DB_URL: ''
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      DB_DATABASE: dental_shop_test
+      DB_USERNAME: dental_test
+      DB_PASSWORD: synthetic-local-test
+      DENTAL_MYSQL_TEST: '1'
+      DENTAL_MYSQL_TEST_PORT: '3306'
+      ADMIN_IDENTITY_ENABLED: 'true'
+      ADMIN_IDENTITY_OWNER_PREVIEW: 'false'
+      # The admin journey signs in with the local one-click sign-in, which is a bypass. It is enabled here and in no
+      # other job, and AdminDevLoginGateTest fails the backend suite if the route answers with the flag off or outside
+      # local and testing, so the door cannot be left open by a copied env file.
+      ADMIN_IDENTITY_DEV_LOGIN: 'true'
+      # The admin app's own origin, which the console checks on every call and on the sign-in itself.
+      ADMIN_IDENTITY_ORIGIN: http://127.0.0.1:5174
+      CUSTOMER_IDENTITY_ENABLED: 'true'
+      CUSTOMER_IDENTITY_DEV_LOGIN: 'true'
+      # The local sign-in mints its session from a token the Auth emulator issues, so the
+      # emulator is part of the stack rather than a mock. A `demo-` project needs no
+      # credentials.
+      FIREBASE_PROJECT_ID: demo-dental-e2e
+      FIREBASE_AUTH_EMULATOR_HOST: 127.0.0.1:9099
+      FIREBASE_CREDENTIALS: ''
+      # The cart cookie is named `__Host-dental-cart`, and a browser rejects a `__Host-`
+      # cookie that is not Secure, so setting this false does not give the browser a
+      # plain cookie: it gives it an invalid one and the guest cart never keeps a
+      # token. Chrome treats 127.0.0.1 as a trustworthy origin, so a Secure cookie is
+      # accepted here over http, which is the same thing a real https deployment does.
+      CUSTOMER_IDENTITY_SECURE_COOKIES: 'true'
+      CUSTOMER_WEB_ORIGIN: http://127.0.0.1:5175
+      CATALOG_PRIVATE_ROOT: /tmp/catalog-private
+      PROCUREMENT_TEST_PRIVATE_ROOT: /tmp/procurement-private
+      # The evidence pipeline hands every upload to a scanner, and with none configured it refuses all of them, which is
+      # the right default: a document nobody scanned does not reach the shop's evidence table. This job has no scanner to
+      # talk to, so it turns on the synthetic fixture the suite uses. The fixture is gated on APP_ENV=testing inside
+      # SyntheticCatalogScanner, which re-checks it on every call, and CatalogScannerBindingTest holds the other half:
+      # with the flag unset, or outside testing, the container hands out the scanner that refuses everything.
+      CATALOG_SYNTHETIC_SCANNER: 'true'
+      CATALOG_SYNTHETIC_SCANNER_OUTCOME: 'clean'
+      SESSION_DRIVER: array
+      CACHE_STORE: array
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Reject committed storefront conflict markers
+        run: bash scripts/architecture/check_conflict_markers.sh customer-web/src
+
+      # Only a real verifier can issue a session the middleware accepts, so the job runs
+      # the same emulator the launcher runs.
+      - name: Start the Auth emulator
+        run: |
+          npm install -g firebase-tools@13.29.1
+          mkdir -p /tmp/firebase
+          printf '%s' '{"emulators":{"auth":{"port":9099},"ui":{"enabled":false},"singleProjectMode":true}}' > /tmp/firebase/firebase.json
+          cd /tmp/firebase
+          nohup firebase emulators:start --only auth --project demo-dental-e2e > /tmp/firebase.log 2>&1 &
+          for attempt in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:9099/ > /dev/null; then
+              echo "Auth emulator ready after ${attempt}s"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "The emulator did not answer"; tail -50 /tmp/firebase.log; exit 1
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: bcmath, ctype, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo_mysql, tokenizer, xml, zip
+          coverage: none
+
+      - name: Install Composer dependencies
+        working-directory: backend
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Prepare the API
+        working-directory: backend
+        run: |
+          mkdir -p "$CATALOG_PRIVATE_ROOT" "$PROCUREMENT_TEST_PRIVATE_ROOT"
+          cp .env.example .env
+          php artisan config:clear
+          php artisan migrate --force --no-interaction
+          php artisan catalog:seed-preview
+
+      - name: Start the API
+        working-directory: backend
+        run: |
+          nohup php artisan serve --host=127.0.0.1 --port=8000 > /tmp/api.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8000/api/v1/catalog/skus > /dev/null; then
+              echo "API ready after ${attempt}s"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "The API did not answer"; tail -50 /tmp/api.log; exit 1
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            customer-web/package-lock.json
+            admin-web/package-lock.json
+
+      - name: Install the storefront
+        working-directory: customer-web
+        run: npm ci
+
+      - name: Verify storefront formatting and CSS
+        working-directory: customer-web
+        run: |
+          npm run format:check
+          npm run lint:css
+
+      - name: Start the storefront
+        working-directory: customer-web
+        env:
+          API_PROXY_TARGET: http://127.0.0.1:8000
+        run: |
+          nohup npm run dev > /tmp/storefront.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:5175/ > /dev/null; then
+              echo "Storefront ready after ${attempt}s"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "The storefront did not answer"; tail -50 /tmp/storefront.log; exit 1
+
+      # The journey needs an owner to sign in as. Until identity:bootstrap-owner learned --unattended this step reached
+      # into AdminIdentity::bootstrap() through tinker, which is a harness bypassing the command that exists to be the
+      # supported path: the guard still decided, but the workflow depended on a method's signature rather than on a
+      # command's contract. It calls the command now.
+      - name: Provision the seeded owner for the admin journey
+        working-directory: backend
+        run: >-
+          php artisan identity:bootstrap-owner --unattended --username=preview.owner --name="Preview Owner"
+
+      - name: Install the admin app
+        working-directory: admin-web
+        run: npm ci
+
+      - name: Start the admin app
+        working-directory: admin-web
+        env:
+          API_PROXY_TARGET: http://127.0.0.1:8000
+        run: |
+          nohup npm run dev > /tmp/admin.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:5174/ > /dev/null; then
+              echo "Admin app ready after ${attempt}s"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "The admin app did not answer"; tail -50 /tmp/admin.log; exit 1
+
+      - name: Install the browser
+        working-directory: customer-web
+        run: npx playwright install --with-deps chromium
+
+      - name: Buy a product
+        working-directory: customer-web
+        run: npx playwright test --config=playwright.ci.config.ts
+
+      # The admin journey: the same order the purchase just created, driven through the real admin API and left on a
+      # real screen. The stub admin specs keep running in the admin job; this is the only place a server answers.
+      - name: Walk the admin journey
+        working-directory: admin-web
+        run: npx playwright test --config=playwright.journey.config.ts
+
+      # `if: always()` on a step that runs no command: ARCH-WF-005 forbids a condition
+      # only where there is an exit code to mask, and without it the upload is skipped
+      # on failure, so a red run hands back no evidence at all.
+      - name: Keep what a failure needs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          if-no-files-found: ignore
+          name: e2e-purchase-${{ github.run_id }}
+          path: |
+            /tmp/firebase.log
+            customer-web/playwright-report
+            customer-web/test-results
+            /tmp/api.log
+            /tmp/storefront.log
+            /tmp/admin.log
+            admin-web/playwright-report
+            admin-web/test-results
+            docs/evidence/f05-shipments
+          retention-days: 7

@@ -1,0 +1,109 @@
+# React storefront prototype verification
+
+## Marketplace design preview · 2026-12-19
+
+Scope follows the [ten approval screens](../design/marketplace-preview.md) in the approved design plan. Local Windows checks used Node 24.12.0 and the existing Vite, TypeScript and Vitest tools.
+
+- `npm run test:architecture` exited 0. Both ARCH-WEB tests passed. Coverage includes the three entry points, management and core, valid inward dependencies, reverse and cross-application import failures, cycles and the production graph.
+- `npm test -- --maxWorkers=1` exited 0. All 77 tests passed in 11 files, with no skips. Eleven marketplace tests cover offers and fees, grouping, configuration identity, stale prices, returns, supplier scope, review, drafts, memberships, reminders, clinic requests, Arabic, storage recovery and sample navigation.
+- The first full `npm test` run had four failures from absent draft and feedback fields on fresh samples and one existing admin customization test timeout at five seconds. The fresh sample now initializes both fields. The serial rerun kept the original timeouts and all existing assertions.
+- `npm run build` exited 0. TypeScript and all three Vite entries passed. Two existing Lucide module directive warnings remain. Prettier checks passed for all touched source and test files. A targeted scan found no credentials or direct transport in the preview code.
+
+No browser, viewport, live service or deployment checks ran. Layout and keyboard behavior have no browser verification. No Git metadata is present for branch, commit, PR or CI evidence. Local results do not establish independent acceptance.
+
+## Delivery zones, map, saved locations, additional banners and offers · 2026-12-19
+
+- `npm.cmd run test:architecture` exited 0. Both ARCH-WEB checks passed for all three entry points, shared management and core, with inward dependencies, negative reverse and cross-app edges, cycle fixtures and the production import graph.
+- `npm.cmd test` exited 0 with all 66 existing tests passing in ten files and no skips. No test files were created or edited. An initial failure identified duplicate accessible names for a popular district and its area-picker entry. The shortcut now identifies the district, city and fee.
+- `npm.cmd run build` exited 0 for TypeScript and the Vite multi-page build. The same two Lucide module directive warnings remain.
+- In-memory Node and jsdom checks exercised zone creation and fees, a fourth bilingual banner, separated unit and pack discounts, package links, keyboard pin selection, multiple addresses, default selection, stored delivery fee, disabled and renamed districts, parent rates, stale address deletion, supplier submission and approval. Both check runs exited 0.
+- Independent read-only review flagged unselectable cities without districts, renamed areas falling back to a different fee, and stale saved addresses across tabs. The city selector, saved-address migration and stale-form recovery were updated. Order snapshots remain unchanged.
+
+No browser, live tile, device GPS or visual layout checks were run. The checkout map uses on-demand OpenStreetMap tiles. The shared local demo uses sample rates and manual address matching. This workspace lacks Git metadata for commit, PR and CI evidence.
+
+
+## Kelancare branding, checkout, delivery, packs and homepage controls · 2026-12-19
+
+| Local automated check | Result |
+| --- | --- |
+| `npm.cmd run test:architecture` | Exit 0. Both ARCH-WEB checks passed across three React entry points, management and core, with positive inward import and negative cross-app, reverse import and cycle fixtures. |
+| `npm.cmd test` | Exit 0. All 66 tests in 10 files passed with no skips, including architecture and 12 purchase and management regressions. |
+| `npm.cmd run build` | TypeScript and the three Vite entry points succeeded. Two existing Lucide module directive warnings remain. |
+| Node HTTP requests | HTTP 200 for all three app pages, light and dark logos and marks, SVG favicon and Apple touch icon, checkout delivery module, order details and banner controls. |
+
+Tests cover pack stock shared with singles and variants, historical prices, role-scoped sales projections, receipt sequencing and duplicate rejection, admin and supplier editing, English and Arabic area selection, local address reuse, denied and superseded geolocation, checkout changes in another tab, filtering, banner controls and migration of old samples. The image tests simulate decoding and canvas conversion. Native permission handling, browser layout and visual appearance remain unverified. The owner instructions exclude browser runs.
+
+Read-only independent review identified stale filtered order dialogs, location retry and submission issues, pack discount display, a hidden-banner link and legacy privacy text. These were addressed before the final suite. No external shipping, geocoding, payments or production role enforcement were introduced. This workspace lacks Git metadata and the referenced governance documents, so no commit, PR or CI evidence is available.
+
+## Category and content controls across dashboards · 2026-12-19
+
+- `npm run test:architecture` exited 0. Both ARCH-WEB checks passed, including valid imports, prohibited reverse and cross-app imports, cycle fixtures and the production graph.
+- `npm run build` exited 0. TypeScript and Vite passed for all three React entry points with two existing Lucide directive warnings.
+- `npm test` exited 0. All 54 tests passed in nine files, including architecture tests, with no skipped tests. The prior supplier navigation assertion now checks the requested access to Store pages while retaining admin-only Settings.
+- Node HTTP checks returned 200 for the three entry points and shared page, queue and category modules. CSS direction and common credential marker scans found no matches.
+
+Eight new tests cover the supplier category submission through approval, option templates in both product editors, category routing and renamed listings, bilingual search and storefront content, banner publication, policy rejection feedback, paused and immediate publication, duplicate and stale proposals, existing storage migration, outstanding approvals and recovery after reset. Independent source review identified an old pending-product save bypass after review was disabled and a stale custom-category view on reset. Both were corrected and checked in the full run.
+
+Browser and Playwright runs were excluded by instruction. Visual layout remains unverified. This frontend demo has no production role enforcement or backend. The workspace has no Git metadata for a commit, PR or CI handoff.
+
+## Catalog ownership, store pages and appearance · 2026-12-19
+
+| Check | Result |
+| --- | --- |
+| `npm run test:architecture` | Exit 0. Both ARCH-WEB tests passed. Valid and prohibited imports, cycle fixtures and the production dependency graph cover all three React apps, shared management and core. |
+| `npm test` | Exit 0. 46 tests passed in eight files with zero skips, including both architecture tests. |
+| `npm run build` | Exit 0. TypeScript and Vite passed. The same two Lucide module directive warnings remain. |
+| Local HTTP and static checks | Node fetch returned 200 for all three entry points, Arabic preview URL, theme tokens and the page, appearance and storefront modules. All CSS variables resolved in the seven stylesheets. No physical directional spacing or alignment declarations or common credential markers matched the scans. |
+
+New tests exercise owner filters and publishing, option previews and draft preservation in both workspaces, bilingual content validation and publishing, conflicting changes, plain text rendering, old storage migration, theme persistence, localization and badge direction in the catalog and gallery. The palette test checks a minimum contrast of 4.5 to 1 for 16 key token pairs under both modes in all three accent presets. This does not measure text over photographs or the final rendered layout.
+
+Independent source review identified a language mismatch in the admin page link and nowrap styling for editable names and options in order lines. The link now carries the selected locale without overwriting the viewer's saved preference. Order and cart text can wrap. The full suite passed after both changes.
+
+Browser and Playwright runs were excluded by instruction. Desktop and mobile visual appearance remains unverified. No Git metadata, remote, scoped governance documents or approved release baseline are present in this prototype workspace. No commit, PR, CI, deployment or production policy approval is claimed.
+
+## Product management, order grid and sales reports · 2026-12-19
+
+Scope covers the requested customer, admin and supplier frontend changes in the local React demo. No backend or payment operations were added.
+
+| Check | Result |
+| --- | --- |
+| `npm run test:architecture` | Exit 0. Both ARCH-WEB checks passed across all three web apps, shared management and core. Includes valid imports, prohibited imports and cycle fixtures. |
+| `npm test` | Exit 0. All 36 tests passed across five files with no skipped cases, including the architecture checks. |
+| `npm run build` | Exit 0. TypeScript and Vite passed, with the existing two Lucide client directive warnings. |
+| Local HTTP checks | HTTP 200 for the three app entry points, accounting module and product editor module. |
+| Source checks | No physical directional spacing or alignment declarations matched the CSS scan. No common credential markers matched the source scan. |
+
+The 12 management tests cover options through submission, review and purchase, custom values and validation, stale cart recovery, conflicting sample specifications, image handling and storage failure, supplier attribution for mixed orders, order stage changes, date filters and switching between Arabic and English. The independent code review flagged mismatched cart quantities and sample colors after option edits. Both fixes have regression tests.
+
+Image decoding and canvas were mocked for jsdom upload tests. Browser runs were excluded by instruction. Responsive rendering, native file decoding, pointer drag gestures and animation appearance remain visually unverified. This directory has no Git metadata, so no commit, PR or CI run is associated with the update.
+
+## Product details update · 2026-12-19
+
+Local rerun on Windows x64 with Node 24.12.0. All commands exited successfully.
+
+| Check | Result |
+| --- | --- |
+| `npm run test:architecture` | 2 ARCH-WEB checks passed for all three entry points and shared layers, including positive and negative fixtures. |
+| `npm test` | 24 tests passed across 4 files with no skipped tests. Includes the architecture tests and six product detail tests. |
+| `npm run build` | TypeScript and Vite passed. Lucide emitted the two client directive warnings described below. |
+| Node fetch | HTTP 200 with the expected content types for the storefront, product page module and two new gallery images. |
+
+Regression coverage includes direct links, focus, gallery controls, search history, private listings, legacy cart lines, distinct variants through checkout, Arabic labels, limits shared across configurations and rejection of invalid options. Initial runs exposed a null search history read and ambiguous button queries. The final run includes the fixes. Read-only review prompted focus and search fixes and more conservative descriptions for custom listings. The source scan found no credential markers. Browser checks were excluded by instruction. No Git metadata, CI or deployment was available for this update.
+
+## Initial prototype
+
+Local verification on 2026-12-19 used Node 24.12.0, npm 11.8.0 and Windows x64. Scope covers the requested frontend demo and synthetic data for the customer, super admin and supplier. This workspace contained no Git repository, existing app sources or project documentation tree. There is no commit, PR or CI result.
+
+| Check | Result | Coverage |
+| --- | --- | --- |
+| `npm run test:architecture` | Passed, 2 tests, exit 0 | ARCH-WEB import checks across the three React roots, management features and shared core. Positive inward dependencies and negative reverse, cross-app and cycle fixtures. |
+| `npm test` | Passed, 18 tests, exit 0 | Includes the two architecture checks, nine domain tests and seven React Testing Library tests in jsdom. No skipped tests. |
+| `npm run build` | Passed, exit 0 | Strict TypeScript and Vite multi-page build for all three entry points. Two Lucide module directive warnings in the client bundle. |
+| Local HTTP checks with Node fetch | Passed | HTTP 200 for all three Vite pages and corresponding React entry modules. |
+| Source scan | No matches | Checked app, shared and test sources for common credential markers. |
+
+Domain checks cover price parsing, review and rejection, resubmission, automatic publishing, submission pause, ownership, stale commands, order totals, stock limits and fulfillment. UI checks cover language direction, shopping and saving, product form validation, approval and search, settings, unavailable cart lines, reduced stock and checkout through shipping.
+
+The first component run exposed a missing space in a product button's accessible name. The button now includes an explicit name and the test targets the active dialog. Read-only review also identified unapproved product details in cart rows and an unusable quantity stepper after a stock reduction. Both have regression coverage in the final run.
+
+No browser runs were performed under the user instructions. Responsive appearance and native dialog behavior remain visually unverified. Live authorization, payments, supplier services, concurrent writes across devices, backend integration and deployment are outside this prototype.

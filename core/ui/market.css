@@ -1,0 +1,217 @@
+.mk {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.mk :is(.stack, .between, .inline, .mk-actions) > * {
+  min-inline-size: 0;
+}
+.mk .stack {
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+.mk .between,
+.mk-actions {
+  flex-wrap: wrap;
+}
+.mk-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.mk-width {
+  width: min(92%, 1344px);
+  margin-inline: auto;
+}
+.mk-demo {
+  background: var(--inverse);
+  color: var(--inverse-muted);
+  font-size: 13px;
+  padding-block: 10px;
+}
+.mk-demo .mk-actions {
+  gap: var(--space);
+}
+.mk-demo :is([aria-current], strong, a:hover, button:hover) {
+  color: var(--on-inverse);
+}
+.mk-demo [aria-current] {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.mk-demo :focus-visible {
+  outline-color: var(--on-inverse);
+}
+.mk-bar {
+  background: var(--surface);
+  border-block-end: 1px solid var(--border);
+}
+.mk-bar > .between {
+  padding-block: var(--space);
+  gap: var(--space-lg);
+}
+.mk-bar strong {
+  font-size: 18px;
+  margin-inline-end: auto;
+}
+.mk h1 {
+  font-size: clamp(26px, 3vw, 40px);
+}
+.mk h2 {
+  font-size: clamp(20px, 2vw, 26px);
+}
+.mk small {
+  display: block;
+}
+.mk a.primary:hover {
+  background: var(--action-hover);
+  color: var(--on-action);
+}
+.mk :is(.secondary[aria-pressed="true"], .secondary:hover) {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border-color: var(--accent-border);
+}
+.mk :is(.primary, .secondary) {
+  max-width: 100%;
+  white-space: normal;
+}
+.mk [tabindex="-1"]:focus {
+  outline: none;
+}
+.mk-panel,
+.mk-scroll {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.mk-panel {
+  padding: clamp(16px, 2vw, 28px);
+}
+.mk-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space);
+  justify-content: space-between;
+  border-block-start: 1px solid var(--border);
+  padding-block-start: var(--space);
+}
+.mk-row > .inline {
+  flex: 1 1 200px;
+}
+.mk-thumb {
+  background: var(--media);
+  width: 66px;
+  border-radius: var(--radius-sm);
+  flex: none;
+}
+.mk-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(285px, 1fr);
+  align-items: start;
+  gap: var(--space-lg);
+}
+.mk-scroll {
+  overflow: auto;
+}
+.mk table {
+  border-collapse: collapse;
+  text-align: start;
+  width: 100%;
+  min-width: 520px;
+  font-variant-numeric: tabular-nums;
+}
+.mk :is(td, th) {
+  text-align: start;
+  padding: var(--space);
+  border-block-end: 1px solid var(--border);
+  max-width: 340px;
+}
+.mk th {
+  font-weight: 600;
+  background: var(--soft);
+}
+.mk tbody tr:hover {
+  background: var(--accent-soft);
+}
+.mk input[type="checkbox"] {
+  accent-color: var(--action);
+  width: 17px;
+  height: 17px;
+  vertical-align: middle;
+}
+.mk :is(summary, select) {
+  cursor: pointer;
+}
+.mk-fields,
+.mk-permissions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  gap: var(--space);
+}
+.mk-fields label {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.mk .text-link {
+  text-align: start;
+  flex-wrap: wrap;
+}
+.mk .pill {
+  display: inline-block;
+}
+@media (max-width: 850px) {
+  .mk-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mk-bar > .between {
+    gap: 12px;
+  }
+  .mk-demo .mk-actions {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+  }
+  .mk-demo .mk-actions a {
+    padding-block: 4px;
+  }
+  .mk-demo .mk-actions {
+    gap: 10px;
+  }
+  .mk .mk-actions input {
+    max-width: 100%;
+  }
+}
+@media (max-width: 560px) {
+  .mk-width {
+    width: 94%;
+  }
+  .mk-bar .logo {
+    flex: 1 0 35%;
+  }
+  .mk-bar .language svg {
+    display: none;
+  }
+  .mk-bar > .between,
+  .mk-actions {
+    gap: 8px;
+  }
+  .mk .primary,
+  .mk .secondary {
+    font-size: 13px;
+    padding-inline: 11px;
+  }
+  .mk .between {
+    row-gap: 12px;
+  }
+  .mk-demo {
+    font-size: 12px;
+  }
+  .mk .mk-panel {
+    padding: 14px;
+  }
+  .mk .mk-row {
+    gap: 12px;
+  }
+}

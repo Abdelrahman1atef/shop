@@ -1,0 +1,341 @@
+import { beforeEach, afterEach, expect, it, vi } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+  waitFor,
+} from "@testing-library/react";
+import { Admin } from "../admin-web/features/Admin";
+import { Supplier } from "../supplier-web/features/Supplier";
+import { Storefront } from "../customer-web/features/Storefront";
+import { ShopProvider } from "../core/ui/ShopProvider";
+import { store } from "../core/data/store";
+import { shopSchema, optionGroupsSchema } from "../core/domain/shop";
+import { salesReport } from "../core/domain/sales";
+import { seed } from "../core/data/seed";
+import { apply } from "../core/application/commands";
+import { defaults } from "../core/domain/options";
+import { preparePhoto } from "../management/features/ImagePicker";
+import type { ReactNode } from "react";
+
+beforeEach(() => {
+  history.replaceState(null, "", "/");
+  window.scrollTo = vi.fn();
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
+  store.send("reset", store.snapshot());
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+function mount(app: ReactNode) {
+  cleanup();
+  render(<ShopProvider>{app}</ShopProvider>);
+}
+const click = (name: string | RegExp) =>
+  fireEvent.click(screen.getByRole("button", { name }));
+const fill = (name: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(name), { target: { value } });
+function startProduct() {
+  click("Add product");
+  fill("Product name", "Custom dental kit");
+  fill("Brand", "Dentora");
+  fill("Price (EGP)", "115.55");
+}
+it("configures a supplier option through review, storefront and checkout", async () => {
+  mount(<Supplier />);
+  startProduct();
+  fill("Category", "Disposables");
+  click("Glove size");
+  fill("Values", "S, M, XL");
+  fill("Default selection", "XL");
+  click("Submit for review");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  const product = store.snapshot().products[0];
+  expect(product.status).toBe("Pending");
+  expect(defaults(product)).toEqual({ "Glove size": "XL" });
+  mount(<Admin />);
+  click(/^Reviews/);
+  const row = screen
+    .getByText("Custom dental kit")
+    .closest(".record") as HTMLElement;
+  expect(row.textContent).toContain("S / M / XL");
+  fireEvent.click(within(row).getByText("Approve"));
+  history.replaceState(null, "", "/#/product/" + product.id);
+  mount(<Storefront />);
+  expect(screen.getByRole("radio", { name: "XL", checked: true })).toBeTruthy();
+  expect(screen.queryByRole("radio", { name: "L" })).toBeNull();
+  fireEvent.click(
+    within(screen.getByRole("region", { name: "Product details" })).getByText(
+      "Add to cart",
+    ),
+  );
+  click("Checkout");
+  click("Place demo order");
+  const entry = salesReport(store.snapshot(), "supplier").orders[0];
+  expect(entry.items).toHaveLength(1);
+  expect(entry.items[0]).toMatchObject({
+    price: 11555,
+    owner: "supplier",
+    options: { "Glove size": "XL" },
+  });
+});
+it("supports custom options, Arabic values and removes choices on edit", async () => {
+  mount(<Admin />);
+  startProduct();
+  click("Custom option");
+  fill("Option name", "نوع العبوة");
+  fill("Values", "صغير، كبير");
+  fill("Default selection", "كبير");
+  click("Publish product");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(defaults(store.snapshot().products[0])).toEqual({
+    "نوع العبوة": "كبير",
+  });
+  fireEvent.click(
+    within(
+      screen.getByText("Custom dental kit").closest(".record") as HTMLElement,
+    ).getByText("Edit"),
+  );
+  click("Remove نوع العبوة");
+  click("Save changes");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(defaults(store.snapshot().products[0])).toEqual({});
+});
+it("prevents empty, repeated or invalid options", () => {
+  const group = { name: "Shade", values: ["A1", "A2"], initial: "A2" };
+  for (const rows of [
+    [group, group],
+    [{ ...group, values: ["A2", "a2"] }],
+    [{ ...group, name: "__proto__" }],
+    [{ ...group, initial: "A3" }],
+    [{ ...group, values: [] }],
+  ]) {
+    expect(optionGroupsSchema.safeParse(rows).success).toBe(false);
+  }
+});
+it("freezes legacy cart options before switching the default", () => {
+  const shop = seed();
+  const product = shop.products.find((p) => p.id === "D103")!;
+  const changed = apply(shop, {
+    type: "save",
+    role: "admin",
+    existing: product,
+    data: {
+      ...product,
+      optionGroups: [{ name: "Glove size", values: ["S", "L"], initial: "S" }],
+    },
+  });
+  expect(changed.cart[1].options).toEqual({ "Glove size": "M" });
+  expect(() =>
+    apply(changed, {
+      type: "checkout",
+      date: "2026-12-19",
+      remember: false,
+      delivery: {
+        recipient: "Sara",
+        phone: "01000000000",
+        city: "Cairo",
+        district: "Maadi",
+        address: "12 Nile Street",
+        notes: "",
+      },
+    }),
+  ).toThrow();
+});
+it("accepts a dropped image, saves its preview and uses it on the product page", async () => {
+  const close = vi.fn();
+  vi.stubGlobal(
+    "createImageBitmap",
+    vi.fn().mockResolvedValue({ width: 2000, height: 1600, close }),
+  );
+  const drawImage = vi.fn();
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    drawImage,
+  } as unknown as CanvasRenderingContext2D);
+  const data = "data:image/webp;base64,ZmFrZQ==";
+  vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(data);
+  mount(<Admin />);
+  startProduct();
+  const file = new File(["test"], "item.png", { type: "image/png" });
+  const zone = screen.getByRole("button", { name: /Drop an image/ });
+  fireEvent.dragOver(zone);
+  expect(zone.classList.contains("dragging")).toBe(true);
+  fireEvent.drop(zone, { dataTransfer: { files: [file] } });
+  await screen.findByText("Replace photo");
+  expect(drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 960, 768);
+  expect(close).toHaveBeenCalled();
+  click("Publish product");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  const product = shopSchema.parse(
+    JSON.parse(localStorage.getItem("dentora.demo.v1")!),
+  ).products[0];
+  expect(product.image).toBe(data);
+  history.replaceState(null, "", "/#/product/" + product.id);
+  mount(<Storefront />);
+  expect(document.querySelector(".gallery img")?.getAttribute("src")).toBe(
+    data,
+  );
+  expect(screen.queryByLabelText("Next photo")).toBeNull();
+});
+it("rejects invalid, corrupt and oversized uploads without losing the current photo", async () => {
+  mount(<Admin />);
+  click("Add product");
+  fireEvent.change(screen.getByLabelText("Upload image"), {
+    target: {
+      files: [new File(["<svg/>"], "x.svg", { type: "image/svg+xml" })],
+    },
+  });
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(
+    screen.getByLabelText("Product photo 1").getAttribute("aria-pressed"),
+  ).toBe("true");
+  const decode = vi.fn().mockRejectedValue(new Error("Bad data"));
+  vi.stubGlobal("createImageBitmap", decode);
+  await expect(
+    preparePhoto(
+      new File([new Uint8Array(5242881)], "big.png", { type: "image/png" }),
+    ),
+  ).rejects.toThrow();
+  expect(decode).not.toHaveBeenCalled();
+  await expect(
+    preparePhoto(new File(["bad"], "bad.png", { type: "image/png" })),
+  ).rejects.toThrow();
+});
+it("reports only the supplier share of mixed orders and uses snapshot prices and ownership", () => {
+  const shop = seed();
+  const date = { start: "2026-12-18", end: "2026-12-18" };
+  const product = shop.products.find((p) => p.id === "D102")!;
+  product.price = 100;
+  product.owner = "admin";
+  expect(salesReport(shop, "admin", date).gross).toBe(320000);
+  const report = salesReport(shop, "supplier", date);
+  expect(report.gross).toBe(245000);
+  expect(report.orders[0].items.map((i) => i.id)).toEqual(["D102"]);
+  expect(report.amounts.Delivered).toBe(0);
+  expect(report.units).toBe(1);
+  expect(
+    salesReport(shop, "supplier", { ...date, stage: "Delivered" }).orders,
+  ).toHaveLength(0);
+  delete shop.orders[0].items[0].owner;
+  product.owner = "supplier";
+  expect(salesReport(shop, "supplier", date).gross).toBe(245000);
+});
+it("shows a filterable grid and updates delivered totals from the order action", () => {
+  mount(<Admin />);
+  click("Orders");
+  const grid = document.querySelector(".order-grid")!;
+  expect(grid.querySelectorAll(".order")).toHaveLength(6);
+  click(/^Shipped/);
+  expect(grid.querySelectorAll(".order")).toHaveLength(2);
+  const before = salesReport(store.snapshot(), "admin");
+  fireEvent.click(screen.getAllByText("Mark as delivered")[0]);
+  expect(grid.querySelectorAll(".order")).toHaveLength(1);
+  const after = salesReport(store.snapshot(), "admin");
+  expect(after.gross).toBe(before.gross);
+  expect(after.amounts.Delivered - before.amounts.Delivered).toBe(156000);
+});
+it("filters sales and preserves the selected view in Arabic and English", () => {
+  mount(<Supplier />);
+  click("Accounting");
+  fill("From", "2026-12-18");
+  expect(screen.queryByText(/Nitrile Examination Gloves/)).toBeNull();
+  click("By order");
+  expect(screen.getByText("Order #1048")).toBeTruthy();
+  click("العربية");
+  expect(document.documentElement.dir).toBe("rtl");
+  expect(screen.getByText("طلب #1048")).toBeTruthy();
+  fill("الحالة", "Delivered");
+  expect(screen.getByRole("status").textContent).toContain("لا توجد مبيعات");
+  click("مسح عوامل التصفية");
+  mount(<Admin />);
+  click("الطلبات");
+  expect(document.querySelector(".order-grid")?.textContent).toContain(
+    "قيد التجهيز",
+  );
+  click("المنتجات");
+  click("إضافة منتج");
+  expect(screen.getByLabelText("رفع صورة")).toBeTruthy();
+  click("إغلاق");
+  click("English");
+  expect(document.documentElement.dir).toBe("ltr");
+});
+
+it("opens stale options for review instead of carrying their quantity into quick add", () => {
+  const product = store.snapshot().products.find((p) => p.id === "D103")!;
+  store.send(
+    {
+      type: "save",
+      role: "admin",
+      existing: product,
+      data: { ...product, pack: undefined, optionGroups: [] },
+    },
+    store.snapshot(),
+  );
+  mount(<Storefront />);
+  const card = screen
+    .getByText("Nitrile Examination Gloves • 100")
+    .closest("article")!;
+  fireEvent.click(within(card).getByText("View cart"));
+  expect(
+    within(screen.getByRole("dialog")).getByText("Product unavailable"),
+  ).toBeTruthy();
+  expect(
+    store.snapshot().cart.filter((line) => line.id === "D103"),
+  ).toHaveLength(1);
+  click("Remove");
+  click("Close");
+  fireEvent.click(within(card).getByText("Add to cart"));
+  expect(store.snapshot().cart.filter((line) => line.id === "D103")).toEqual([
+    { id: "D103", quantity: 1, options: {} },
+  ]);
+});
+it("prefers the selected color to a sample product specification", () => {
+  const p = store.snapshot().products.find((p) => p.id === "D103")!;
+  store.send(
+    {
+      type: "save",
+      role: "admin",
+      existing: p,
+      data: {
+        ...p,
+        optionGroups: [
+          { name: "Glove size", values: ["L", "XL"], initial: "L" },
+          { name: "Color", values: ["Pink", "White"], initial: "White" },
+        ],
+      },
+    },
+    store.snapshot(),
+  );
+  history.replaceState(null, "", "/#/product/D103");
+  mount(<Storefront />);
+  fireEvent.click(screen.getByRole("radio", { name: "Pink" }));
+  const specs = screen.getByText("Specifications").closest("section")!;
+  expect(within(specs).getByText("Pink")).toBeTruthy();
+  expect(within(specs).queryByText("Blue")).toBeNull();
+});
+it("keeps the last saved catalog when photo storage is full", () => {
+  const shop = store.snapshot();
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new DOMException("Full", "QuotaExceededError");
+  });
+  expect(() =>
+    store.send(
+      {
+        type: "save",
+        role: "admin",
+        data: { ...shop.products[0], image: "data:image/webp;base64,QQ==" },
+      },
+      shop,
+    ),
+  ).toThrow("Storage is full");
+  expect(store.snapshot()).toBe(shop);
+});

@@ -1,0 +1,102 @@
+name: CI Architecture Meta
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.agents/workflows/**'
+      # The instruction files the matrix is generated from, and the reason this list is not obvious:
+      # `admin-web/AGENTS.md` broke the gate for two merges because the filter did not cover it (#253).
+      # What is covered here: the four AGENTS files, all five rule directories under `.agents/rules/`,
+      # the skills under `.agents/skills/`, the workflows, and `customer-mobile/.agents/`. The list is still
+      # written by hand, but it is no longer trusted: `scripts/architecture/test_ci_trigger_paths.py` walks
+      # `source_inventory.instruction_sources()` - the files the matrix is generated from - and fails the
+      # meta job when any of them is not matched by a pattern here, so a directory added tomorrow is a red
+      # rather than a gate that silently stops (#262).
+      # The bare entry stays beside the globstar on purpose: the documentation says `**` matches "zero
+      # or more of any character", so in `**/AGENTS.md` the `/` is required and the globstar alone would
+      # not cover the root file. Two patterns for one file is cheaper than a gate that silently stops.
+      - 'AGENTS.md'
+      - '**/AGENTS.md'
+      - '.agents/rules/**'
+      - '.agents/skills/**'
+      - 'customer-mobile/.agents/**'
+      - 'STANDARDS.md'
+      - 'scripts/architecture/**'
+      - '.github/workflows/**'
+      - 'docs/**'
+  pull_request:
+    branches: ['**']
+    paths:
+      - '.agents/workflows/**'
+      # The instruction files the matrix is generated from, and the reason this list is not obvious:
+      # `admin-web/AGENTS.md` broke the gate for two merges because the filter did not cover it (#253).
+      # What is covered here: the four AGENTS files, all five rule directories under `.agents/rules/`,
+      # the skills under `.agents/skills/`, the workflows, and `customer-mobile/.agents/`. The list is still
+      # written by hand, but it is no longer trusted: `scripts/architecture/test_ci_trigger_paths.py` walks
+      # `source_inventory.instruction_sources()` - the files the matrix is generated from - and fails the
+      # meta job when any of them is not matched by a pattern here, so a directory added tomorrow is a red
+      # rather than a gate that silently stops (#262).
+      # The bare entry stays beside the globstar on purpose: the documentation says `**` matches "zero
+      # or more of any character", so in `**/AGENTS.md` the `/` is required and the globstar alone would
+      # not cover the root file. Two patterns for one file is cheaper than a gate that silently stops.
+      - 'AGENTS.md'
+      - '**/AGENTS.md'
+      - '.agents/rules/**'
+      - '.agents/skills/**'
+      - 'customer-mobile/.agents/**'
+      - 'STANDARDS.md'
+      - 'scripts/architecture/**'
+      - '.github/workflows/**'
+      - 'docs/**'
+  workflow_dispatch:
+
+# 2026-12-16: a branch or pull request run must stop when a newer push replaces it, and a `main` run must
+# not. Keying `main` on `github.run_id` puts every main run in a group of its own, so a merge can no longer
+# cancel the verdict on the merge before it; branch and pull request runs keep the ref-keyed group. Measured
+# on the 1,000 runs of 2026-12-15T17:49Z..2026-12-16T08:57Z: 125 branch runs were cancelled by that group -
+# the property to keep - and 11 `main` runs were cancelled by a later merge, which is the property this
+# change removes (run 49652732826 lost all five of its jobs; 49677091270 and 49639547609 lost the MySQL
+# catalog job after the other five had passed).
+concurrency:
+  group: ci-meta-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  meta:
+    name: Architecture workflow and runner checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+          cache: pip
+          cache-dependency-path: scripts/architecture/requirements.txt
+
+      - name: Install architecture and contract checker requirements
+        run: python -m pip install -r scripts/architecture/requirements.txt jsonschema==4.26.0 openapi-spec-validator==0.9.0
+
+      - name: Validate architecture meta rules and fixtures
+        run: python scripts/architecture/verify_architecture.py --scope meta
+
+      - name: Validate foundation and OpenAPI contracts
+        run: |
+          python docs/audit/validate_foundation.py
+          python docs/audit/test_openapi_coverage.py
+          python -m openapi_spec_validator docs/architecture/openapi-draft.json
+
+      - name: Validate the decision-citation rule itself
+        run: python docs/audit/test_decision_citations.py
+
+      - name: Validate the decision-record shape rule itself
+        run: python docs/audit/test_decision_records.py
