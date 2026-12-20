@@ -1,6 +1,6 @@
 import i18n from "i18next";
 import { initReactI18next, useTranslation } from "react-i18next";
-import ar from "./ar.json";
+import ar from "./ar.base.json";
 import marketAr from "./market-ar.json";
 import { formatMoney } from "../utils/money";
 import { formatDate } from "../utils/dates";
@@ -42,6 +42,11 @@ void i18n.use(initReactI18next).init({
   },
   interpolation: { escapeValue: false },
 });
+/** Each app registers only its own Arabic copy, so no bundle carries another app's screens. */
+export function registerArabic(resources: Record<string, string>) {
+  i18n.addResourceBundle("ar", "translation", resources, true, true);
+}
+
 export function useLocale() {
   const { t, i18n } = useTranslation();
   const rtl = i18n.language === "ar";

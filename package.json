@@ -2,13 +2,19 @@
   "name": "kelancare",
   "private": true,
   "type": "module",
-  "workspaces": ["packages/*", "apps/*"],
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
+    "test:architecture": "vitest run tests/architecture.test.ts",
     "build": "npm run build --workspaces --if-present",
     "boundaries": "node scripts/check-boundaries.mjs",
-    "verify": "npm run typecheck && npm run boundaries && npm test && npm run build"
+    "bundle-check": "node scripts/check-app-bundles.mjs",
+    "verify": "npm run typecheck && npm run boundaries && npm test && npm run build && npm run bundle-check",
+    "preview": "npm run preview --workspace @shop/customer-web"
   },
   "devDependencies": {
     "@types/node": "24.19.4",

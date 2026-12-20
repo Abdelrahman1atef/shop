@@ -5,14 +5,14 @@ import { relative, resolve } from "node:path";
 import { readFileSync, readdirSync } from "node:fs";
 
 /**
- * ARCH-WEB for the feature-first tree:
- * app -> features -> shared -> core, features never import each other,
- * apps never import each other, core imports nothing above itself.
+ * ARCH-WEB for the workspaces monorepo:
+ * app -> features -> shared -> core, no cross-feature imports, no cross-app
+ * imports, packages never reach into an app, core imports nothing above it.
  */
 type Zone =
   | { kind: "core" }
   | { kind: "shared"; layer: string }
-  | { kind: "feature"; feature: string; layer: string }
+  | { kind: "feature"; pkg: string; feature: string; layer: string }
   | { kind: "app"; app: string };
 
 function zone(path: string): Zone {
@@ -21,23 +21,27 @@ function zone(path: string): Zone {
   if (path.startsWith("packages/shared/src/features/"))
     return {
       kind: "feature",
+      pkg: "packages/shared",
       feature: parts[4] ?? "",
       layer: parts[5] ?? "",
     };
   if (path.startsWith("packages/shared/"))
     return { kind: "shared", layer: parts[3] ?? "" };
-  if (path.startsWith("apps/"))
-    return {
-      kind: "feature",
-      feature: parts[1] ?? "",
-      layer: parts[4] ?? "",
-    };
+  if (path.startsWith("apps/")) {
+    if (parts[3] === "features")
+      return {
+        kind: "feature",
+        pkg: "apps/" + parts[1],
+        feature: parts[4] ?? "",
+        layer: parts[5] ?? "",
+      };
+    return { kind: "app", app: parts[1] ?? "" };
+  }
   throw Error("ARCH-WEB unknown root " + path);
 }
 
 const FEATURE_LAYERS: Record<string, string[]> = {
   presentation: ["state", "router", "di"],
-  // A screen-state hook resolves its repository from the feature composition root.
   state: ["data", "di"],
   di: ["data", "state"],
   router: ["presentation", "state"],
@@ -49,21 +53,18 @@ export function allowed(from: string, to: string): boolean {
   const b = zone(to);
   if (a.kind === "core") return b.kind === "core";
   if (a.kind === "shared") {
-    if (b.kind === "core") return true;
-    if (b.kind === "shared") return true;
-    return false;
+    return b.kind === "core" || b.kind === "shared";
   }
   if (a.kind === "feature") {
-    if (b.kind === "core" || b.kind === "shared") return true;
+    if (b.kind === "core") return true;
+    if (b.kind === "shared") return true;
     if (b.kind === "app") return false;
     if (b.kind === "feature") {
-      if (b.feature !== a.feature) return false;
+      if (b.pkg !== a.pkg || b.feature !== a.feature) return false;
+      if (b.layer === a.layer) return true;
       // Model types are shared vocabulary; datasources and repositories are not.
       if (b.layer === "data" && to.includes("/data/model/")) return true;
-      if (b.layer === a.layer || b.layer === "") return true;
-      const allowedLayers = FEATURE_LAYERS[a.layer];
-      if (!allowedLayers) return false;
-      return allowedLayers.includes(b.layer);
+      return (FEATURE_LAYERS[a.layer] ?? []).includes(b.layer);
     }
   }
   if (a.kind === "app") {
@@ -85,15 +86,61 @@ function cycles(graph: Map<string, string[]>) {
   for (const node of graph.keys()) visit(node, []);
 }
 
-it("ARCH-WEB allows inward dependencies and denies cross-feature and cross-app imports", () => {
-  expect(allowed("src/app/customer/App.tsx", "src/features/cart/di/cart_di.tsx")).toBe(true);
-  expect(allowed("src/features/cart/di/cart_di.tsx", "src/shared/state/use_shop.ts")).toBe(true);
-  expect(allowed("src/shared/state/use_shop.ts", "src/core/result/result.ts")).toBe(true);
-  expect(allowed("src/core/ui/AppModal.tsx", "src/shared/state/use_shop.ts")).toBe(false);
-  expect(allowed("src/features/cart/state/cart_store.ts", "src/features/orders/di/orders_di.tsx")).toBe(false);
-  expect(allowed("src/features/cart/presentation/views/CartView.tsx", "src/features/cart/data/repo/cart_repository.ts")).toBe(false);
-  expect(allowed("src/app/admin/App.tsx", "src/app/customer/App.tsx")).toBe(false);
-  expect(allowed("src/features/catalog/presentation/views/CatalogView.tsx", "src/features/catalog/state/catalog_store.ts")).toBe(true);
+it("ARCH-WEB allows inward dependencies and denies cross-feature, cross-app and package-to-app imports", () => {
+  expect(
+    allowed(
+      "apps/customer-web/src/App.tsx",
+      "packages/shared/src/features/cart/di/cart_di.tsx",
+    ),
+  ).toBe(true);
+  expect(
+    allowed(
+      "apps/customer-web/src/App.tsx",
+      "packages/shared/src/state/use_shop.ts",
+    ),
+  ).toBe(true);
+  expect(
+    allowed(
+      "packages/shared/src/state/use_shop.ts",
+      "packages/core/src/result/result.ts",
+    ),
+  ).toBe(true);
+  expect(
+    allowed(
+      "packages/core/src/ui/AppModal.tsx",
+      "packages/shared/src/state/use_shop.ts",
+    ),
+  ).toBe(false);
+  expect(
+    allowed(
+      "packages/shared/src/features/orders/di/orders_di.tsx",
+      "packages/shared/src/features/products/di/products_di.tsx",
+    ),
+  ).toBe(false);
+  expect(
+    allowed(
+      "apps/admin-web/src/features/settings/presentation/views/SettingsView.tsx",
+      "apps/customer-web/src/App.tsx",
+    ),
+  ).toBe(false);
+  expect(
+    allowed(
+      "packages/shared/src/features/orders/state/orders_store.ts",
+      "apps/admin-web/src/features/settings/state/settings_store.ts",
+    ),
+  ).toBe(false);
+  expect(
+    allowed(
+      "apps/customer-web/src/features/cart/presentation/views/CartView.tsx",
+      "apps/customer-web/src/features/cart/data/repo/cart_repository.ts",
+    ),
+  ).toBe(false);
+  expect(
+    allowed(
+      "apps/customer-web/src/features/cart/presentation/views/CartView.tsx",
+      "apps/customer-web/src/features/cart/state/cart_store.ts",
+    ),
+  ).toBe(true);
   expect(() =>
     cycles(
       new Map([
@@ -104,9 +151,15 @@ it("ARCH-WEB allows inward dependencies and denies cross-feature and cross-app i
   ).toThrow(/cycle/);
 });
 
-it("ARCH-WEB checks production imports, re-exports and cycles in the source tree", () => {
+it("ARCH-WEB checks production imports, re-exports and cycles in every workspace", () => {
+  const roots = [
+    "packages/core/src",
+    "packages/shared/src",
+    "apps/customer-web/src",
+    "apps/admin-web/src",
+    "apps/supplier-web/src",
+  ];
   const graph = new Map<string, string[]>();
-  const roots = ["packages/core/src", "packages/shared/src", "apps/customer-web/src", "apps/admin-web/src", "apps/supplier-web/src"];
   const files = roots.flatMap((root) =>
     readdirSync(root, { recursive: true, encoding: "utf8" })
       .filter((path) => /\.tsx?$/.test(path))
@@ -144,11 +197,7 @@ it("ARCH-WEB checks production imports, re-exports and cycles in the source tree
         file +
         ":" +
         (source.getLineAndCharacterOfPosition(node.getStart()).line + 1);
-      if (
-        module &&
-        ts.isStringLiteral(module) &&
-        !module.text.endsWith(".css")
-      ) {
+      if (module && ts.isStringLiteral(module) && !module.text.endsWith(".css")) {
         const resolved = ts.resolveModuleName(
           module.text,
           resolve(file),
@@ -171,16 +220,18 @@ it("ARCH-WEB checks production imports, re-exports and cycles in the source tree
         ts.isCallExpression(node) &&
         ts.isIdentifier(node.expression) &&
         ["fetch", "XMLHttpRequest"].includes(node.expression.text) &&
-        !file.startsWith("src/core/http/")
+        !file.startsWith("packages/core/src/http/")
       )
         throw Error(at + " direct network call outside core/http");
       ts.forEachChild(node, visit);
     }
     visit(source);
   }
-  for (const app of ["customer", "admin", "supplier"])
-    expect(
-      graph.get("src/app/" + app + "/App.tsx")?.length ?? 0,
-    ).toBeGreaterThan(0);
+  for (const entry of [
+    "apps/customer-web/src/App.tsx",
+    "apps/admin-web/src/App.tsx",
+    "apps/supplier-web/src/App.tsx",
+  ])
+    expect(graph.get(entry)?.length ?? 0).toBeGreaterThan(0);
   cycles(graph);
 });

@@ -1,4 +1,8 @@
 import type { ReactNode } from "react";
+import ar from "@shop/core/i18n/ar.customer.json";
+import { registerArabic } from "@shop/core/i18n";
+
+registerArabic(ar);
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "@shop/core/query/query_client";
 import { SharedProvider } from "@shop/shared/di/shared_di";

@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  pull_request:
+    branches: ["**"]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  workspaces:
+    name: Typecheck, boundaries, tests, builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install --global npm@11
+      - run: npm ci
+      - name: Typecheck every workspace
+        run: npm run typecheck
+      - name: Workspace boundaries (no app imports another app)
+        run: npm run boundaries
+      - name: Tests
+        run: npm test
+      - name: Build each app
+        run: npm run build
+      - name: Bundle isolation (customer ships no admin or supplier screens)
+        run: npm run bundle-check
