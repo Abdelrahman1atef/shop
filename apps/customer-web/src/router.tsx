@@ -1,8 +1,8 @@
 import type { RouteObject } from "react-router";
 import { createAppRouter } from "@shop/core/router/app_router";
 import { homeRoutes } from "./features/home/router/home_routes";
-import { HomeView } from "./features/home/presentation/views/HomeView";
 import { CollectionRouteView } from "./views/CollectionRouteView";
+import { NotFoundView } from "./views/NotFoundView";
 import { catalogRoutes } from "./features/catalog/router/catalog_routes";
 import { productDetailsRoutes } from "./features/product-details/router/product_details_routes";
 import { cartRoutes } from "./features/cart/router/cart_routes";
@@ -24,7 +24,7 @@ export const storefrontRoutes: RouteObject[] = [
       ...checkoutRoutes,
       ...ordersRoutes,
       ...storePagesRoutes,
-      { path: "*", element: <HomeView /> },
+      { path: "*", element: <NotFoundView /> },
     ],
   },
 ];

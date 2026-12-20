@@ -46,6 +46,7 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
   }, [scope, search, setSort]);
   const category = shop.categories.find((c) => c.id === scope);
   const products = screen.status === "success" ? screen.products : [];
+  const emptySearch = scope === "Search results" && search.trim() === "";
   return (
     <section>
       <button className="text-link" onClick={() => openScope("Home")}>
@@ -54,8 +55,9 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
       <div className="between heading catalog-heading">
         <h1>
           {category ? label(category) : t(scope ?? "Home")}{" "}
-          <small>({products.length})</small>
+          {!emptySearch && <small>({products.length})</small>}
         </h1>
+        {products.length > 0 && (
         <select
           aria-label={t("Sort by")}
           value={sort}
@@ -67,6 +69,7 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
             </option>
           ))}
         </select>
+        )}
       </div>
       {screen.status === "loading" && (
         <p className="muted empty" role="status">
@@ -78,16 +81,24 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
           {t("We could not load the products. Reload to try again.")}
         </p>
       )}
-      {screen.status === "success" && (
+      {screen.status === "success" && emptySearch && (
+        <p className="muted empty" role="status">
+          {t("Search for a product to see results.")}
+        </p>
+      )}
+      {screen.status === "success" && !emptySearch && (
         <>
           <ProductGridSection
             products={products}
             packages={scope === "Packages"}
             offers={scope === "Offers"}
+            empty={
+              scope === "Wishlist" ? t("Your wishlist is empty.") : undefined
+            }
           />
           {!products.length && (
             <button className="primary" onClick={() => openScope("Shop all")}>
-              {t("Shop all")}
+              {scope === "Wishlist" ? t("Browse the catalogue") : t("Shop all")}
             </button>
           )}
         </>
