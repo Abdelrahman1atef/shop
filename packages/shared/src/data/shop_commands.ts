@@ -41,7 +41,7 @@ import {
   type Selection,
 } from "../domain/options";
 export type Action =
-  | (StoreChange & { role: Role; requestId?: string })
+  | (StoreChange & { role: Role; requestId?: string; supplier?: string })
   | { type: "decideChange"; role: "admin"; id: string; rejection?: string }
   | { type: "dismissChange"; role: "supplier"; id: string }
   | { type: "moveCategory"; role: "admin"; id: string; step: 1 | -1 }
@@ -250,7 +250,7 @@ export function apply(current: Shop, action: Action): Shop {
       if (review) {
         const id = action.requestId;
         check(id && proposalId.safeParse(id).success);
-        state.proposals.unshift({ id, change });
+        state.proposals.unshift({ id, change, author: action.supplier });
       }
       break;
     }

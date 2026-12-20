@@ -373,6 +373,11 @@ dialog .categories button {
 .price del {
   font-size: 13px;
   color: var(--muted);
+  /* The struck price keeps its own box, so it cannot sit on the price beside it at any
+     digit count, in either direction. */
+  display: inline-block;
+  margin-inline-start: 4px;
+  white-space: nowrap;
 }
 .product .add {
   background: var(--accent-soft);

@@ -261,8 +261,14 @@ it("filters sales and preserves the selected view in Arabic and English", () => 
   expect(document.documentElement.dir).toBe("rtl");
   expect(screen.getByText("طلب #1048")).toBeTruthy();
   fill("الحالة", "Delivered");
-  expect(screen.getByRole("status").textContent).toContain("لا توجد مبيعات");
-  click("مسح عوامل التصفية");
+  // The empty report is the shared empty panel now, with the clear action beside the copy.
+  expect(
+    screen.getByText("لا توجد مبيعات تطابق عوامل التصفية."),
+  ).toBeTruthy();
+  // Both the filter row and the empty panel offer the clear action; either one resets the range.
+  fireEvent.click(
+    screen.getAllByRole("button", { name: "مسح عوامل التصفية" })[0],
+  );
   mount(<Admin />);
   click("الطلبات");
   expect(document.querySelector(".order-grid")?.textContent).toContain(
@@ -404,9 +410,19 @@ it("keeps the admin overview on all owners and opens all products from View all"
   await waitFor(() =>
     expect(document.querySelectorAll(".record").length).toBeGreaterThan(0),
   );
+  // Each row names its own supplier, not one fixed seller.
+  const supplierName = (id: string) =>
+    store.snapshot().suppliers?.find((entry) => entry.id === id)?.name ?? id;
+  const firstSupplierProduct = store
+    .snapshot()
+    .products.find((product) => product.owner === "supplier");
   const overviewRows = [...document.querySelectorAll(".record")];
   expect(
-    overviewRows.some((row) => row.textContent?.includes("Nile Supply")),
+    overviewRows.some((row) =>
+      row.textContent?.includes(
+        supplierName(firstSupplierProduct!.offers![0].supplier),
+      ),
+    ),
   ).toBe(true);
   // Visiting the products screen leaves its owner filter behind; the overview ignores it.
   click("Products");
@@ -417,7 +433,9 @@ it("keeps the admin overview on all owners and opens all products from View all"
   await waitFor(() =>
     expect(
       [...document.querySelectorAll(".record")].some((row) =>
-        row.textContent?.includes("Nile Supply"),
+        row.textContent?.includes(
+          supplierName(firstSupplierProduct!.offers![0].supplier),
+        ),
       ),
     ).toBe(true),
   );

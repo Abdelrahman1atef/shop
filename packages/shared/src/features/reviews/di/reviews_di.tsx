@@ -6,14 +6,27 @@ import type { ReviewsRepository } from "../data/repo/reviews_repository";
 
 const ReviewsContext = createContext<ReviewsRepository | null>(null);
 
-export function ReviewsProvider({ children }: { children: ReactNode }) {
+/**
+ * `repository` is a test seam: the composition root passes nothing and the provider builds the
+ * local implementation, while a test can pass a repository that answers late or fails.
+ */
+export function ReviewsProvider({
+  children,
+  repository: injected,
+}: {
+  children: ReactNode;
+  repository?: ReviewsRepository;
+}) {
   const shop = useShopRepository();
   const repository = useMemo(
-    () => new ReviewsRepositoryImpl(new ReviewsLocalDataSource(shop)),
-    [shop],
+    () =>
+      injected ?? new ReviewsRepositoryImpl(new ReviewsLocalDataSource(shop)),
+    [shop, injected],
   );
   return (
-    <ReviewsContext.Provider value={repository}>{children}</ReviewsContext.Provider>
+    <ReviewsContext.Provider value={repository}>
+      {children}
+    </ReviewsContext.Provider>
   );
 }
 

@@ -13,7 +13,10 @@ import {
 import { parsePrice } from "@shop/shared/domain/shop";
 import { type Zone } from "@shop/shared/domain/delivery";
 import { useLocale } from "@shop/core/i18n/index";
-import { useShop } from "@shop/shared/state/use_shop";
+import { useShop, useShopReload } from "@shop/shared/state/use_shop";
+import { SkeletonCards, SkeletonGroup } from "@shop/core/ui";
+import { ScreenState } from "@shop/shared/presentation/widgets/ScreenState";
+import { useDeliveryZonesScreen } from "../../state/use_delivery_zones_screen";
 import { Dialog } from "@shop/shared/presentation/widgets/AppDialog";
 import { MapPicker } from "@shop/shared/presentation/widgets/MapPicker";
 import "../styles/delivery.css";
@@ -145,16 +148,19 @@ function ZoneEditor({
   );
 }
 export function DeliveryZonesView() {
-  const { shop, clear } = useShop();
+  const { clear } = useShop();
+  const reload = useShopReload();
+  const screen = useDeliveryZonesScreen();
   const { t, label, money } = useLocale();
   const [country, setCountry] = useState("");
   const [city, setCity] = useState("");
   const [edit, open] = useState<Draft>();
-  const countries = shop.zones.filter((z) => !z.parent);
+  const zones = screen.status === "success" ? screen.zones : [];
+  const countries = zones.filter((z) => !z.parent);
   const nation = countries.find((z) => z.id === country) ?? countries[0];
-  const cities = shop.zones.filter((z) => z.parent === nation?.id && z.parent);
+  const cities = zones.filter((z) => z.parent === nation?.id && z.parent);
   const town = cities.find((z) => z.id === city) ?? cities[0];
-  const districts = shop.zones.filter((z) => z.parent === town?.id && z.parent);
+  const districts = zones.filter((z) => z.parent === town?.id && z.parent);
   function select(level: number, id: string) {
     if (level === 0) {
       setCountry(id);
@@ -175,96 +181,110 @@ export function DeliveryZonesView() {
           </p>
         </div>
       </div>
-      <div className="zone-columns">
-        {[countries, cities, districts].map((rows, level) => {
-          const Icon = [Globe2, Building2, MapPin][level];
-          const parent = [undefined, nation, town][level];
-          const current = [nation, town][level];
-          return (
-            <section className="panel zone-list" key={headings[level]}>
-              <h2 className="inline">
-                <Icon size={19} />
-                {t(headings[level])}
-                <small>{rows.length}</small>
-              </h2>
-              <button
-                className="text-link"
-                disabled={level > 0 && !parent}
-                onClick={() =>
-                  open({
-                    level,
-                    zone: {
-                      name: "",
-                      ar: "",
-                      id: crypto.randomUUID(),
-                      parent: parent?.id,
-                      fee: parent?.fee ?? 0,
-                      enabled: true,
-                      popular: false,
-                      version: 0,
-                    },
-                  })
-                }
-              >
-                <Plus size={17} />
-                {t(add[level])}
-              </button>
-              {!rows.length && <small>{t("No locations here yet.")}</small>}
-              {rows.map((z) => (
-                <div
-                  key={z.id}
-                  className={
-                    "zone-row inline" +
-                    (z.id === current?.id ? " selected" : "")
+      <ScreenState
+        screen={screen}
+        loading={
+          <SkeletonGroup label={t("Loading delivery zones…")}>
+            <SkeletonCards count={3} height={260} />
+          </SkeletonGroup>
+        }
+        errorTitle={t("We could not load the delivery zones.")}
+        onRetry={reload}
+        retryLabel={t("Retry")}
+      >
+        <div className="zone-columns">
+          {[countries, cities, districts].map((rows, level) => {
+            const Icon = [Globe2, Building2, MapPin][level];
+            const parent = [undefined, nation, town][level];
+            const current = [nation, town][level];
+            return (
+              <section className="panel zone-list" key={headings[level]}>
+                <h2 className="inline">
+                  <Icon size={19} />
+                  {t(headings[level])}
+                  <small>{rows.length}</small>
+                </h2>
+                <button
+                  className="text-link"
+                  disabled={level > 0 && !parent}
+                  onClick={() =>
+                    open({
+                      level,
+                      zone: {
+                        name: "",
+                        ar: "",
+                        id: crypto.randomUUID(),
+                        parent: parent?.id,
+                        fee: parent?.fee ?? 0,
+                        enabled: true,
+                        popular: false,
+                        version: 0,
+                      },
+                    })
                   }
                 >
-                  <button
-                    className="between"
-                    aria-pressed={level < 2 ? z.id === current?.id : undefined}
-                    onClick={() =>
-                      level === 2
-                        ? open({ level, zone: z })
-                        : select(level, z.id)
+                  <Plus size={17} />
+                  {t(add[level])}
+                </button>
+                {!rows.length && <small>{t("No locations here yet.")}</small>}
+                {rows.map((z) => (
+                  <div
+                    key={z.id}
+                    className={
+                      "zone-row inline" +
+                      (z.id === current?.id ? " selected" : "")
                     }
                   >
-                    <span>
-                      <strong>
-                        <bdi>{label(z)}</bdi>
-                        {z.popular && (
-                          <Star
-                            size={14}
-                            aria-label={t("Popular")}
-                            fill="currentColor"
-                          />
-                        )}
-                      </strong>
-                      <small>
-                        {!z.enabled ||
-                        parent?.enabled === false ||
-                        (level === 2 && !nation.enabled)
-                          ? t("Paused")
-                          : z.fee
-                            ? money(z.fee)
-                            : t("Free delivery")}
-                      </small>
-                    </span>
-                    {level < 2 && (
-                      <ChevronRight className="direction" size={16} />
-                    )}
-                  </button>
-                  <button
-                    className="icon"
-                    aria-label={t("Edit") + " " + label(z)}
-                    onClick={() => open({ zone: z, level })}
-                  >
-                    <PenLine size={16} />
-                  </button>
-                </div>
-              ))}
-            </section>
-          );
-        })}
-      </div>
+                    <button
+                      className="between"
+                      aria-pressed={
+                        level < 2 ? z.id === current?.id : undefined
+                      }
+                      onClick={() =>
+                        level === 2
+                          ? open({ level, zone: z })
+                          : select(level, z.id)
+                      }
+                    >
+                      <span>
+                        <strong>
+                          <bdi>{label(z)}</bdi>
+                          {z.popular && (
+                            <Star
+                              size={14}
+                              aria-label={t("Popular")}
+                              fill="currentColor"
+                            />
+                          )}
+                        </strong>
+                        <small>
+                          {!z.enabled ||
+                          parent?.enabled === false ||
+                          (level === 2 && !nation.enabled)
+                            ? t("Paused")
+                            : z.fee
+                              ? money(z.fee)
+                              : t("Free delivery")}
+                        </small>
+                      </span>
+                      {level < 2 && (
+                        <ChevronRight className="direction" size={16} />
+                      )}
+                    </button>
+                    <button
+                      className="icon"
+                      aria-label={t("Edit") + " " + label(z)}
+                      onClick={() => open({ zone: z, level })}
+                    >
+                      <PenLine size={16} />
+                    </button>
+                  </div>
+                ))}
+              </section>
+            );
+          })}
+        </div>
+      </ScreenState>
       {edit && (
         <ZoneEditor
           draft={edit}

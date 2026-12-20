@@ -84,10 +84,14 @@ export function supplierReport(shop: Shop, supplier: SupplierId, filters: Filter
       (filters.end && day > filters.end)
     )
       continue;
-    const shipments = (order.shipments ?? []).filter(
+    const allShipments = order.shipments ?? [];
+    const shipments = allShipments.filter(
       (shipment) => shipment.supplier === supplier,
     );
-    const items: SaleItem[] = shipments.length
+    // The item-owner fallback is for records from before shipments existed. Once an order has
+    // shipments, a supplier with none of them has nothing in that order, even if the order
+    // carries another supplier's lines.
+    const items: SaleItem[] = allShipments.length
       ? shipments.flatMap((shipment) =>
           shipment.items.map((item) => ({
             id: item.productId,

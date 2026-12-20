@@ -81,6 +81,8 @@ export const proposalId = z.string().uuid();
 const proposal = z.object({
   id: proposalId,
   change: changeSchema,
+  /** The supplier that submitted it. An admin submission publishes without a proposal. */
+  author: z.string().trim().min(1).max(64).optional(),
   rejection: z.string().trim().min(1).max(300).optional(),
 });
 const price = z.int().min(1).max(99999999);

@@ -8,9 +8,12 @@ import {
   type Role,
 } from "../../../../domain/shop";
 import { templates } from "../../../../domain/options";
-import { useShop } from "../../../../state/use_shop";
+import { useShop, useShopReload } from "../../../../state/use_shop";
 import { useLocale } from "@shop/core/i18n";
-import { Photo } from "@shop/core/ui";
+import { Photo, SkeletonCards, SkeletonGroup } from "@shop/core/ui";
+import { ScreenState } from "../../../../presentation/widgets/ScreenState";
+import { useCategoriesScreen } from "../../state/use_categories_screen";
+import { supplierSession } from "../../../../state/supplier_session";
 import { Dialog } from "../../../../presentation/widgets/AppDialog";
 import { ImagePicker } from "../../../../presentation/widgets/ImagePicker";
 import "../styles/categories.css";
@@ -47,6 +50,7 @@ function CategoryEditor({
           role,
           item: values,
           requestId: review ? crypto.randomUUID() : undefined,
+          supplier: role === "supplier" ? supplierSession() : undefined,
         },
         review ? "Submitted for review" : "Category saved",
       )
@@ -130,13 +134,28 @@ function CategoryEditor({
 
 export function CategoryManagerView({ role }: { role: Role }) {
   const { shop, send, clear, error } = useShop();
+  const reload = useShopReload();
+  const screen = useCategoriesScreen();
   const { t, label, rtl } = useLocale();
   const [editing, edit] = useState<CatalogCategory | null>(null);
   const [query, search] = useState("");
   const paused = role === "supplier" && !shop.settings.submissions;
-  const visible = shop.categories.filter((c) =>
+  const rows = screen.status === "success" ? screen.categories : [];
+  const visible = rows.filter((c) =>
     [c.name, c.ar].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
   );
+  // A search that matches nothing is not an empty catalogue.
+  const empty = query.trim()
+    ? {
+        title: t("No categories match your search."),
+        action: { label: t("Clear search"), onClick: () => search("") },
+      }
+    : {
+        title: t("No categories yet."),
+        detail: t(
+          "Categories you add appear here and in the storefront navigation.",
+        ),
+      };
   return (
     <>
       <div className="between tools category-tools">
@@ -169,90 +188,111 @@ export function CategoryManagerView({ role }: { role: Role }) {
           {t("Add category")}
         </button>
       </div>
-      <div className="category-grid">
-        {visible.map((c) => {
-          const index = shop.categories.indexOf(c);
-          const pending = shop.proposals.some(
-            (p) =>
-              !p.rejection &&
-              p.change.type === "category" &&
-              p.change.item.id === c.id,
-          );
-          const count = shop.products.filter(
-            (p) =>
-              p.category === c.id && (role === "admin" || p.owner === role),
-          ).length;
-          return (
-            <article className="panel category-card" key={c.id}>
-              <div className="inline">
-                <Photo image={c.image} />
-                <div>
-                  <h3>
-                    <bdi>{label(c)}</bdi>
-                  </h3>
+      <ScreenState
+        screen={screen}
+        loading={
+          <SkeletonGroup label={t("Loading categories…")}>
+            <SkeletonCards count={4} height={180} />
+          </SkeletonGroup>
+        }
+        empty={!visible.length ? empty : undefined}
+        errorTitle={t("We could not load the categories.")}
+        onRetry={reload}
+        retryLabel={t("Retry")}
+      >
+        <div className="category-grid">
+          {visible.map((c) => {
+            const index = rows.indexOf(c);
+            const pending = shop.proposals.some(
+              (p) =>
+                !p.rejection &&
+                p.change.type === "category" &&
+                p.change.item.id === c.id,
+            );
+            const count = shop.products.filter(
+              (p) =>
+                p.category === c.id && (role === "admin" || p.owner === role),
+            ).length;
+            return (
+              <article className="panel category-card" key={c.id}>
+                <div className="inline">
+                  <Photo image={c.image} />
+                  <div>
+                    <h3>
+                      <bdi>{label(c)}</bdi>
+                    </h3>
+                    <small>
+                      <bdi>{rtl ? c.name : c.ar}</bdi>
+                    </small>
+                  </div>
+                </div>
+                <div className="between">
+                  <span
+                    className={"pill " + (c.listed ? "Published" : "Hidden")}
+                  >
+                    {t(c.listed ? "In navigation" : "Hidden")}
+                  </span>
                   <small>
-                    <bdi>{rtl ? c.name : c.ar}</bdi>
+                    {t(role === "admin" ? "Products" : "My products")} · {count}
                   </small>
                 </div>
-              </div>
-              <div className="between">
-                <span className={"pill " + (c.listed ? "Published" : "Hidden")}>
-                  {t(c.listed ? "In navigation" : "Hidden")}
-                </span>
-                <small>
-                  {t(role === "admin" ? "Products" : "My products")} · {count}
-                </small>
-              </div>
-              <div className="inline category-presets">
-                {templates[c.template].map((g) => (
-                  <span key={g.name}>{t(g.name)}</span>
-                ))}
-              </div>
-              <div className="between category-actions">
-                <button
-                  className="text-link"
-                  disabled={paused || (role === "supplier" && pending)}
-                  onClick={() => edit(c)}
-                >
-                  <PenLine size={16} />
-                  {t(
-                    pending && role === "supplier" ? "Pending review" : "Edit",
+                <div className="inline category-presets">
+                  {templates[c.template].map((g) => (
+                    <span key={g.name}>{t(g.name)}</span>
+                  ))}
+                </div>
+                <div className="between category-actions">
+                  <button
+                    className="text-link"
+                    disabled={paused || (role === "supplier" && pending)}
+                    onClick={() => edit(c)}
+                  >
+                    <PenLine size={16} />
+                    {t(
+                      pending && role === "supplier"
+                        ? "Pending review"
+                        : "Edit",
+                    )}
+                  </button>
+                  {role === "admin" && (
+                    <div className="inline">
+                      {([-1, 1] as const).map((step) => {
+                        const Icon = step === -1 ? ArrowUp : ArrowDown;
+                        const title = t(
+                          step === -1 ? "Move earlier" : "Move later",
+                        );
+                        return (
+                          <button
+                            className="icon"
+                            key={step}
+                            aria-label={title + " " + label(c)}
+                            title={title}
+                            disabled={
+                              !!query.trim() ||
+                              index + step < 0 ||
+                              index + step >= rows.length
+                            }
+                            onClick={() =>
+                              send({
+                                type: "moveCategory",
+                                role,
+                                id: c.id,
+                                step,
+                              })
+                            }
+                          >
+                            <Icon size={17} />
+                          </button>
+                        );
+                      })}
+                    </div>
                   )}
-                </button>
-                {role === "admin" && (
-                  <div className="inline">
-                    {([-1, 1] as const).map((step) => {
-                      const Icon = step === -1 ? ArrowUp : ArrowDown;
-                      const title = t(
-                        step === -1 ? "Move earlier" : "Move later",
-                      );
-                      return (
-                        <button
-                          className="icon"
-                          key={step}
-                          aria-label={title + " " + label(c)}
-                          title={title}
-                          disabled={
-                            !!query.trim() ||
-                            index + step < 0 ||
-                            index + step >= shop.categories.length
-                          }
-                          onClick={() =>
-                            send({ type: "moveCategory", role, id: c.id, step })
-                          }
-                        >
-                          <Icon size={17} />
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </article>
-          );
-        })}
-      </div>
-      {!visible.length && <p className="muted">{t("No categories found.")}</p>}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </ScreenState>
       {editing && (
         <CategoryEditor
           item={editing}

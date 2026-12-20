@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ChartColumn,
   Package,
@@ -7,13 +7,19 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { type Order, type Role, stages, total } from "../../../../domain/shop";
-import { salesReport, supplierReport } from "../../../../domain/sales";
-import { activeSupplierId } from "../../../../domain/suppliers";
-import { useShop } from "../../../../state/use_shop";
+import { useShopReload } from "../../../../state/use_shop";
+import { SkeletonCards, SkeletonGroup } from "@shop/core/ui";
+import { ScreenState } from "../../../../presentation/widgets/ScreenState";
+import { useAccountingScreen } from "../../state/use_accounting_screen";
+import { useAccountingStore } from "../../state/accounting_store";
+import {
+  Pagination,
+  usePageSize,
+} from "../../../../presentation/widgets/Pagination";
 import { useLocale } from "@shop/core/i18n";
 import { LineOptions, Photo } from "@shop/core/ui";
 import { lineKey } from "../../../../domain/options";
-
+import "../styles/accounting.css";
 
 function Breakdown({ orders }: { orders: Order[] }) {
   const { date, t, label, money } = useLocale();
@@ -49,18 +55,37 @@ function Breakdown({ orders }: { orders: Order[] }) {
   );
 }
 export function AccountingView({ role }: { role: Role }) {
-  const { shop } = useShop();
+  const reload = useShopReload();
   const { t, label, money, date, rtl } = useLocale();
-  const [start, from] = useState("");
-  const [end, until] = useState("");
-  const [stage, filter] = useState<Order["stage"] | "All">("All");
-  const [byOrder, switchView] = useState(false);
-  // The admin sees the whole marketplace; a supplier sees only its own lines.
-  const report =
-    role === "admin"
-      ? salesReport(shop, role, { start, end, stage })
-      : supplierReport(shop, activeSupplierId, { start, end, stage });
-  const { orders, units, amounts, gross, products, dates } = report;
+  // The filters live in the store so the report hook and the fields agree on one range.
+  const { start, end, stage, view, setStart, setEnd, setStage, setView } =
+    useAccountingStore();
+  const screen = useAccountingScreen(role);
+  const report = screen.status === "success" ? screen.report : undefined;
+  const orders = report?.orders ?? [];
+  const { units, amounts, gross, products, dates } = report ?? {
+    units: 0,
+    amounts: { Processing: 0, Shipped: 0, Delivered: 0 },
+    gross: 0,
+    products: [],
+    dates: [],
+  };
+  const byOrder = view === "order";
+  // The report is one document, so its two long lists are paged here: the sales lines and the
+  // by-order breakdown each keep their own page and size.
+  const [lineSize, setLineSize] = usePageSize("accounting-lines", 25);
+  const [linePage, setLinePage] = useState(0);
+  const [orderSize, setOrderSize] = usePageSize("accounting-orders", 25);
+  const [orderPage, setOrderPage] = useState(0);
+  // A new range or stage is a new report, so both lists go back to their first page.
+  useEffect(() => {
+    setLinePage(0);
+    setOrderPage(0);
+  }, [start, end, stage]);
+  const lineRows = products.slice(linePage * lineSize, (linePage + 1) * lineSize);
+  const orderRows = orders.slice(orderPage * orderSize, (orderPage + 1) * orderSize);
+  // A range or a stage is a filter; with neither, an empty report means nothing has sold.
+  const filtered = Boolean(start || end || stage !== "All");
   const metrics = [
     { title: "Order value", value: money(gross), icon: ChartColumn },
     { title: "Delivered value", value: money(amounts.Delivered), icon: Truck },
@@ -74,9 +99,9 @@ export function AccountingView({ role }: { role: Role }) {
   });
   const peak = dates.reduce((max, [, amount]) => Math.max(amount, max), 1);
   const reset = () => {
-    from("");
-    until("");
-    filter("All");
+    setStart("");
+    setEnd("");
+    setStage("All");
   };
   return (
     <div className="accounting stack">
@@ -95,7 +120,7 @@ export function AccountingView({ role }: { role: Role }) {
             type="date"
             value={start}
             max={end || undefined}
-            onChange={(e) => from(e.target.value)}
+            onChange={(e) => setStart(e.target.value)}
           />
         </label>
         <label>
@@ -104,14 +129,14 @@ export function AccountingView({ role }: { role: Role }) {
             type="date"
             value={end}
             min={start || undefined}
-            onChange={(e) => until(e.target.value)}
+            onChange={(e) => setEnd(e.target.value)}
           />
         </label>
         <label>
           {t("Status")}
           <select
             value={stage}
-            onChange={(e) => filter(e.target.value as typeof stage)}
+            onChange={(e) => setStage(e.target.value as typeof stage)}
           >
             {["All", ...stages].map((s) => (
               <option key={s} value={s}>
@@ -128,125 +153,175 @@ export function AccountingView({ role }: { role: Role }) {
           {t("Clear filters")}
         </button>
       </div>
-      {start && end && start > end ? (
+      {start && end && start > end && (
         <p role="alert" className="warning">
           {t("Choose an end date on or after the start date.")}
         </p>
-      ) : !orders.length ? (
-        <p className="panel muted" role="status">
-          {t("No sales match these filters.")}
-        </p>
-      ) : (
-        <>
-          <div className="metrics" aria-live="polite">
-            {metrics.map(({ title, value, icon: Icon }) => (
-              <div key={title} className="panel">
-                <span className="between">
-                  {t(title)}
-                  <Icon size={20} />
-                </span>
-                <strong>
-                  <bdi>{value}</bdi>
-                </strong>
-              </div>
-            ))}
-          </div>
-          <div className="report-charts">
-            <section className="panel">
-              <h3>{t("Value by order date")}</h3>
-              <div
-                className="chart-scroll"
-                tabIndex={0}
-                aria-label={t("Value by order date")}
-              >
-                <div className="chart">
-                  {dates.map(([day, value]) => (
-                    <div key={day} className="day-bar" title={date(day)}>
-                      <bdi>{money(value)}</bdi>
-                      <div
-                        style={{
-                          height: Math.max(2, Math.round((value / peak) * 104)),
-                        }}
-                      />
-                      <small>{dayFormat.format(new Date(day))}</small>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </section>
-            <section className="panel">
-              <h3>{t("Value by status")}</h3>
-              <div className="status-chart" aria-hidden="true">
-                {stages.map((s) => (
-                  <i
-                    key={s}
-                    className={s}
-                    style={{ width: (amounts[s] / gross) * 100 + "%" }}
-                  />
-                ))}
-              </div>
-              {stages.map((s) => (
-                <div key={s} className="status-value between">
-                  <span className="inline">
-                    <i className={s} />
-                    {t(s)}
+      )}
+      {!(start && end && start > end) && (
+        <ScreenState
+          screen={screen}
+          loading={
+            <SkeletonGroup label={t("Loading the report…")}>
+              <SkeletonCards count={4} height={110} />
+            </SkeletonGroup>
+          }
+          empty={
+            orders.length
+              ? undefined
+              : filtered
+                ? {
+                    title: t("No sales match these filters."),
+                    action: { label: t("Clear filters"), onClick: reset },
+                  }
+                : { title: t("No sales yet.") }
+          }
+          errorTitle={t("We could not load the report.")}
+          onRetry={reload}
+          retryLabel={t("Retry")}
+        >
+          <>
+            <div className="metrics" aria-live="polite">
+              {metrics.map(({ title, value, icon: Icon }) => (
+                <div key={title} className="panel">
+                  <span className="between">
+                    {t(title)}
+                    <Icon size={20} />
                   </span>
-                  <bdi>{money(amounts[s])}</bdi>
+                  <strong>
+                    <bdi>{value}</bdi>
+                  </strong>
                 </div>
               ))}
-            </section>
-          </div>
-          <section className="panel sales-lines">
-            <div className="between">
-              <h3>{t("Sales breakdown")}</h3>
-              <div className="breakdown-switch inline">
-                <button
-                  aria-pressed={!byOrder}
-                  onClick={() => switchView(false)}
-                >
-                  {t("By product")}
-                </button>
-                <button aria-pressed={byOrder} onClick={() => switchView(true)}>
-                  {t("By order")}
-                </button>
-              </div>
             </div>
-            {byOrder ? (
-              <Breakdown orders={orders} />
-            ) : (
-              <table>
-                <thead>
-                  <tr>
-                    <th>{t("Product")}</th>
-                    <th>{t("Units")}</th>
-                    <th>{t("Order value")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {products.map(({ item, units, value }) => (
-                    <tr key={item.id}>
-                      <th scope="row">
-                        <div className="item inline">
-                          <Photo image={item.image} />
-                          <span>
-                            <bdi>{label(item)}</bdi>
-                            <small>
-                              <bdi>{item.id}</bdi>
-                            </small>
-                          </span>
-                        </div>
-                      </th>
-                      <td>{units}</td>
-                      <td>
+            <div className="report-charts">
+              <section className="panel">
+                <h3>{t("Value by order date")}</h3>
+                <div
+                  className="chart-scroll"
+                  tabIndex={0}
+                  aria-label={t("Value by order date")}
+                >
+                  <div className="chart">
+                    {dates.map(([day, value]) => (
+                      <div key={day} className="day-bar" title={date(day)}>
                         <bdi>{money(value)}</bdi>
-                      </td>
-                    </tr>
+                        <div
+                          style={{
+                            height: Math.max(
+                              2,
+                              Math.round((value / peak) * 104),
+                            ),
+                          }}
+                        />
+                        <small>{dayFormat.format(new Date(day))}</small>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </section>
+              <section className="panel">
+                <h3>{t("Value by status")}</h3>
+                <div className="status-chart" aria-hidden="true">
+                  {stages.map((s) => (
+                    <i
+                      key={s}
+                      className={s}
+                      style={{ width: (amounts[s] / gross) * 100 + "%" }}
+                    />
                   ))}
-                </tbody>
-              </table>
-            )}
-          </section>
-        </>
+                </div>
+                {stages.map((s) => (
+                  <div key={s} className="status-value between">
+                    <span className="inline">
+                      <i className={s} />
+                      {t(s)}
+                    </span>
+                    <bdi>{money(amounts[s])}</bdi>
+                  </div>
+                ))}
+              </section>
+            </div>
+            <section className="panel sales-lines">
+              <div className="between">
+                <h3>{t("Sales breakdown")}</h3>
+                <div className="breakdown-switch inline">
+                  <button
+                    aria-pressed={!byOrder}
+                    onClick={() => setView("product")}
+                  >
+                    {t("By product")}
+                  </button>
+                  <button
+                    aria-pressed={byOrder}
+                    onClick={() => setView("order")}
+                  >
+                    {t("By order")}
+                  </button>
+                </div>
+              </div>
+              {byOrder ? (
+                <Breakdown orders={orderRows} />
+              ) : (
+                <table>
+                  <thead>
+                    <tr>
+                      <th>{t("Product")}</th>
+                      <th>{t("Units")}</th>
+                      <th>{t("Order value")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {lineRows.map(({ item, units, value }) => (
+                      <tr key={item.id}>
+                        <th scope="row">
+                          <div className="item inline">
+                            <Photo image={item.image} />
+                            <span>
+                              <bdi>{label(item)}</bdi>
+                              <small>
+                                <bdi>{item.id}</bdi>
+                              </small>
+                            </span>
+                          </div>
+                        </th>
+                        <td>{units}</td>
+                        <td>
+                          <bdi>{money(value)}</bdi>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+              {byOrder ? (
+                <Pagination
+                  page={orderPage}
+                  pageSize={orderSize}
+                  total={orders.length}
+                  onPage={setOrderPage}
+                  onPageSize={(size) => {
+                    setOrderSize(size);
+                    setOrderPage(0);
+                  }}
+                  label={t("Order pages")}
+                />
+              ) : (
+                <Pagination
+                  page={linePage}
+                  pageSize={lineSize}
+                  total={products.length}
+                  onPage={setLinePage}
+                  onPageSize={(size) => {
+                    setLineSize(size);
+                    setLinePage(0);
+                  }}
+                  label={t("Sales pages")}
+                />
+              )}
+            </section>
+          </>
+        </ScreenState>
       )}
     </div>
   );

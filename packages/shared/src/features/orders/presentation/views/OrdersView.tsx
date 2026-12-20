@@ -1,7 +1,12 @@
+import { useEffect, useState } from "react";
 import { useLocale } from "@shop/core/i18n";
 import { SkeletonCards, SkeletonGroup } from "@shop/core/ui";
 import { ScreenState } from "@shop/shared/presentation/widgets/ScreenState";
 import { useShopReload } from "@shop/shared/state/use_shop";
+import {
+  Pagination,
+  usePageSize,
+} from "../../../../presentation/widgets/Pagination";
 import { orderHistoryFilters } from "../../data/model/enums/order_scopes";
 import { useStorefrontNavigation } from "../../../../presentation/navigation/storefront_navigation";
 import { useOrdersScreen } from "../../state/use_orders_screen";
@@ -11,28 +16,24 @@ import "../styles/orders.css";
 
 export function OrdersView() {
   const { t } = useLocale();
-  const screen = useOrdersScreen();
-  const reload = useShopReload();
+  const [pageSize, setPageSize] = usePageSize("orders", 25);
+  const [page, setPage] = useState(0);
   const { history, search, setHistory, setSearch } = useOrdersStore();
+  const screen = useOrdersScreen({
+    limit: pageSize,
+    offset: page * pageSize,
+    history,
+    search,
+  });
+  const total = screen.status === "success" ? screen.total : 0;
+  const reload = useShopReload();
   const { openOrder, openScope } = useStorefrontNavigation();
-  const orders = screen.status === "success" ? screen.orders : [];
-  const query = search.trim().replace(/^#/, "").toLowerCase();
-  const visible = orders
-    .filter(
-      (order) =>
-        history === "All" ||
-        (history === "Delivered"
-          ? order.stage === "Delivered"
-          : order.stage !== "Delivered"),
-    )
-    .filter((order) =>
-      [order.id, ...order.items.flatMap((i) => [i.id, i.name, i.ar])]
-        .join(" ")
-        .toLowerCase()
-        .includes(query),
-    );
+  const visible = screen.status === "success" ? screen.orders : [];
+  const query = search.trim();
   // A narrowed list that comes back empty is not the same as never having ordered.
   const narrowed = Boolean(query) || history !== "All";
+  // A new search or history tab is a new result set, so it starts at the first page.
+  useEffect(() => setPage(0), [query, history]);
   const empty = narrowed
     ? {
         title: t("No matching orders."),
@@ -83,7 +84,7 @@ export function OrdersView() {
             <SkeletonCards count={4} height={220} />
           </SkeletonGroup>
         }
-        empty={visible.length === 0 ? empty : undefined}
+        empty={total === 0 ? empty : undefined}
         errorTitle={t("We could not load your orders.")}
         onRetry={reload}
         retryLabel={t("Retry")}
@@ -98,6 +99,17 @@ export function OrdersView() {
           ))}
         </div>
       </ScreenState>
+      <Pagination
+        page={page}
+        pageSize={pageSize}
+        total={total}
+        onPage={setPage}
+        onPageSize={(size) => {
+          setPageSize(size);
+          setPage(0);
+        }}
+        label={t("Order pages")}
+      />
     </div>
   );
 }

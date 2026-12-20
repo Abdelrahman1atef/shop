@@ -6,14 +6,26 @@ import type { OrdersRepository } from "../data/repo/orders_repository";
 
 const OrdersContext = createContext<OrdersRepository | null>(null);
 
-export function OrdersProvider({ children }: { children: ReactNode }) {
+/**
+ * `repository` is a test seam: the composition root passes nothing and the provider builds the
+ * local implementation, while a test can pass a repository that answers late or fails.
+ */
+export function OrdersProvider({
+  children,
+  repository: injected,
+}: {
+  children: ReactNode;
+  repository?: OrdersRepository;
+}) {
   const shop = useShopRepository();
   const repository = useMemo(
-    () => new OrdersRepositoryImpl(new OrdersLocalDataSource(shop)),
-    [shop],
+    () => injected ?? new OrdersRepositoryImpl(new OrdersLocalDataSource(shop)),
+    [shop, injected],
   );
   return (
-    <OrdersContext.Provider value={repository}>{children}</OrdersContext.Provider>
+    <OrdersContext.Provider value={repository}>
+      {children}
+    </OrdersContext.Provider>
   );
 }
 

@@ -1,5 +1,6 @@
 import type { ShopRepository } from "../../../../../data/repo/shop_repository";
-import { salesReport } from "../../../../../domain/sales";
+import { salesReport, supplierReport } from "../../../../../domain/sales";
+import { activeSupplierId } from "../../../../../domain/suppliers";
 import type { AccountingDataSource } from "../accounting_data_source";
 import type {
   AccountingReport,
@@ -9,9 +10,16 @@ import type {
 export class AccountingLocalDataSource implements AccountingDataSource {
   constructor(private readonly shop: ShopRepository) {}
 
-  report({ role, start, end, stage }: AccountingScope): AccountingReport {
+  report({ role, supplier, start, end, stage }: AccountingScope): AccountingReport {
     const result = this.shop.read();
     if (result.isErr()) throw new Error(result.error.message);
-    return salesReport(result.value, role, { start, end, stage });
+    // The admin reads the whole marketplace; a supplier reads only its own lines.
+    return role === "admin"
+      ? salesReport(result.value, role, { start, end, stage })
+      : supplierReport(result.value, supplier ?? activeSupplierId, {
+          start,
+          end,
+          stage,
+        });
   }
 }

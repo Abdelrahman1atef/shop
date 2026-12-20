@@ -6,11 +6,22 @@ import type { SettingsRepository } from "../data/repo/settings_repository";
 
 const SettingsContext = createContext<SettingsRepository | null>(null);
 
-export function SettingsProvider({ children }: { children: ReactNode }) {
+/**
+ * `repository` is a test seam: the composition root passes nothing and the provider builds the
+ * local implementation, while a test can pass a repository that answers late or fails.
+ */
+export function SettingsProvider({
+  children,
+  repository: injected,
+}: {
+  children: ReactNode;
+  repository?: SettingsRepository;
+}) {
   const shop = useShopRepository();
   const repository = useMemo(
-    () => new SettingsRepositoryImpl(new SettingsLocalDataSource(shop)),
-    [shop],
+    () =>
+      injected ?? new SettingsRepositoryImpl(new SettingsLocalDataSource(shop)),
+    [shop, injected],
   );
   return (
     <SettingsContext.Provider value={repository}>

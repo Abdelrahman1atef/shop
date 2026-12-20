@@ -4,7 +4,7 @@ import type { OrderHistoryFilter, OrderStageFilter } from "../data/model/enums/o
 
 export type OrdersState =
   | { status: "loading" }
-  | { status: "success"; orders: Order[] }
+  | { status: "success"; orders: Order[]; total: number }
   | { status: "error"; failure: Failure };
 
 export type OrderFilterState = {

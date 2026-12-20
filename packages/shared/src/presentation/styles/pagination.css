@@ -1,0 +1,64 @@
+/* One pagination row for every list in every app. */
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3, 12px);
+  padding-block-start: var(--space-3, 12px);
+  font-size: 13px;
+}
+.pagination:focus {
+  outline: none;
+}
+.pagination-range {
+  margin: 0;
+  color: var(--muted);
+}
+.pagination-pages {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.pagination-pages button {
+  min-width: 32px;
+  height: 32px;
+  padding-inline: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 8px);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  cursor: pointer;
+}
+.pagination-pages button:hover:not(:disabled) {
+  border-color: var(--accent-border);
+}
+.pagination-pages button.current {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-text);
+  font-weight: 650;
+}
+.pagination-pages button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.pagination-pages button:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+.pagination-gap {
+  color: var(--muted);
+  padding-inline: 4px;
+}
+.pagination-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+.pagination-size select {
+  font-size: 13px;
+  padding-block: 4px;
+}
