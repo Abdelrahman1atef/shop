@@ -13,7 +13,7 @@ import { useLocale } from "../../../../core/i18n/index";
 import { Photo } from "../../../../core/ui";
 import { Dialog } from "../../../../shared/presentation/widgets/AppDialog";
 import { ImagePicker } from "../../../products/presentation/widgets/ImagePicker";
-import "./categories.css";
+import "../styles/categories.css";
 
 function CategoryEditor({
   role,
@@ -128,7 +128,7 @@ function CategoryEditor({
   );
 }
 
-export function CategoryManager({ role }: { role: Role }) {
+export function CategoryManagerView({ role }: { role: Role }) {
   const { shop, send, clear, error } = useShop();
   const { t, label, rtl } = useLocale();
   const [editing, edit] = useState<CatalogCategory | null>(null);

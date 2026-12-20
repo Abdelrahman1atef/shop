@@ -48,7 +48,7 @@ function ChangeDetails({ change }: { change: StoreChange }) {
   );
 }
 
-export function ChangeQueue({
+export function ChangeQueueSection({
   role,
   kind,
 }: {

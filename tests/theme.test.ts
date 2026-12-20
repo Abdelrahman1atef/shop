@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { accents } from "../core/domain/content";
+import { accents } from "../src/shared/domain/content";
 
 function luminance(hex: string) {
   const rgb = hex.slice(1).match(hex.length === 4 ? /./g : /../g)!;

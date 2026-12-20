@@ -5,7 +5,7 @@ import { useLocale } from "../../../../core/i18n/index";
 import { useShop } from "../../../../shared/state/use_shop";
 import { Photo } from "../../../../core/ui";
 
-export function Promotions({
+export function PromotionsSection({
   role,
   edit,
 }: {

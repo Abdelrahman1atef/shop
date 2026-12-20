@@ -35,7 +35,7 @@ import {
 import { Directory } from "./DirectorySection";
 import { useLocale } from "../../../../core/i18n/index";
 import { Records } from "../widgets/Records";
-import "./market-desk.css";
+import "../styles/market-desk.css";
 
 const tabs = {
   home: ["Overview", LayoutDashboard],

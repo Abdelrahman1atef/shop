@@ -7,16 +7,15 @@ import {
   within,
   waitFor,
 } from "@testing-library/react";
-import { Admin } from "../admin-web/features/Admin";
-import { Supplier } from "../supplier-web/features/Supplier";
-import { Storefront } from "../customer-web/features/Storefront";
-import { ShopProvider } from "../core/ui/ShopProvider";
-import { store } from "../core/data/store";
+import { Admin } from "../src/app/admin/App";
+import { Supplier } from "../src/app/supplier/App";
+import { Storefront } from "../src/app/customer/App";
+import { store } from "../src/shared/data/shop_storage";
 import type { ReactNode } from "react";
 
 function mount(app: ReactNode) {
   cleanup();
-  render(<ShopProvider>{app}</ShopProvider>);
+  render(app);
 }
 const click = (name: string | RegExp) =>
   fireEvent.click(screen.getByRole("button", { name }));

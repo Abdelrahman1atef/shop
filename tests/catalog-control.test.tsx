@@ -8,14 +8,13 @@ import {
   within,
   waitFor,
 } from "@testing-library/react";
-import { Admin } from "../admin-web/features/Admin";
-import { Supplier } from "../supplier-web/features/Supplier";
-import { Storefront } from "../customer-web/features/Storefront";
-import { ShopProvider } from "../core/ui/ShopProvider";
-import { store } from "../core/data/store";
-import { apply } from "../core/application/commands";
-import { shopSchema } from "../core/domain/shop";
-import { seed } from "../core/data/seed";
+import { Admin } from "../src/app/admin/App";
+import { Supplier } from "../src/app/supplier/App";
+import { Storefront } from "../src/app/customer/App";
+import { store } from "../src/shared/data/shop_storage";
+import { apply } from "../src/shared/data/shop_commands";
+import { shopSchema } from "../src/shared/domain/shop";
+import { seed } from "../src/shared/data/seed";
 
 beforeEach(() => {
   history.replaceState(null, "", "/");
@@ -32,9 +31,7 @@ afterEach(cleanup);
 function mount(App: typeof Admin) {
   cleanup();
   render(
-    <ShopProvider>
       <App />
-    </ShopProvider>,
   );
 }
 function click(name: string | RegExp) {

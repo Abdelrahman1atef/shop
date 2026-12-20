@@ -18,7 +18,7 @@ import type { Role } from "../../../../shared/domain/shop";
 import { PageArticle } from "../widgets/PageArticle";
 import { useLocale } from "../../../../core/i18n/index";
 import { useShop } from "../../../../shared/state/use_shop";
-import "./content.css";
+import "../styles/content.css";
 
 function ContentForm({
   page,
@@ -195,7 +195,7 @@ function ContentForm({
     </form>
   );
 }
-export function StorePages({
+export function StorePagesView({
   role,
   banners = false,
 }: {

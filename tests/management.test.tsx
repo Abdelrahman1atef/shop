@@ -7,17 +7,16 @@ import {
   within,
   waitFor,
 } from "@testing-library/react";
-import { Admin } from "../admin-web/features/Admin";
-import { Supplier } from "../supplier-web/features/Supplier";
-import { Storefront } from "../customer-web/features/Storefront";
-import { ShopProvider } from "../core/ui/ShopProvider";
-import { store } from "../core/data/store";
-import { shopSchema, optionGroupsSchema } from "../core/domain/shop";
-import { salesReport } from "../core/domain/sales";
-import { seed } from "../core/data/seed";
-import { apply } from "../core/application/commands";
-import { defaults } from "../core/domain/options";
-import { preparePhoto } from "../management/features/ImagePicker";
+import { Admin } from "../src/app/admin/App";
+import { Supplier } from "../src/app/supplier/App";
+import { Storefront } from "../src/app/customer/App";
+import { store } from "../src/shared/data/shop_storage";
+import { shopSchema, optionGroupsSchema } from "../src/shared/domain/shop";
+import { salesReport } from "../src/shared/domain/sales";
+import { seed } from "../src/shared/data/seed";
+import { apply } from "../src/shared/data/shop_commands";
+import { defaults } from "../src/shared/domain/options";
+import { preparePhoto } from "../src/features/products/presentation/widgets/ImagePicker";
 import type { ReactNode } from "react";
 
 beforeEach(() => {
@@ -38,7 +37,7 @@ afterEach(() => {
 });
 function mount(app: ReactNode) {
   cleanup();
-  render(<ShopProvider>{app}</ShopProvider>);
+  render(app);
 }
 const click = (name: string | RegExp) =>
   fireEvent.click(screen.getByRole("button", { name }));

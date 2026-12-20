@@ -34,7 +34,7 @@ import { Dialog } from "../../../../shared/presentation/widgets/AppDialog";
 import { useLocale } from "../../../../core/i18n/index";
 import { Basket, History, AddLine } from "../sections/MarketPurchasesSection";
 import { BuyerTools } from "../sections/BuyerToolsSection";
-import "./market-store.css";
+import "../styles/market-store.css";
 
 const links = [
   ["home", "Home"],

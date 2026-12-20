@@ -7,14 +7,13 @@ import {
   within,
   waitFor,
 } from "@testing-library/react";
-import { ShopProvider } from "../core/ui/ShopProvider";
-import { store } from "../core/data/store";
-import { seed } from "../core/data/seed";
-import { shopSchema } from "../core/domain/shop";
-import { apply, ShopError } from "../core/application/commands";
-import { defaults, optionsFor } from "../core/domain/options";
-import { Storefront } from "../customer-web/features/Storefront";
-import { productInfo } from "../customer-web/features/productInfo";
+import { store } from "../src/shared/data/shop_storage";
+import { seed } from "../src/shared/data/seed";
+import { shopSchema } from "../src/shared/domain/shop";
+import { apply, ShopError } from "../src/shared/data/shop_commands";
+import { defaults, optionsFor } from "../src/shared/domain/options";
+import { Storefront } from "../src/app/customer/App";
+import { productInfo } from "../src/features/product-details/data/model/responses/product_info";
 
 beforeEach(() => {
   history.replaceState(null, "", "/");
@@ -31,9 +30,7 @@ afterEach(cleanup);
 function openProduct(id: string) {
   history.replaceState(null, "", "/#/product/" + id);
   render(
-    <ShopProvider>
       <Storefront />
-    </ShopProvider>,
   );
 }
 const click = (name: string) =>
@@ -89,9 +86,7 @@ it("keeps two configurations separate through checkout and preserves old cart en
 });
 it("uses category-specific controls, restores search on back and hides pending listings", async () => {
   render(
-    <ShopProvider>
       <Storefront />
-    </ShopProvider>,
   );
   fireEvent.change(screen.getByRole("searchbox"), {
     target: { value: "nitrile" },

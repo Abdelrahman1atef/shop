@@ -16,7 +16,7 @@ import { useLocale } from "../../../../core/i18n/index";
 import { useShop } from "../../../../shared/state/use_shop";
 import { Dialog } from "../../../../shared/presentation/widgets/AppDialog";
 import { MapPicker } from "../../../../shared/presentation/widgets/MapPicker";
-import "./delivery.css";
+import "../styles/delivery.css";
 
 const headings = ["Countries", "Cities", "Districts"] as const;
 const add = ["Add country", "Add city", "Add district"];
@@ -144,7 +144,7 @@ function ZoneEditor({
     </>
   );
 }
-export function DeliveryManager() {
+export function DeliveryZonesView() {
   const { shop, clear } = useShop();
   const { t, label, money } = useLocale();
   const [country, setCountry] = useState("");

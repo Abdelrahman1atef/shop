@@ -7,22 +7,19 @@ import {
   fireEvent,
   waitFor,
 } from "@testing-library/react";
-import { Admin } from "../admin-web/features/Admin";
-import { Storefront } from "../customer-web/features/Storefront";
-import { Supplier } from "../supplier-web/features/Supplier";
-import { ShopProvider } from "../core/ui/ShopProvider";
-import { store } from "../core/data/store";
-import { templates } from "../core/domain/options";
-import { apply } from "../core/application/commands";
-import { shopSchema } from "../core/domain/shop";
+import { Admin } from "../src/app/admin/App";
+import { Storefront } from "../src/app/customer/App";
+import { Supplier } from "../src/app/supplier/App";
+import { store } from "../src/shared/data/shop_storage";
+import { templates } from "../src/shared/domain/options";
+import { apply } from "../src/shared/data/shop_commands";
+import { shopSchema } from "../src/shared/domain/shop";
 import { readFileSync } from "node:fs";
 
 function mount(App: typeof Admin) {
   cleanup();
   render(
-    <ShopProvider>
       <App />
-    </ShopProvider>,
   );
 }
 const button = (name: string | RegExp) => screen.getByRole("button", { name });

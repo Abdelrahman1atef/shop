@@ -8,16 +8,15 @@ import {
   waitFor,
   act,
 } from "@testing-library/react";
-import { ShopProvider } from "../core/ui/ShopProvider";
-import { Storefront } from "../customer-web/features/Storefront";
-import { Admin } from "../admin-web/features/Admin";
-import { Supplier } from "../supplier-web/features/Supplier";
-import { store } from "../core/data/store";
-import { seed } from "../core/data/seed";
-import { apply, ShopError } from "../core/application/commands";
-import { shopSchema, total } from "../core/domain/shop";
-import { salesReport } from "../core/domain/sales";
-import { cartCount } from "../core/domain/options";
+import { Storefront } from "../src/app/customer/App";
+import { Admin } from "../src/app/admin/App";
+import { Supplier } from "../src/app/supplier/App";
+import { store } from "../src/shared/data/shop_storage";
+import { seed } from "../src/shared/data/seed";
+import { apply, ShopError } from "../src/shared/data/shop_commands";
+import { shopSchema, total } from "../src/shared/domain/shop";
+import { salesReport } from "../src/shared/domain/sales";
+import { cartCount } from "../src/shared/domain/options";
 
 const delivery = {
   recipient: "Test",
@@ -42,9 +41,7 @@ function mount(App = Storefront, hash = "") {
   cleanup();
   history.replaceState(null, "", "/" + hash);
   render(
-    <ShopProvider>
       <App />
-    </ShopProvider>,
   );
 }
 function stored() {

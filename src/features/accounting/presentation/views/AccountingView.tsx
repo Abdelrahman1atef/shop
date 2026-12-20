@@ -9,10 +9,10 @@ import {
 import { type Order, type Role, stages, total } from "../../../../shared/domain/shop";
 import { salesReport } from "../../../../shared/domain/sales";
 import { useShop } from "../../../../shared/state/use_shop";
-import { useLocale } from "../../../../core/i18n/index";
+import { useLocale } from "../../../../core/i18n";
 import { LineOptions, Photo } from "../../../../core/ui";
 import { lineKey } from "../../../../shared/domain/options";
-import "./accounting.css";
+
 
 function Breakdown({ orders }: { orders: Order[] }) {
   const { date, t, label, money } = useLocale();
@@ -47,7 +47,7 @@ function Breakdown({ orders }: { orders: Order[] }) {
     </div>
   );
 }
-export function Accounting({ role }: { role: Role }) {
+export function AccountingView({ role }: { role: Role }) {
   const { shop } = useShop();
   const { t, label, money, date, rtl } = useLocale();
   const [start, from] = useState("");

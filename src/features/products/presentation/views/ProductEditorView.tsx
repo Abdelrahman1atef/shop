@@ -30,7 +30,7 @@ type Fields = {
   image: Product["image"];
   ar: string;
 };
-export function ProductEditor({
+export function ProductEditorView({
   pricing = false,
   product: p,
   role,

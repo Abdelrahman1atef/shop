@@ -3,7 +3,7 @@ import { Minus, Plus, MapPin, Check } from "lucide-react";
 import type { Point } from "../../domain/delivery";
 import { Dialog } from "./AppDialog";
 import { useLocale } from "../../../core/i18n/index";
-import "./map.css";
+import "../styles/map.css";
 
 // Web Mercator in CSS pixels. The pin stays at the viewport centre during a drag.
 function pixel(p: Point, scale: number) {
