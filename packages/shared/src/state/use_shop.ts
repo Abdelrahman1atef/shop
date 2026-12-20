@@ -1,7 +1,7 @@
 import { useLocale } from "@shop/core/i18n";
 import type { Shop } from "../domain/shop";
 import type { Action } from "../data/shop_commands";
-import { useShopStore } from "./shop_store";
+import { useShopStore, type ShopScreen } from "./shop_store";
 
 export type ShopSession = {
   shop: Shop;
@@ -10,7 +10,17 @@ export type ShopSession = {
   clear: () => void;
 };
 
-/** The app-wide shop session. Feature stores build on the same snapshot. */
+/** The raw session state, for the root gate that renders before the shop exists. */
+export function useShopScreen(): ShopScreen {
+  return useShopStore((state) => state.screen);
+}
+
+/**
+ * The app-wide shop session. Feature stores build on the same snapshot.
+ *
+ * Screens render inside `ShopGate`, which renders its own loading and error case
+ * first, so this throw is an invariant rather than a state a person can reach.
+ */
 export function useShop(): ShopSession {
   const { t } = useLocale();
   const shop = useShopStore((state) =>
@@ -24,7 +34,9 @@ export function useShop(): ShopSession {
   );
   if (!shop) {
     throw new Error(
-      failure ? failure.message : "The shop session is still loading.",
+      failure
+        ? failure.message
+        : "useShop() rendered before the shop session was ready. Mount the app tree inside ShopGate.",
     );
   }
   return {

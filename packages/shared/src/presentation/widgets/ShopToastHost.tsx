@@ -3,7 +3,6 @@ import { AppToast } from "@shop/core/ui";
 import { useLocale } from "@shop/core/i18n";
 import { useShopNotice, useShopWarning } from "../../state/use_shop";
 import { useShopStore } from "../../state/shop_store";
-import "@shop/core/theme/base.css";
 
 /** Renders the shared storage warning and the session toast. */
 export function ShopToastHost() {

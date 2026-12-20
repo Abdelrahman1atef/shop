@@ -1,0 +1,52 @@
+/*
+ * Shared page layout for the three apps: one gutter, one content column, one
+ * section rhythm, one card surface, one card grid.
+ *
+ * These classes are the target of the spacing pass: screens move onto them as
+ * each app is converted, and the numbers they replace go away with them. Every
+ * spacing value carries its own fallback, so the layout still holds when it is
+ * loaded without tokens.css.
+ */
+.page {
+  width: 100%;
+  max-width: calc(var(--content, 1280px) + 2 * var(--gutter, 16px));
+  margin-inline: auto;
+  padding-inline: var(--gutter, 16px);
+}
+
+/* Forms, store pages and other screens that read as a document. */
+.page-narrow {
+  max-width: calc(var(--content-narrow, 880px) + 2 * var(--gutter, 16px));
+}
+
+.section + .section {
+  margin-block-start: var(--section-gap, 48px);
+}
+
+.page-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3, 12px);
+  margin-block-end: var(--space-5, 24px);
+}
+
+.page-title h1 {
+  font-size: clamp(24px, 2.4vw, 32px);
+}
+
+.card {
+  min-width: 0;
+  padding: var(--card-pad, 24px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+
+.grid-cards {
+  display: grid;
+  gap: var(--grid-gap, 16px);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+}

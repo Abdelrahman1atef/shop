@@ -10,6 +10,31 @@
   --space: 16px;
   --space-lg: 24px;
 
+  /* One spacing scale for every app: 4, 8, 12, 16, 24, 32, 48. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  /*
+   * The three older names stay as aliases of the scale, so existing screens
+   * keep working and cannot drift away from it. New code uses --space-N.
+   */
+  --space-sm: var(--space-2);
+  --space: var(--space-4);
+  --space-lg: var(--space-5);
+
+  /* One gutter, one content column, one rhythm, one card. */
+  --gutter: clamp(16px, 4vw, 40px);
+  --content: 1280px;
+  --content-narrow: 880px;
+  --card-pad: var(--space-5);
+  --section-gap: var(--space-7);
+  --grid-gap: var(--space-4);
+
   --canvas: #f3f6fa;
   --surface: #fcfdff;
   --ink: #142643;
