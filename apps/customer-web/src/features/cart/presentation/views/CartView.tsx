@@ -13,6 +13,22 @@ export function CartView() {
   const { openCheckout, openScope } = useStorefrontNavigation();
   const lines = screen.status === "success" ? screen.lines : [];
   const invalid = cartInvalid(lines);
+  if (screen.status === "loading")
+    return (
+      <div className="shopping-flow stack">
+        <p className="muted empty" role="status">
+          {t("Loading cart…")}
+        </p>
+      </div>
+    );
+  if (screen.status === "error")
+    return (
+      <div className="shopping-flow stack">
+        <p className="warning" role="alert">
+          {t("We could not load your cart. Reload to try again.")}
+        </p>
+      </div>
+    );
   if (!lines.length)
     return (
       <div className="shopping-flow stack">

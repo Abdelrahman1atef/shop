@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import {
   ChevronDown,
@@ -19,7 +19,7 @@ import { useUiStore } from "@shop/shared/state/ui_store";
 import { collections } from "../features/catalog/data/model/enums/collections";
 
 export function StoreHeader() {
-  const { t } = useLocale();
+  const { t, language } = useLocale();
   const { shop } = useShop();
   const navigate = useNavigate();
   const location = useLocation();
@@ -27,6 +27,28 @@ export function StoreHeader() {
   const open = useUiStore((state) => state.open);
   const onSearch = location.pathname === routeNames.customer.search;
   const [text, setText] = useState(() => (onSearch ? (params.get("q") ?? "") : ""));
+  const nav = useRef<HTMLElement>(null);
+  const [scrollable, setScrollable] = useState(false);
+  useEffect(() => {
+    const element = nav.current;
+    if (!element) return;
+    const measure = () =>
+      setScrollable(element.scrollWidth > element.clientWidth + 1);
+    measure();
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? undefined
+        : new ResizeObserver(measure);
+    observer?.observe(element);
+    window.addEventListener("resize", measure);
+    /* A language switch or a webfont landing changes the children's widths
+       without changing the nav's box, so neither observer above fires. */
+    void document.fonts?.ready.then(measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [language]);
   useEffect(() => {
     if (onSearch) setText(params.get("q") ?? "");
   }, [onSearch, params]);
@@ -93,7 +115,11 @@ export function StoreHeader() {
         </div>
       </div>
       <div className="nav-border">
-        <nav className="wrap">
+        <nav
+          className="wrap"
+          ref={nav}
+          data-scrollable={scrollable ? "true" : undefined}
+        >
           {hasCategories && (
             <button className="all inline" onClick={() => open("categories")}>
               <LayoutGrid size={19} />

@@ -550,3 +550,23 @@ dialog::backdrop {
 [data-theme="dark"] .shot .photo {
   border-radius: 0;
 }
+
+/* Card panel used by the cart, checkout and order screens in every app. */
+.purchase-panel {
+  min-width: 0;
+  padding: clamp(16px, 2.2vw, 30px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 5px 18px var(--shadow);
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.purchase-panel h2 {
+  font-size: 20px;
+}
+.purchase-panel .between,
+.history-grid .order .between {
+  flex-wrap: wrap;
+}

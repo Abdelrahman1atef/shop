@@ -152,6 +152,7 @@ it("checks out a pack through full pages and follows the same order through admi
   fill("City", "Giza");
   fill("District", "Dokki");
   fill("Phone number", "12");
+  fill("Street, building and apartment", "25 Sample Street");
   click("Place demo order");
   expect(screen.getByText("Check your delivery details.")).toBeTruthy();
   expect(store.snapshot().orders.length).toBe(6);
@@ -228,6 +229,9 @@ it("supports denied or superseded GPS requests without overwriting manual locati
   fireEvent.click(
     screen.getByRole("checkbox", { name: "Remember for next time" }),
   );
+  fill("Recipient name", "Test buyer");
+  fill("Phone number", "01000000000");
+  fill("Street, building and apartment", "25 Sample Street");
   click("Place demo order");
   expect(stored().delivery).toBeUndefined();
   expect(stored().orders[0].delivery?.district).toBe("Nasr City");
@@ -400,6 +404,9 @@ it("picks a delivery area in Arabic and requires review after a cart price chang
       .hasAttribute("disabled"),
   ).toBe(true);
   click("Accept updated cart");
+  fill("Recipient name", "Test buyer");
+  fill("Phone number", "01000000000");
+  fill("Street, building and apartment", "25 Sample Street");
   click("Place demo order");
   expect(stored().orders[0].items[1].price).toBe(26000);
   expect(stored().orders[0].delivery?.district).toBe("سموحة");
@@ -427,4 +434,25 @@ it("denies supplier layout changes, stale banner saves and invalid pack terms", 
       }),
     ).toThrow(ShopError);
   }
+});
+
+it("sends an out-of-stock pack card and its button to the same page", () => {
+  const product = store.snapshot().products.find((p) => p.id === "D103")!;
+  store.send(
+    { type: "save", role: "admin", existing: product, data: { ...product, stock: 1 } },
+    store.snapshot(),
+  );
+  mount(Storefront, "#/Packages");
+  const button = screen.getByRole("button", { name: "View single unit" });
+  const card = button.closest(".product") as HTMLElement;
+  expect(card).toBeTruthy();
+  const link = card.querySelector("a.product-main") as HTMLAnchorElement;
+  expect(link.getAttribute("href")).toMatch(/#\/product\/D103$/);
+  /* The picture and the name are the link; it must go where the button goes. */
+  fireEvent.click(link);
+  expect(location.hash).toBe("#/product/D103");
+
+  mount(Storefront, "#/Packages");
+  fireEvent.click(screen.getByRole("button", { name: "View single unit" }));
+  expect(location.hash).toBe("#/product/D103");
 });

@@ -6,10 +6,12 @@ export function ProductGridSection({
   products,
   packages = false,
   offers = false,
+  empty,
 }: {
   products: Product[];
   packages?: boolean;
   offers?: boolean;
+  empty?: string;
 }) {
   const { t } = useLocale();
   return (
@@ -25,7 +27,7 @@ export function ProductGridSection({
         />
       ))}
       {!products.length && (
-        <p className="muted empty">{t("No products found.")}</p>
+        <p className="muted empty">{empty ?? t("No products found.")}</p>
       )}
     </div>
   );

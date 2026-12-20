@@ -1,23 +1,19 @@
-import { useEffect } from "react";
-import { useNavigate, useParams } from "react-router";
+import { Navigate, useParams } from "react-router";
 import { useShop } from "@shop/shared/state/use_shop";
 import { isCollection } from "../features/catalog/data/model/enums/collections";
 import { CatalogView } from "../features/catalog/presentation/views/CatalogView";
-import { HomeView } from "../features/home/presentation/views/HomeView";
+import { NotFoundView } from "./NotFoundView";
 
-/** Unknown collection names fall back to the storefront home page. */
+/** Unknown collection names show the not-found page; removed cat-* ids go home. */
 export function CollectionRouteView() {
   const { collection } = useParams();
   const { shop } = useShop();
-  const navigate = useNavigate();
   const name = decodeURIComponent(collection ?? "");
   const known =
     shop.categories.some((category) => category.id === name) ||
     isCollection(name) ||
     name === "Wishlist";
   const removed = !known && name.startsWith("cat-");
-  useEffect(() => {
-    if (removed) navigate("/", { replace: true });
-  }, [removed, navigate]);
-  return known ? <CatalogView /> : <HomeView />;
+  if (known) return <CatalogView />;
+  return removed ? <Navigate to="/" replace /> : <NotFoundView />;
 }

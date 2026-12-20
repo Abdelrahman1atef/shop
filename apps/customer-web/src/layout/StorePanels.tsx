@@ -1,4 +1,6 @@
 import { useLocale } from "@shop/core/i18n";
+import { LanguageSwitch } from "@shop/core/ui";
+import { AppearanceToggle } from "@shop/shared/presentation/widgets/AppearanceToggle";
 import { routeNames } from "@shop/core/router/route_names";
 import { Dialog } from "@shop/shared/presentation/widgets/AppDialog";
 import { AppLinks } from "@shop/shared/presentation/widgets/AppLinks";
@@ -28,8 +30,7 @@ export function StorePanels() {
         />
       )}
       {panel === "account" && (
-        <>
-          <h3>{t("Dr. Sara Ahmed")}</h3>
+        <div className="stack">
           <button
             className="secondary"
             onClick={() => {
@@ -39,8 +40,21 @@ export function StorePanels() {
           >
             {t("My orders")}
           </button>
+          <button
+            className="secondary"
+            onClick={() => {
+              close();
+              navigate(routeNames.customer.collection("Wishlist"));
+            }}
+          >
+            {t("Wishlist")}
+          </button>
+          <div className="between">
+            <LanguageSwitch />
+            <AppearanceToggle />
+          </div>
           <AppLinks />
-        </>
+        </div>
       )}
       {panel === "cart" && <QuickCartPanel />}
     </Dialog>

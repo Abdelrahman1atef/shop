@@ -132,6 +132,7 @@ it("renames, reorders and removes a category from navigation without unpublishin
   await waitFor(() =>
     expect(store.snapshot().categories[0].name).toBe("Manual tools"),
   );
+  history.replaceState(null, "", "/");
   mount(Storefront);
   expect(document.querySelector(".categories button")?.textContent).toBe(
     "Manual tools",
@@ -163,11 +164,13 @@ it("keeps banner edits private until approval and isolates the published languag
   fill("Headline", "Dental essentials");
   click("Submit for review");
   await waitFor(() => expect(store.snapshot().proposals).toHaveLength(1));
+  history.replaceState(null, "", "/");
   mount(Storefront);
   expect(screen.getByText(/Dental supplies,/)).toBeTruthy();
   mount(Admin);
   click(/^Reviews/);
   review("Approve");
+  history.replaceState(null, "", "/");
   mount(Storefront);
   expect(screen.getByText(/Dental essentials/)).toBeTruthy();
   click("العربية");

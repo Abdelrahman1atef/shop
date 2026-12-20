@@ -482,6 +482,23 @@ footer {
     height: 46px;
     font-size: 13px;
   }
+  /* Only fade the trailing edge when the strip actually overflows. */
+  nav[data-scrollable] {
+    mask-image: linear-gradient(
+      to right,
+      #000 0,
+      #000 calc(100% - 30px),
+      transparent 100%
+    );
+  }
+  [dir="rtl"] nav[data-scrollable] {
+    mask-image: linear-gradient(
+      to left,
+      #000 0,
+      #000 calc(100% - 30px),
+      transparent 100%
+    );
+  }
   nav .language {
     order: -1;
   }
@@ -752,6 +769,14 @@ nav {
   color: var(--green);
 }
 .package-note del {
+  color: var(--muted);
+}
+.unit-note {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.unit-note del {
   color: var(--muted);
 }
 @media (min-width: 781px) and (max-width: 1250px) {

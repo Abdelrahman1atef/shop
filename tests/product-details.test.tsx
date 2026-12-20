@@ -27,6 +27,9 @@ beforeEach(() => {
   store.send("reset", store.snapshot());
 });
 afterEach(cleanup);
+const fill = (name: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(name), { target: { value } });
+
 function openProduct(id: string) {
   history.replaceState(null, "", "/#/product/" + id);
   render(
@@ -73,6 +76,9 @@ it("keeps two configurations separate through checkout and preserves old cart en
   expect(dialog.getByText(/Shade A2/)).toBeTruthy();
   expect(dialog.queryByText(/Composite A2/)).toBeNull();
   click("Checkout");
+  fill("Recipient name", "Test buyer");
+  fill("Phone number", "01000000000");
+  fill("Street, building and apartment", "25 Sample Street");
   click("Place demo order");
   const shop = shopSchema.parse(store.snapshot());
   const variants = shop.orders[0].items.filter((item) => item.id === "D101");

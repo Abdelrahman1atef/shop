@@ -10,6 +10,22 @@ export function StorePageView({ id }: { id: PageId }) {
   const { openScope } = useStorefrontNavigation();
   const screen = useStorePage(id);
   const page = screen.status === "success" ? screen.page : undefined;
+  if (screen.status === "loading")
+    return (
+      <div className="store-info">
+        <p className="muted empty" role="status">
+          {t("Loading…")}
+        </p>
+      </div>
+    );
+  if (screen.status === "error")
+    return (
+      <div className="store-info">
+        <p className="warning" role="alert">
+          {t("We could not load this page. Reload to try again.")}
+        </p>
+      </div>
+    );
   if (!page) return null;
   return (
     <div className="store-info">

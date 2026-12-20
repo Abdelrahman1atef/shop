@@ -46,6 +46,7 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
   }, [scope, search, setSort]);
   const category = shop.categories.find((c) => c.id === scope);
   const products = screen.status === "success" ? screen.products : [];
+  const emptySearch = scope === "Search results" && search.trim() === "";
   return (
     <section>
       <button className="text-link" onClick={() => openScope("Home")}>
@@ -54,8 +55,11 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
       <div className="between heading catalog-heading">
         <h1>
           {category ? label(category) : t(scope ?? "Home")}{" "}
-          <small>({products.length})</small>
+          {screen.status === "success" && !emptySearch && (
+            <small>({products.length})</small>
+          )}
         </h1>
+        {products.length > 0 && !emptySearch && (
         <select
           aria-label={t("Sort by")}
           value={sort}
@@ -67,16 +71,39 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
             </option>
           ))}
         </select>
+        )}
       </div>
-      <ProductGridSection
-        products={products}
-        packages={scope === "Packages"}
-        offers={scope === "Offers"}
-      />
-      {!products.length && (
-        <button className="primary" onClick={() => openScope("Shop all")}>
-          {t("Shop all")}
-        </button>
+      {screen.status === "loading" && (
+        <p className="muted empty" role="status">
+          {t("Loading products…")}
+        </p>
+      )}
+      {screen.status === "error" && (
+        <p className="warning" role="alert">
+          {t("We could not load the products. Reload to try again.")}
+        </p>
+      )}
+      {screen.status === "success" && emptySearch && (
+        <p className="muted empty" role="status">
+          {t("Search for a product to see results.")}
+        </p>
+      )}
+      {screen.status === "success" && !emptySearch && (
+        <>
+          <ProductGridSection
+            products={products}
+            packages={scope === "Packages"}
+            offers={scope === "Offers"}
+            empty={
+              scope === "Wishlist" ? t("Your wishlist is empty.") : undefined
+            }
+          />
+          {!products.length && (
+            <button className="primary" onClick={() => openScope("Shop all")}>
+              {scope === "Wishlist" ? t("Browse the catalogue") : t("Shop all")}
+            </button>
+          )}
+        </>
       )}
       {collections.includes(scope as (typeof collections)[number]) ? null : null}
     </section>

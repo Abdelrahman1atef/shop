@@ -9,6 +9,7 @@ import { useLocale } from "@shop/core/i18n";
 import { useShop } from "../../../../state/use_shop";
 import { stages, type Order } from "../../../../domain/shop";
 import { AdvanceOrderButton } from "./AdvanceOrderButton";
+import "../styles/orders.css";
 
 export function OrderProgress({
   order,

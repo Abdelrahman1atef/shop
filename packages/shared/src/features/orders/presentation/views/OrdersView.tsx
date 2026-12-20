@@ -4,6 +4,7 @@ import { useStorefrontNavigation } from "../../../../presentation/navigation/sto
 import { useOrdersScreen } from "../../state/use_orders_screen";
 import { useOrdersStore } from "../../state/orders_store";
 import { OrderCard } from "../widgets/OrderCard";
+import "../styles/orders.css";
 
 export function OrdersView() {
   const { t } = useLocale();
@@ -50,7 +51,15 @@ export function OrdersView() {
           onChange={(e) => setSearch(e.target.value)}
         />
       </div>
-      {visible.length ? (
+      {screen.status === "loading" ? (
+        <p className="muted empty" role="status">
+          {t("Loading orders…")}
+        </p>
+      ) : screen.status === "error" ? (
+        <p className="warning" role="alert">
+          {t("We could not load your orders. Reload to try again.")}
+        </p>
+      ) : visible.length ? (
         <div className="history-grid">
           {visible.map((order) => (
             <OrderCard

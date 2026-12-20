@@ -3,6 +3,7 @@ import { useLocale } from "@shop/core/i18n";
 import type { Order } from "../../../../domain/shop";
 import { AdvanceOrderButton } from "./AdvanceOrderButton";
 import { OrderItems } from "./OrderItems";
+import "../styles/orders.css";
 
 export function OrderCard({
   order,

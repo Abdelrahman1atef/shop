@@ -18,12 +18,17 @@ export function ProductCard({
 }) {
   const { t, label, money } = useLocale();
   const navigate = useNavigate();
-  const pack = packed ? p.pack : undefined;
+  const pack = p.pack;
+  /* A pack product shows its pack price on every card, not only in the pack scopes. */
   const listing = pack
     ? { ...p, price: pack.price, original: pack.original }
     : p;
   const unavailable = !!pack && p.stock < pack.size;
-  const href = "/#" + routeNames.customer.product(p.id, !!pack);
+  /* One destination for the whole card: the pack page where the card shows the
+     pack, and the single unit whenever that pack cannot be bought. The link and
+     the button always agree. */
+  const toPack = packed && !!pack && !unavailable;
+  const href = "/#" + routeNames.customer.product(p.id, toPack);
   return (
     <article className="product">
       <a
@@ -40,7 +45,7 @@ export function ProductCard({
           )
             return;
           event.preventDefault();
-          navigate(routeNames.customer.product(p.id, !!pack));
+          navigate(routeNames.customer.product(p.id, toPack));
         }}
       >
         <span className="picture">
@@ -60,34 +65,33 @@ export function ProductCard({
           <span>
             {t("Pack of")} {p.pack.size}
           </span>
-          {pack ? (
-            <small>
-              {t("Single unit")} · <bdi>{money(p.price)}</bdi>
-            </small>
-          ) : (
-            <small>
-              <bdi>{money(p.pack.price)}</bdi>{" "}
-              {p.pack.original && (
-                <del>
-                  <bdi>{money(p.pack.original)}</bdi>
-                </del>
-              )}
-            </small>
-          )}
         </div>
       )}
       <PriceTag product={listing} />
+      {pack && (
+        <small className="unit-note">
+          {t("Single unit")} · <bdi>{money(p.price)}</bdi>
+          {p.original && (
+            <>
+              {" "}
+              <del>
+                <bdi>{money(p.original)}</bdi>
+              </del>
+            </>
+          )}
+        </small>
+      )}
       {(optionsFor(p).length || p.pack) && p.stock ? (
         <button
           className="primary add"
           onClick={() =>
-            navigate(routeNames.customer.product(p.id, !unavailable && !!pack))
+            navigate(routeNames.customer.product(p.id, toPack))
           }
         >
           {t(
             unavailable
               ? "View single unit"
-              : pack
+              : toPack
                 ? "Choose package"
                 : "Choose options",
           )}

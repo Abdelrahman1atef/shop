@@ -29,11 +29,11 @@ const fieldLabels = {
   notes: "Delivery notes (optional)",
 };
 const sample: Delivery = {
-  recipient: "Dr. Sara Ahmed",
-  phone: "01000000000",
+  recipient: "",
+  phone: "",
   city: "Cairo",
   district: "Maadi",
-  address: "12 Nile Street",
+  address: "",
   notes: "",
 };
 export function DeliveryFields({
@@ -72,7 +72,7 @@ export function DeliveryFields({
       countries.find((z) => z.id === "eg")?.name ??
       countries[0]?.name ??
       "Egypt",
-    recipient: t(sample.recipient),
+    recipient: sample.recipient,
     city: t(sample.city),
     district: t(sample.district),
     address: t(sample.address),
@@ -270,7 +270,7 @@ export function DeliveryFields({
         </div>
         <small>
           {t(
-            "Demo only. Use sample details. Orders and any selected location are stored in this browser.",
+            "Demo only. Orders and any selected location are stored in this browser.",
           )}
         </small>
         {locations.length > 0 && (

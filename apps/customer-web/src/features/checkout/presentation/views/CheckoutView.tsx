@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { Navigate } from "react-router";
 import { ArrowRight, Banknote } from "lucide-react";
 import { useLocale } from "@shop/core/i18n";
 import { CartLinesList } from "@shop/shared/presentation/widgets/cart/CartLinesList";
@@ -23,6 +24,7 @@ export function CheckoutView() {
   const { openCart, openOrder } = useCheckoutRouter();
   const signature = cartSignature(shop, lines);
   const [reviewed, review] = useState(signature);
+  const placed = useRef(false);
   const changed = reviewed !== signature;
   const invalid = cartInvalid(lines);
   const place = (delivery: Delivery, remember: boolean) => {
@@ -36,9 +38,12 @@ export function CheckoutView() {
         remember,
         expectedFee: fee,
       })
-    )
+    ) {
+      placed.current = true;
       openOrder(id);
+    }
   };
+  if (!lines.length && !placed.current) return <Navigate to="/cart" replace />;
   return (
     <div className="shopping-flow stack">
       <h1>{t("Checkout")}</h1>
