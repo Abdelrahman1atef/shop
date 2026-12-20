@@ -5,7 +5,7 @@
 
 One role per staff user, and no customer accounts. The vocabulary is exactly two values, `admin` and `supplier`, declared in `packages/shared/src/domain/shop.ts`. A role is fixed by the application: `admin-web` runs as admin, `supplier-web` as supplier, `customer-web` has no role at all. No user record, session, token or permission grant is stored anywhere, and none may be added as part of the current work.
 
-Authorisation is the `role` the app supplies on every command, checked in `packages/shared/src/data/shop_commands.ts` before a mutation applies, plus the per-screen scoping that follows from it (a supplier sees and edits only its own listings). That is the whole access model: keep it. Do not invent roles, do not add granular permissions, do not add a second role to a user, and do not add an approval step that stands between a user and access.
+Authorisation is the `role` the app supplies on every staff command, checked in `packages/shared/src/data/shop_commands.ts` before a mutation applies, plus the per-screen scoping that follows from it (a supplier sees and edits only its own listings). That is the whole access model: keep it. Do not invent roles, do not add granular permissions, do not add a second role to a user, and do not add an approval step that stands between a user and access.
 
 Deny by default still holds. Fail closed, bind parameters, allowlist fields, keep secrets and sensitive PII out of logs, scan uploads before they become usable evidence, and keep sensitive files on authorised private streaming rather than public links.
 

@@ -1,6 +1,6 @@
 # Kelancare marketplace design preview
 
-The approved design plan of 19 December 2026 covers a frontend exploration. The first approval milestone connects ten screens across the three existing Vite entry points. All prices, coverage, delivery dates, stock and financial figures are examples. They establish no production rules.
+The approved design plan of 19 December 2026 covers a frontend exploration. The first approval milestone connects nine screens across the three existing Vite entry points. All prices, coverage, delivery dates, stock and financial figures are examples. They establish no production rules.
 
 ## Screens
 
