@@ -71,6 +71,21 @@ export type Action =
       options?: Selection;
     }
   | {
+      /**
+       * Buys a set of already-purchased lines again. Each line names the exact offer that was
+       * bought, and a line whose offer is gone is skipped rather than filled from another seller.
+       */
+      type: "reorder";
+      lines: {
+        id: string;
+        bundleId?: string;
+        offerId?: string;
+        options?: Selection;
+        packSize?: number;
+        quantity: number;
+      }[];
+    }
+  | {
       type: "checkout";
       date: string;
       delivery: Delivery;
@@ -634,6 +649,94 @@ export function apply(current: Shop, action: Action): Shop {
         const result = deliverySchema.safeParse(action.delivery);
         check(result.success, "Check your delivery details.");
         saveLocation(state, result.data);
+      }
+      break;
+    }
+    case "reorder": {
+      const index = {
+        bundles: state.bundles ?? [],
+        offers: products.flatMap((product) =>
+          (product.offers ?? []).map((offer) => ({
+            id: offer.id,
+            productId: offer.productId,
+            supplier: offer.supplier,
+            stock: offer.stock,
+            status: offer.status,
+          })),
+        ),
+      };
+      const suppliers = new Set(
+        cart.map((item) =>
+          item.bundleId
+            ? bundleById(state.bundles ?? [], item.bundleId)?.supplier
+            : products
+                .find((candidate) => candidate.id === item.id)
+                ?.offers?.find((offer) => offer.id === item.offerId)?.supplier,
+        ),
+      );
+      for (const line of action.lines) {
+        const quantity = Math.max(1, Math.floor(line.quantity));
+        if (line.bundleId) {
+          const kit = bundleById(state.bundles ?? [], line.bundleId);
+          if (!kit || !bundleAvailable(kit, index)) continue;
+          if (
+            !settings.multiSupplierCart &&
+            suppliers.size > 0 &&
+            !suppliers.has(kit.supplier)
+          )
+            continue;
+          const room = bundleStock(kit, index);
+          const existing = cart.find((item) => item.bundleId === kit.id);
+          const value = Math.min((existing?.quantity ?? 0) + quantity, room);
+          if (value <= 0) continue;
+          if (existing) existing.quantity = value;
+          else cart.push({ id: kit.id, bundleId: kit.id, quantity: value });
+          suppliers.add(kit.supplier);
+          continue;
+        }
+        const product = products.find((candidate) => candidate.id === line.id);
+        // The offer that was bought, or nothing: a product sold by several suppliers is never
+        // quietly swapped for whichever listing happens to be first today.
+        const offer = line.offerId
+          ? product?.offers?.find((candidate) => candidate.id === line.offerId)
+          : undefined;
+        if (!product || !offer) continue;
+        if (offer.status !== "Published" || offer.stock <= 0) continue;
+        const options = line.options ?? defaults(product);
+        if (!validOptions(product, options)) continue;
+        if (line.packSize !== undefined && product.pack?.size !== line.packSize) continue;
+        if (
+          !settings.multiSupplierCart &&
+          suppliers.size > 0 &&
+          !suppliers.has(offer.supplier)
+        )
+          continue;
+        const key = lineKey(line.id, options, line.packSize, offer.id);
+        const existing = cart.find(
+          (item) =>
+            item.id === line.id &&
+            lineKey(
+              item.id,
+              item.options ?? defaults(product),
+              item.packSize,
+              item.offerId,
+            ) === key,
+        );
+        const size = line.packSize ?? 1;
+        const used = cartCount(cart, line.id) - (existing?.quantity ?? 0) * size;
+        const room = Math.max(0, Math.floor((offer.stock - used) / size));
+        const value = (existing?.quantity ?? 0) + Math.min(quantity, room);
+        if (value <= 0) continue;
+        if (existing) Object.assign(existing, { quantity: value, options, offerId: offer.id });
+        else
+          cart.push({
+            id: line.id,
+            quantity: value,
+            options,
+            packSize: line.packSize,
+            offerId: offer.id,
+          });
+        suppliers.add(offer.supplier);
       }
       break;
     }

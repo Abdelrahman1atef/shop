@@ -173,7 +173,10 @@ it("changes direction and renders localized products and dashboards", () => {
   mount(<Storefront />);
   click("العربية");
   expect(document.documentElement.dir).toBe("rtl");
-  expect(screen.getByText("كومبوزيت فيلتك يونيفرسال A2")).toBeTruthy();
+  // A product this person bought appears twice: once in the buy-again row, once in best sellers.
+  expect(
+    screen.getAllByText("كومبوزيت فيلتك يونيفرسال A2").length,
+  ).toBeGreaterThan(0);
   mount(<Admin />);
   click("الإعدادات");
   expect(

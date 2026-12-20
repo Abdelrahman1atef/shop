@@ -151,3 +151,15 @@ dialog .order-detail .purchase-panel {
     max-width: 28%;
   }
 }
+
+/* Buying a line again: the action sits with the line it repeats, and the reason it cannot be
+   repeated sits in the same place so the two never look like different kinds of news. */
+.reorder {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  justify-self: start;
+}
+.reorder-note {
+  display: block;
+}

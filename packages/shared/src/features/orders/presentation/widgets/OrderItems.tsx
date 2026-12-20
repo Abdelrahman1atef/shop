@@ -2,13 +2,17 @@ import { LineOptions, Photo } from "@shop/core/ui";
 import { useLocale } from "@shop/core/i18n";
 import { lineKey } from "../../../../domain/options";
 import { total, type Order } from "../../../../domain/shop";
+import { BuyAgainButton } from "./BuyAgainButton";
 
 export function OrderItems({
   order,
   detail = false,
+  buyAgain = false,
 }: {
   order: Order;
   detail?: boolean;
+  /** The shopper's own order: every line offers to be bought again. */
+  buyAgain?: boolean;
 }) {
   const { t, label, money, number } = useLocale();
   return (
@@ -28,6 +32,7 @@ export function OrderItems({
                 {t(item.packSize ? "per pack" : "per unit")}
               </small>
             )}
+            {buyAgain && <BuyAgainButton order={order} item={item} compact />}
           </span>
           <bdi>{money(item.price * item.quantity)}</bdi>
         </div>
