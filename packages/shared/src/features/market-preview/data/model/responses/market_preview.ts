@@ -210,8 +210,6 @@ export const previewSchema = z.object({
       note: z.string(),
     }),
   ),
-  applications: records(status),
-  feedback: records(z.string()).default({}),
   drafts: records(records(z.string())).default({}),
   returns: records(z.string()),
   log: z.array(
@@ -281,7 +279,6 @@ export function samplePreview(): Preview {
     })),
     offers: {},
     drafts: {},
-    feedback: {},
     submissions: suppliers.map((_, seller) => ({
       seller,
       name: "Flex file " + (seller + 20),
@@ -294,12 +291,6 @@ export function samplePreview(): Preview {
       status: "Rejected",
       note: "Specify the taper.",
     })),
-    applications: {
-      "Alex Dental": "Pending",
-      "Pearl Depot": "Rejected",
-      "Sinai Med": "Pending",
-      "Oral Plus": "Approved",
-    },
     returns: {},
     log: [],
     favorites: [0],

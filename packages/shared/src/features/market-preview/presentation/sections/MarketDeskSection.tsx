@@ -189,20 +189,17 @@ function Overview({ seller }: { seller?: number }) {
       ).length,
       "orders",
     ],
-    admin
-      ? [
-          "Supplier applications",
-          Object.values(data.applications).filter((s) => s === "Pending")
-            .length,
-          "applications",
-        ]
+    ...(admin
+      ? []
       : [
-          "Low stock",
-          catalog.filter(
-            (p) => quote(data, defaultChoice(p.id, seller)).stock < 5,
-          ).length,
-          "inventory",
-        ],
+          [
+            "Low stock",
+            catalog.filter(
+              (p) => quote(data, defaultChoice(p.id, seller)).stock < 5,
+            ).length,
+            "inventory",
+          ] as [string, number, string],
+        ]),
     [
       admin ? "Catalog reviews" : "Rejected submissions",
       review.length,
@@ -228,19 +225,6 @@ function Overview({ seller }: { seller?: number }) {
       <div className="mk-split">
         <section className="mk-panel stack">
           <h2>{t("Needs attention")}</h2>
-          {admin &&
-            Object.entries(data.applications)
-              .filter(([, s]) => s === "Pending")
-              .map(([name]) => (
-                <a
-                  className="mk-row"
-                  href={market + "/applications"}
-                  key={name}
-                >
-                  {name}
-                  <strong>{t("Verify documents")}</strong>
-                </a>
-              ))}
           {all
             .filter((g) =>
               ["New", "Delayed", "Ready to ship"].includes(g.stage),

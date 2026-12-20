@@ -169,17 +169,6 @@ it("takes a proposal through catalog review without publishing a new product", a
   });
   expect(catalog.some((p) => p.name === "Specimen")).toBe(false);
 });
-it("requires document verification before a supplier application is approved", async () => {
-  mount("admin", "/applications");
-  expect(screen.getByText(/Loading preview/)).toBeTruthy();
-  fireEvent.click(await screen.findByText("Alex Dental"));
-  expect(button("Approve").hasAttribute("disabled")).toBe(true);
-  within(screen.getByRole("dialog"))
-    .getAllByRole("checkbox")
-    .forEach((el) => fireEvent.click(el));
-  click("Approve");
-  expect(snapshot().applications["Alex Dental"]).toBe("Approved");
-});
 it("supports Arabic, empty lists, invalid links and recovery from damaged sample data", async () => {
   localStorage.setItem(key, "broken");
   mount("store");
@@ -197,22 +186,7 @@ it("supports Arabic, empty lists, invalid links and recovery from damaged sample
   mount("store", "/item/invalid");
   expect(screen.getByRole("alert").textContent).toBe("Product unavailable");
 });
-it("shares application feedback and saves an unfinished draft for just one seller", async () => {
-  mount("supplier", "/store");
-  fireEvent.click(await screen.findByText("Submit sample documents"));
-  mount("admin", "/applications");
-  const apps = await screen.findByRole("heading", {
-    name: /Supplier applications/,
-  });
-  fireEvent.click(
-    within(apps.closest("section")!).getByRole("button", {
-      name: "Nile Supply",
-    }),
-  );
-  fill("Feedback for supplier", "Missing page");
-  click("Reject");
-  mount("supplier", "/store");
-  expect(await screen.findByText("Missing page")).toBeTruthy();
+it("saves an unfinished draft for just one seller", async () => {
   mount("supplier", "/products");
   fireEvent.click(await screen.findByText("Submit new product"));
   fill("Product name", "Unfinished");
