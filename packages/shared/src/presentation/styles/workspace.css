@@ -464,24 +464,11 @@
 .option-preview {
   flex-wrap: wrap;
 }
-.order-filters button,
-.template-buttons button {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  font-size: 14px;
-  padding: var(--space-2) var(--space-3);
-}
+/* A filter row's buttons are the chip primitive; see primitives.css. */
 .order-filters span {
   font-size: 12px;
   margin-inline-start: var(--space-1);
   color: var(--muted);
-}
-.order-filters button[aria-pressed="true"],
-.template-buttons button[aria-pressed="true"] {
-  background: var(--accent-soft);
-  color: var(--accent-text);
-  border-color: var(--accent-border);
 }
 .order-grid {
   display: grid;
@@ -673,10 +660,6 @@ dialog:has(.editor) {
   .order-filters {
     gap: var(--space-1);
   }
-  .order-filters button {
-    font-size: 13px;
-    padding: var(--space-2) var(--space-2);
-  }
   .order-grid .order {
     padding: var(--space-4);
   }
@@ -725,7 +708,6 @@ dialog:has(.editor) {
 .template-buttons button {
   text-align: start;
   align-items: flex-start;
-  padding: var(--space-2);
   gap: var(--space-2);
 }
 .template-buttons svg {
