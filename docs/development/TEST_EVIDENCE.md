@@ -36,7 +36,9 @@ pages, the supplier terms and the upload-only photo rule land here.
   action, `Field` for every labelled input, `Checkbox` for the pickers, `Chip` for the row state
   and the picked products, and `ChipToggle` for the page and language tabs. Their own stylesheets
   keep only the local layout, with every spacing value on a token.
-- Two i18n keys are still missing Arabic in this branch: "Applied filters" and "Search and filter
+- The row's state chip kept its own line at 360 after the review: the header now wraps before the
+  chip does, so "ظاهر" is never split across two lines. Captured at 360, 390 and 1440 in Arabic.
+- Two i18n keys were still missing Arabic before the rebase onto `c6f8c55`: "Applied filters" and "Search and filter
   products", both introduced by `design/one-system` in the catalogue toolbar. They are the keys
   that branch is red on, and its follow-up commit carries them. Every key this branch adds has
   Arabic in the bundle its app registers.

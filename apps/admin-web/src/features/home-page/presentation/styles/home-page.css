@@ -4,6 +4,18 @@
   gap: var(--space-3);
 }
 
+/* The state chip is a word, not a paragraph: at 360 the header runs out of room before it does,
+   so it keeps its own line rather than breaking "ظاهر" in half. */
+.home-row .chip {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.home-row > .between {
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+}
+
 .home-row .row-controls {
   gap: var(--space-2);
   flex-wrap: wrap;
