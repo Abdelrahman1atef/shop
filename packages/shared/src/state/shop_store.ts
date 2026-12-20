@@ -1,4 +1,6 @@
 import { create } from "zustand";
+// Installs the generated demo marketplace before the store reads its snapshot.
+import "../data/demo/boot";
 import type { Shop } from "../domain/shop";
 import { ShopError, type Action } from "../data/shop_commands";
 import { store as storage } from "../data/shop_storage";

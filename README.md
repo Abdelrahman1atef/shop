@@ -196,6 +196,32 @@ below the entry.
 - Admin → Settings → **Reset demo data** restores the post-migration baseline: the samples, with
   the migration applied on top, which is the same shape a loaded store has.
 
+## Demo data
+
+The store the three apps share is generated, not hand-written: four suppliers, every category
+populated, five thousand master products with supplier offers under them, a year of orders split
+into per-supplier shipments, and a cart that spans suppliers. The generator lives in
+`packages/shared/src/data/demo/` and is wired in through the shop store, so the first time an app
+opens an empty store it installs the generated marketplace where the demo data is read from.
+
+```bash
+node scripts/seed-demo.mjs                       # counts, timings and snapshot size
+node scripts/seed-demo.mjs --products 2000       # a smaller store
+node scripts/seed-demo.mjs --seed 7              # a different but still repeatable store
+node scripts/seed-demo.mjs --out /tmp/shop.json  # the full snapshot, for inspection
+```
+
+Same seed, same marketplace: nothing in the generator reads the clock, `Math.random` or the
+environment, so screenshots and tests stay stable. The catalogue is multiplied from a blueprint of
+real dental product families (`blueprint.ts`) by brand, configuration and pack, then priced in
+EGP, stocked unevenly, and offered by one to three suppliers at different prices.
+
+The dataset is generated in the browser rather than committed, so it costs about 18 KB of
+JavaScript per app instead of several megabytes of JSON. The generated snapshot is around 3.2 MB
+for the full five thousand products, and the demo store keeps the snapshot it replaces, so the
+installer only accepts a size when two copies fit in `localStorage`: it tries five thousand first
+and steps down until the browser can still save a cart change.
+
 This is a UI prototype: no backend, no real authorization, no payment, no fulfilment. Use
 sample information only.
 
