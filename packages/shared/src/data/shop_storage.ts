@@ -194,6 +194,8 @@ export const store = {
     };
   },
   snapshot: () => current,
+  /** False until the stored snapshot has been read into memory. */
+  ready: () => ready,
   warning: () => warning,
   /** The last migration's report, including every conflict it flagged for review. */
   migration: () => report,
