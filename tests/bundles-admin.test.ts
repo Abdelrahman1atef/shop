@@ -133,6 +133,25 @@ describe("BUNDLES-ADMIN authoring", () => {
     ).toThrow(ShopError);
   });
 
+  it("BUNDLES-ADMIN refuses the same offer listed twice", () => {
+    const store = shop();
+    const bundle = draft(store);
+    const twice = { ...bundle, components: [bundle.components[0], bundle.components[0]] };
+    expect(() => apply(store, { type: "bundle", role: "admin", bundle: twice })).toThrow(
+      ShopError,
+    );
+    // The way to say two of something is a quantity, not a second row.
+    const quantity = {
+      ...bundle,
+      components: [{ ...bundle.components[0], quantity: 2 }],
+    };
+    expect(
+      apply(store, { type: "bundle", role: "admin", bundle: quantity }).bundles!.find(
+        (row) => row.id === "KIT-9",
+      )!.components[0].quantity,
+    ).toBe(2);
+  });
+
   it("BUNDLES-ADMIN refuses a bundle id a product already uses", () => {
     const store = shop();
     expect(() =>

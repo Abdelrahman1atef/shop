@@ -140,5 +140,6 @@
   "Supplier": "المورّد",
   "Name": "الاسم",
   "Price (EGP)": "السعر (ج.م)",
-  "Status": "الحالة"
+  "Status": "الحالة",
+  "An offer appears twice in this bundle.": "العرض مكرر مرتين في هذه الحقيبة."
 }

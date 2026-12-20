@@ -21,7 +21,9 @@ function offerChoices(shop: Shop, supplier: string) {
       if (offer.status !== "Published") continue;
       rows.push({
         id: offer.id,
-        label: `${product.name} · ${offer.sku}`,
+        // The product name leads: a select cannot wrap, so the part that must survive the clip
+        // is the name, not the SKU.
+        label: product.name,
         price: offer.price,
       });
     }
@@ -158,16 +160,35 @@ export function BundleEditorView({
               <div className="bundle-line" key={index}>
                 <select
                   aria-label={t("Offer")}
+                  dir="ltr"
                   value={row.offerId}
-                  onChange={(event) =>
+                  onChange={(event) => {
+                    const chosen = event.target.value;
+                    const twin = rows.findIndex(
+                      (candidate, at) => at !== index && candidate.offerId === chosen,
+                    );
+                    // The same offer twice is one row with a bigger quantity.
+                    if (chosen && twin >= 0) {
+                      setRows(
+                        rows
+                          .map((candidate, at) =>
+                            at === twin
+                              ? {
+                                  ...candidate,
+                                  quantity: candidate.quantity + rows[index].quantity,
+                                }
+                              : candidate,
+                          )
+                          .filter((_, at) => at !== index),
+                      );
+                      return;
+                    }
                     setRows(
                       rows.map((candidate, at) =>
-                        at === index
-                          ? { ...candidate, offerId: event.target.value }
-                          : candidate,
+                        at === index ? { ...candidate, offerId: chosen } : candidate,
                       ),
-                    )
-                  }
+                    );
+                  }}
                 >
                   <option value="">{t("Choose an offer")}</option>
                   {choices.map((choice) => (

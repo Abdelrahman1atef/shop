@@ -87,6 +87,11 @@ export function bundleProblems(bundle: Bundle, index: BundleIndex): string[] {
     problems.push("Every component needs a quantity.");
   if (bundle.components.some((component) => component.offerId === bundle.id))
     problems.push("A bundle cannot contain a bundle.");
+  // One row per offer: a set that wants two of something says so with a quantity, so the same
+  // offer listed twice is a duplicate row rather than a second line.
+  const offers = bundle.components.map((component) => component.offerId);
+  if (new Set(offers).size !== offers.length)
+    problems.push("An offer appears twice in this bundle.");
   for (const component of bundle.components) {
     const offer = index.offers.find((candidate) => candidate.id === component.offerId);
     if (!offer) {
