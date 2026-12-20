@@ -10,14 +10,21 @@ import type { Order, Product, Shop } from "../../domain/shop";
 import {
   duplicatePreviewProducts,
   masterForPreviewProduct,
+  parsePreviewOfferKey,
+  previewConfiguration,
   stageForPreviewStage,
   supplierForOwner,
   supplierForPreviewSeller,
 } from "./mappings";
 
+/** Preview orders carry no dates, so they share one, and deliveries get a real delivery time. */
+const PREVIEW_ORDER_DATE = "2026-12-01";
+const PREVIEW_SHIPPED_AT = "2026-12-03T10:00:00.000Z";
+const PREVIEW_DELIVERED_AT = "2026-12-05T10:00:00.000Z";
+
 /** One record the migration could not decide, shown to a reviewer instead of being guessed. */
 export type MigrationConflict = {
-  kind: "duplicate-mapping" | "price" | "stock" | "configuration";
+  kind: "duplicate-mapping" | "price" | "stock" | "configuration" | "unknown-product";
   source: string;
   target: string;
   existing: string;
@@ -132,9 +139,7 @@ function withShipments(order: Order, shop: Shop, suppliers: Supplier[]): Order {
     ...order,
     shipments,
     stage: aggregateStage(shipments),
-    deliveryFee:
-      shipments.reduce((sum, shipment) => sum + shipment.deliveryFee, 0) ||
-      order.deliveryFee,
+    deliveryFee: shipments.reduce((sum, shipment) => sum + shipment.deliveryFee, 0),
   };
 }
 
@@ -150,94 +155,206 @@ export function migrate(shop: Shop, preview?: PreviewShape | null): Migration {
   const conflicts: MigrationConflict[] = [];
   const products = shop.products.map(withOffers);
 
-  // Preview products, matched through the explicit table only.
-  for (const [key, mapping] of Object.entries(masterForPreviewProduct)) {
-    const index = Number(key);
-    const target = products.find((product) => product.id === mapping);
-    if (!target) continue;
-    if (duplicatePreviewProducts.includes(index)) {
+  // Preview offers, matched through the explicit tables only. The preview keys an offer by
+  // `product-seller-value-format-pack`, so the configuration travels with it.
+  const previewOffers = Object.entries(preview?.offers ?? {});
+  for (const [key, imported] of previewOffers) {
+    const choice = parsePreviewOfferKey(key);
+    if (!choice) {
+      conflicts.push({
+        kind: "unknown-product",
+        source: `preview offer ${key}`,
+        target: "",
+        existing: "",
+        imported: key,
+        note: "The preview offer key is not product-seller-value-format-pack.",
+      });
+      continue;
+    }
+    const target = products.find(
+      (product) => product.id === masterForPreviewProduct[choice.product],
+    );
+    const supplier = supplierForPreviewSeller[choice.seller];
+    if (!target || !supplier) {
+      conflicts.push({
+        kind: "unknown-product",
+        source: `preview offer ${key}`,
+        target: target?.id ?? "",
+        existing: "",
+        imported: supplier ?? "",
+        note: "No explicit product or supplier mapping for this preview offer.",
+      });
+      continue;
+    }
+    if (duplicatePreviewProducts.includes(choice.product)) {
       conflicts.push({
         kind: "duplicate-mapping",
-        source: `preview catalog ${index}`,
-        target: mapping,
+        source: `preview offer ${key}`,
+        target: target.id,
         existing: target.name,
-        imported: `preview catalog ${index}`,
+        imported: `preview catalog ${choice.product}`,
         note: "Two preview listings map to one master product.",
       });
       continue;
     }
-    for (const [sellerIndex, supplier] of supplierForPreviewSeller.entries()) {
-      const imported = preview?.offers?.[`${index}-${sellerIndex}`];
-      if (!imported) continue;
-      const id = offerId(target.id, supplier);
-      if (target.offers?.some((offer) => offer.id === id)) continue;
-      const price = Math.round(imported.price / 1) ;
-      const existing = target.offers?.[0];
-      if (existing && existing.price !== price) {
+    const axes = previewConfiguration[choice.product];
+    const options: Record<string, string> = {};
+    if (axes) {
+      options[axes.option] = axes.values[choice.value];
+      options.Format = axes.formats[choice.format];
+    }
+    const packSize = choice.pack ? axes?.packSize : undefined;
+    const id =
+      choice.value === 0 && choice.format === 0 && !choice.pack
+        ? offerId(target.id, supplier)
+        : `${offerId(target.id, supplier)}#${choice.value}-${choice.format}-${choice.pack}`;
+    const existing = target.offers?.find((offer) => offer.id === id);
+    if (existing) {
+      // Already imported; a changed preview value is a conflict, never an overwrite.
+      if (existing.price !== imported.price) {
         conflicts.push({
           kind: "price",
-          source: `preview offer ${index}-${sellerIndex}`,
+          source: `preview offer ${key}`,
           target: id,
           existing: String(existing.price),
-          imported: String(price),
-          note: "Preview price differs from the store's price.",
+          imported: String(imported.price),
+          note: "Preview price differs from the price already recorded for this supplier.",
         });
       }
-      target.offers = [
-        ...(target.offers ?? []),
-        {
-          id,
-          productId: target.id,
-          supplier,
-          price,
-          stock: imported.stock,
-          sku: imported.sku || sku(target.id, supplier),
-          options: undefined,
-          packSize: undefined,
-          status: "Pending",
-          version: 1,
-        },
-      ];
+      if (existing.stock !== imported.stock) {
+        conflicts.push({
+          kind: "stock",
+          source: `preview offer ${key}`,
+          target: id,
+          existing: String(existing.stock),
+          imported: String(imported.stock),
+          note: "Preview stock differs from the stock already recorded for this supplier.",
+        });
+      }
+      continue;
     }
+    const clash = (target.offers ?? []).find(
+      (offer) =>
+        offer.supplier === supplier &&
+        JSON.stringify(offer.options ?? {}) === JSON.stringify(options) &&
+        offer.packSize === packSize,
+    );
+    if (clash) {
+      conflicts.push({
+        kind: "configuration",
+        source: `preview offer ${key}`,
+        target: clash.id,
+        existing: clash.sku,
+        imported: imported.sku,
+        note: "This supplier already sells this configuration under another SKU.",
+      });
+      continue;
+    }
+    target.offers = [
+      ...(target.offers ?? []),
+      {
+        id,
+        productId: target.id,
+        supplier,
+        price: imported.price,
+        stock: imported.stock,
+        sku: imported.sku || sku(target.id, supplier),
+        options: Object.keys(options).length ? options : undefined,
+        packSize,
+        status: "Published",
+        version: 1,
+      },
+    ];
   }
 
   const orders = shop.orders.map((order) => withShipments(order, { ...shop, products }, suppliers));
 
-  // Preview orders, imported once, keyed by their own id.
-  let importedOrders = 0;
+  // Preview orders, imported once, keyed by their own id. Anything the maps cannot place is
+  // flagged and left out rather than pointed at a default supplier or product.
+  const cancelled: string[] = [];
   for (const order of preview?.orders ?? []) {
     if (orders.some((existing) => existing.id === order.id)) continue;
-    const shipments: Shipment[] = order.deliveries.map((delivery) => {
-      const supplier = supplierForPreviewSeller[delivery.seller] ?? "nile-supply";
-      const items: ShipmentItem[] = delivery.lines.map((line) => {
-        const productId = masterForPreviewProduct[line.choice.product] ?? "D101";
-        return {
-          offerId: offerId(productId, supplier),
+    if (order.deliveries.some((delivery) => delivery.stage === "Cancelled")) {
+      cancelled.push(order.id);
+      conflicts.push({
+        kind: "unknown-product",
+        source: `preview order ${order.id}`,
+        target: "",
+        existing: "",
+        imported: "Cancelled",
+        note: "Cancelled preview orders are not imported; they would read as active orders.",
+      });
+      continue;
+    }
+    const shipments: Shipment[] = [];
+    let unmapped = false;
+    for (const delivery of order.deliveries) {
+      const supplier = supplierForPreviewSeller[delivery.seller];
+      if (!supplier) {
+        unmapped = true;
+        break;
+      }
+      const items: ShipmentItem[] = [];
+      for (const line of delivery.lines) {
+        const productId = masterForPreviewProduct[line.choice.product];
+        if (!productId) {
+          unmapped = true;
+          break;
+        }
+        const product = products.find((candidate) => candidate.id === productId);
+        const offer = product?.offers?.find(
+          (candidate) =>
+            candidate.supplier === supplier &&
+            candidate.options?.Format ===
+              previewConfiguration[line.choice.product]?.formats[line.choice.format],
+        ) ?? product?.offers?.find((candidate) => candidate.supplier === supplier);
+        items.push({
+          offerId: offer?.id ?? offerId(productId, supplier),
           productId,
           supplier,
-          sku: sku(productId, supplier),
-          name: products.find((product) => product.id === productId)?.name ?? productId,
-          image: products.find((product) => product.id === productId)?.image ?? 0,
+          sku: offer?.sku ?? sku(productId, supplier),
+          name: product?.name ?? productId,
+          image: product?.image ?? 0,
           price: line.price,
           quantity: line.quantity,
-          options: undefined,
-          packSize: undefined,
-        };
-      });
-      return {
+          options: offer?.options,
+          packSize: offer?.packSize,
+        });
+      }
+      if (unmapped) break;
+      const stage = stageForPreviewStage[delivery.stage];
+      const fee = feeFor(
+        suppliers.find((candidate) => candidate.id === supplier),
+        shop,
+      );
+      shipments.push({
         supplier,
-        stage: stageForPreviewStage[delivery.stage],
+        stage,
+        // The preview records the fee it charged; the source says which rule produced it.
         deliveryFee: delivery.fee,
-        feeSource: "supplier" as const,
+        feeSource: fee.source === "supplier" ? "supplier" : "zone",
+        // Imported orders share one date, so a delivered shipment needs a real delivery time or
+        // its return window would already be closed.
+        deliveredAt: stage === "Delivered" ? PREVIEW_DELIVERED_AT : undefined,
+        shippedAt: stage === "Delivered" ? PREVIEW_SHIPPED_AT : undefined,
         items,
         returns: [],
-      };
-    });
-    if (!shipments.length) continue;
-    importedOrders += 1;
+      });
+    }
+    if (unmapped || !shipments.length) {
+      conflicts.push({
+        kind: "unknown-product",
+        source: `preview order ${order.id}`,
+        target: "",
+        existing: "",
+        imported: "",
+        note: "A seller or product in this preview order has no explicit mapping.",
+      });
+      continue;
+    }
     orders.push({
       id: order.id,
-      date: "2026-12-01",
+      date: PREVIEW_ORDER_DATE,
       shipments,
       stage: aggregateStage(shipments),
       deliveryFee: shipments.reduce((sum, shipment) => sum + shipment.deliveryFee, 0),
@@ -259,6 +376,7 @@ export function migrate(shop: Shop, preview?: PreviewShape | null): Migration {
   }
 
   const migrated: Shop = { ...shop, suppliers, products, orders };
+  const imported = orders.filter((order) => order.id.startsWith("K-"));
   return {
     shop: migrated,
     report: {
@@ -266,7 +384,7 @@ export function migrate(shop: Shop, preview?: PreviewShape | null): Migration {
       products: products.length,
       offers: products.reduce((sum, product) => sum + (product.offers?.length ?? 0), 0),
       shipments: orders.reduce((sum, order) => sum + (order.shipments?.length ?? 0), 0),
-      importedOrders,
+      importedOrders: imported.length,
       conflicts,
     },
   };

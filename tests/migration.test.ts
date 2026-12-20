@@ -151,9 +151,13 @@ describe("MIGRATE the marketplace preview", () => {
         ],
       },
     ],
+    // The preview keys an offer by product-seller-value-format-pack.
     offers: {
-      "2-0": { price: 76000, stock: 12, sku: "RF25-NS" },
-      "2-1": { price: 77000, stock: 8, sku: "RF25-CD" },
+      "2-0-0-0-0": { price: 76000, stock: 12, sku: "NS-RF25-2-0-0-0-0" },
+      "2-1-0-0-0": { price: 77000, stock: 8, sku: "CD-RF25-2-1-0-0-0" },
+      "2-2-0-0-0": { price: 78000, stock: 6, sku: "DD-RF25-2-2-0-0-0" },
+      // A second preview listing for the 3M composite, which already maps to D101.
+      "5-0-0-0-0": { price: 90000, stock: 4, sku: "NS-UC4-5-0-0-0-0" },
     },
   };
 
@@ -163,7 +167,32 @@ describe("MIGRATE the marketplace preview", () => {
     expect(files.offers?.map((offer) => offer.supplier)).toEqual(
       expect.arrayContaining(["nile-supply", "cairo-dental"]),
     );
-    expect(files.offers?.find((offer) => offer.supplier === "cairo-dental")?.price).toBe(77000);
+    const cairo = files.offers?.find((offer) => offer.supplier === "cairo-dental")!;
+    expect(cairo.price).toBe(77000);
+    // The configuration the preview key encodes is kept, not discarded.
+    expect(cairo.options).toEqual({ "Tip size": "20", Format: "Set of 5" });
+    expect(cairo.sku).toBe("CD-RF25-2-1-0-0-0");
+  });
+
+  it("MIGRATE reaches every supplier the preview sells through", () => {
+    const shop = migrate(seed(), preview).shop;
+    const owners = new Set(
+      shop.products.flatMap((product) => product.offers ?? []).map((offer) => offer.supplier),
+    );
+    expect(owners.has("kelancare-supply")).toBe(true);
+    expect(owners.has("nile-supply")).toBe(true);
+    expect(owners.has("cairo-dental")).toBe(true);
+    expect(owners.has("delta-dental")).toBe(true);
+  });
+
+  it("MIGRATE flags a preview offer it cannot place instead of inventing a mapping", () => {
+    const { shop, report } = migrate(seed(), {
+      offers: { "9-9-0-0-0": { price: 1000, stock: 1, sku: "X" } },
+    }).shop === undefined ? { shop: null as never, report: null as never } : migrate(seed(), {
+      offers: { "9-9-0-0-0": { price: 1000, stock: 1, sku: "X" } },
+    });
+    expect(report.conflicts.some((conflict) => conflict.kind === "unknown-product")).toBe(true);
+    expect(shop.products.flatMap((product) => product.offers ?? []).some((offer) => offer.sku === "X")).toBe(false);
   });
 
   it("MIGRATE imports a preview order once, with its own shipment and fee", () => {
@@ -185,5 +214,34 @@ describe("MIGRATE the marketplace preview", () => {
     // offer it already had, and nothing from the second preview mapping appears.
     expect(composite.offers?.length).toBe(1);
     expect(composite.offers?.some((offer) => offer.supplier === "nile-supply")).toBe(false);
+  });
+});
+
+describe("MIGRATE mapping table", () => {
+  it("MIGRATE names the same configuration axes the preview catalogue uses", async () => {
+    const preview = await import(
+      "@shop/shared/features/market-preview/data/model/responses/market_preview"
+    );
+    const { previewConfiguration } = await import(
+      "@shop/shared/data/migration/mappings"
+    );
+    for (const [index, axes] of Object.entries(previewConfiguration)) {
+      const entry = preview.catalog[Number(index)];
+      expect(entry.option).toBe(axes.option);
+      expect(entry.values).toEqual(axes.values);
+      expect(entry.formats).toEqual(axes.formats);
+      expect(entry.pack).toBe(axes.packSize);
+    }
+    expect(Object.keys(previewConfiguration).length).toBe(preview.catalog.length);
+  });
+
+  it("MIGRATE reads the preview's own offer keys", async () => {
+    const preview = await import(
+      "@shop/shared/features/market-preview/data/model/responses/market_preview"
+    );
+    const sample = preview.samplePreview();
+    for (const key of Object.keys(sample.offers)) {
+      expect(key.split("-").length).toBe(5);
+    }
   });
 });

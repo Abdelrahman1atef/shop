@@ -44,3 +44,29 @@ export const stageForPreviewStage = {
   Delayed: "Processing",
   Cancelled: "Processing",
 } as const;
+
+/**
+ * The preview catalogue's configuration axes, by preview product index. The preview encodes a
+ * choice as `product-seller-value-format-pack`, so an offer's configuration can only be named
+ * when these axes are known. tests/migration.test.ts asserts this table still matches the
+ * preview's own catalog, so a change there fails a test instead of drifting.
+ */
+export const previewConfiguration: Record<
+  number,
+  { option: string; values: string[]; formats: string[]; packSize?: number }
+> = {
+  0: { option: "Shade", values: ["A1", "A2", "A3", "B1"], formats: ["Syringe", "Capsules"], packSize: 4 },
+  1: { option: "Size", values: ["S", "M", "L"], formats: ["Box"], packSize: 10 },
+  2: { option: "Tip size", values: ["20", "25", "30"], formats: ["Set of 5"], packSize: 3 },
+  3: { option: "Arch", values: ["Upper", "Lower"], formats: ["Single"], packSize: 2 },
+  4: { option: "Color", values: ["Blue", "White"], formats: ["Box"], packSize: 5 },
+  5: { option: "Shade", values: ["A1", "A2", "A3"], formats: ["Syringe", "Capsules"], packSize: 4 },
+};
+
+/** `product-seller-value-format-pack`, the preview's own offer key. */
+export function parsePreviewOfferKey(key: string) {
+  const parts = key.split("-").map(Number);
+  if (parts.length !== 5 || parts.some((part) => !Number.isInteger(part))) return null;
+  const [product, seller, value, format, pack] = parts;
+  return { product, seller, value, format, pack };
+}
