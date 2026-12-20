@@ -4,6 +4,7 @@ import { Photo } from "@shop/core/ui";
 import { useShop } from "../../../../state/use_shop";
 import { Dialog } from "../../../../presentation/widgets/AppDialog";
 import {
+  bundleProblemKey,
   bundleProblems,
   type Bundle,
 } from "../../../../domain/bundles";
@@ -87,7 +88,9 @@ export function BundlesSection({
                   <small>{t("Year {{year}}", { year: bundle.year })}</small>
                 )}
                 {problems.length > 0 && (
-                  <small className="warning">{t(problems[0])}</small>
+                  <small className="warning">
+                    {t(bundleProblemKey(problems[0]))}
+                  </small>
                 )}
                 <div className="inline">
                   <button className="secondary" onClick={() => edit(bundle)}>

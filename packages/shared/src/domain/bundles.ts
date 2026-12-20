@@ -105,3 +105,13 @@ export function bundleProblems(bundle: Bundle, index: BundleIndex): string[] {
   }
   return problems;
 }
+
+/**
+ * The copy key for a problem, so a screen or a toast can say it in the reader's language. A
+ * component problem names an offer id, which is data rather than copy, so those share one line
+ * that points at the offers instead.
+ */
+export function bundleProblemKey(problem: string): string {
+  if (problem.startsWith("Component ")) return "Check the offers in this bundle.";
+  return problem;
+}

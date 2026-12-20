@@ -2,6 +2,7 @@ import { quote, zoneSchema, zonesSchema, type Zone } from "../domain/delivery";
 import {
   bundleAvailable,
   bundleById,
+  bundleProblemKey,
   bundleProblems,
   bundleSchema,
   bundleStock,
@@ -656,6 +657,14 @@ export function apply(current: Shop, action: Action): Shop {
         );
         break;
       }
+      // Name the field that is missing rather than one sentence for every failure: an editor that
+      // says "check the details" leaves a person guessing which of six fields to look at.
+      check(action.bundle.name.trim().length > 0, "Give the bundle a name.");
+      check(action.bundle.price > 0, "Set a price for the bundle.");
+      check(
+        action.bundle.components.length > 0,
+        "Add at least one offer to the bundle.",
+      );
       const parsed = bundleSchema.safeParse(action.bundle);
       check(parsed.success, "Check the bundle details.");
       const bundle = parsed.data;
@@ -683,7 +692,10 @@ export function apply(current: Shop, action: Action): Shop {
         ),
       };
       const problems = bundleProblems(bundle, index);
-      check(!problems.length, problems[0] ?? "Check the bundle details.");
+      check(
+        !problems.length,
+        bundleProblemKey(problems[0] ?? "Check the bundle details."),
+      );
       const saved = { ...bundle, version: (existing?.version ?? 0) + 1 };
       state.bundles = existing
         ? (state.bundles ?? []).map((row) => (row.id === saved.id ? saved : row))

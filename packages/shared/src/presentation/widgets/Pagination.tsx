@@ -79,10 +79,9 @@ export function Pagination({
   pageSizeOptions?: number[];
   label?: string;
 }) {
-  const { t, rtl } = useLocale();
+  const { t, number: format } = useLocale();
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const current = Math.min(Math.max(page, 0), pages - 1);
-  const number = new Intl.NumberFormat(rtl ? "ar-EG" : "en-GB");
   const nav = useRef<HTMLElement>(null);
   const moved = useRef(false);
   useEffect(() => {
@@ -116,10 +115,10 @@ export function Pagination({
       tabIndex={-1}
     >
       <p className="pagination-range">
-        {t("Showing")} <bdi dir="ltr">{number.format(first)}</bdi>
+        {t("Showing")} <bdi dir="ltr">{format(first)}</bdi>
         {"–"}
-        <bdi dir="ltr">{number.format(last)}</bdi> {t("of")}{" "}
-        <bdi dir="ltr">{number.format(total)}</bdi>
+        <bdi dir="ltr">{format(last)}</bdi> {t("of")}{" "}
+        <bdi dir="ltr">{format(total)}</bdi>
       </p>
       <div className="pagination-pages">
         <button
@@ -156,10 +155,10 @@ export function Pagination({
               data-page={item}
               className={item === current ? "page current" : "page"}
               aria-current={item === current ? "page" : undefined}
-              aria-label={t("Page") + " " + number.format(item + 1)}
+              aria-label={t("Page") + " " + format(item + 1)}
               onClick={() => onPage(item)}
             >
-              {number.format(item + 1)}
+              {format(item + 1)}
             </button>
           ),
         )}
@@ -192,7 +191,7 @@ export function Pagination({
           >
             {sizes.map((option) => (
               <option key={option} value={option}>
-                {number.format(option)}
+                {format(option)}
               </option>
             ))}
           </select>

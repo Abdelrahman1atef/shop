@@ -141,5 +141,20 @@
   "Name": "الاسم",
   "Price (EGP)": "السعر (ج.م)",
   "Status": "الحالة",
-  "An offer appears twice in this bundle.": "العرض مكرر مرتين في هذه الحقيبة."
+  "An offer appears twice in this bundle.": "العرض مكرر مرتين في هذه الحقيبة.",
+  "Check the bundle details.": "راجع بيانات الحقيبة.",
+  "This bundle is no longer here.": "هذه الحقيبة لم تعد موجودة.",
+  "This bundle belongs to another supplier.": "هذه الحقيبة تخص مورّدًا آخر.",
+  "This bundle changed. Reload it to continue.": "تغيّرت هذه الحقيبة. أعد تحميلها للمتابعة.",
+  "A product already uses this id.": "يوجد منتج بهذا المعرّف بالفعل.",
+  "Give the bundle a name.": "اكتب اسمًا للحقيبة.",
+  "Set a price for the bundle.": "حدّد سعرًا للحقيبة.",
+  "Add at least one offer to the bundle.": "أضف عرضًا واحدًا على الأقل إلى الحقيبة.",
+  "This bundle cannot be sold until its offers are fixed.": "لا يمكن بيع هذه الحقيبة قبل تصحيح عروضها.",
+  "A bundle needs at least one component.": "الحقيبة تحتاج مكوّنًا واحدًا على الأقل.",
+  "Every component needs a quantity.": "كل مكوّن يحتاج كمية.",
+  "A bundle cannot contain a bundle.": "لا يمكن أن تحتوي الحقيبة على حقيبة.",
+  "Component {{id}} is not an offer.": "المكوّن {{id}} ليس عرضًا.",
+  "Component {{id}} belongs to another supplier.": "المكوّن {{id}} يخص مورّدًا آخر.",
+  "Check the offers in this bundle.": "راجع العروض في هذه الحقيبة."
 }

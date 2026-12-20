@@ -118,6 +118,8 @@ export function BundleEditorView({
           {t("Price (EGP)")}
           <input
             inputMode="decimal"
+            placeholder={t("0.00")}
+            aria-invalid={parsePrice(price.trim()) <= 0}
             value={price}
             onChange={(event) => setPrice(event.target.value)}
           />
