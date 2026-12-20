@@ -24,5 +24,4 @@ export const queryKeys = {
   banners: { list: () => [...root, "banners"] as const },
   storePages: { page: (id: string, language: string) => [...root, "store-pages", id, language] as const },
   settings: { store: () => [...root, "settings"] as const },
-  marketPreview: { snapshot: () => [...root, "market-preview"] as const },
 } as const;

@@ -1,8 +1,6 @@
 import { useMemo, useEffect } from "react";
 import { useUiStore } from "@shop/shared/state/ui_store";
 import { RouterProvider } from "react-router";
-import { Marketplace } from "@shop/shared/features/market-preview/presentation/views/MarketplaceView";
-import { MarketAdminView } from "@shop/shared/features/market-preview/presentation/views/MarketAdminView";
 import { AdminProviders } from "./providers";
 import { createAdminRouter } from "./router";
 
@@ -14,9 +12,7 @@ export function Admin() {
   }, []);
   return (
     <AdminProviders>
-      <Marketplace app="admin" preview={<MarketAdminView />}>
-        <RouterProvider router={router} />
-      </Marketplace>
+      <RouterProvider router={router} />
     </AdminProviders>
   );
 }

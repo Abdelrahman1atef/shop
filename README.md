@@ -110,9 +110,6 @@ If the app starts but every import fails to resolve (`Failed to run dependency s
 - Arabic and English, RTL and LTR, light and dark mode, three accent colours.
 - Money is integer piastres in storage and EGP in the UI. Delivery zones, fees and saved
   addresses live in the same sample store.
-- **Marketplace preview** (`#/market` in any app) opens a separate connected design prototype
-  with its own sample data. It is deliberately outside the app router and keeps its own
-  storage key.
 - Admin → Settings → **Reset demo data** restores the sample catalog, orders, cart, pages and
   preferences.
 

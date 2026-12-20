@@ -12,7 +12,6 @@ export const routeNames = {
     order: (id: string) => "/orders/" + id,
     about: "/about",
     privacy: "/privacy",
-    market: "/market",
   },
   admin: {
     overview: "/",
@@ -26,7 +25,6 @@ export const routeNames = {
     banners: "/banners",
     storePages: "/store-pages",
     settings: "/settings",
-    market: "/market",
   },
   supplier: {
     overview: "/",
@@ -36,6 +34,5 @@ export const routeNames = {
     reviews: "/reviews",
     accounting: "/accounting",
     storePages: "/store-pages",
-    market: "/market",
   },
 } as const;

@@ -1,6 +1,22 @@
 # React storefront prototype verification
 
+## Marketplace preview removal · 2026-12-20
+
+Branch `chore/remove-marketplace-preview` off main `e3a90ed`, head `4cb9e30`. The preview routes, screens, strip and links were removed from all three apps; the preview data module stays.
+
+- `npm run typecheck` exited 0 for every workspace and the tests.
+- `npm run boundaries` exited 0: 3 apps, 2 packages.
+- `npm test` exited 0. All 76 tests passed in 12 files, with no skips. That is the previous 88 minus the 13 preview screen tests, plus the one data-module test moved unchanged to `tests/market-preview-data.test.ts`.
+- `npm run build` exited 0 for all three Vite entries. Two existing Lucide module directive warnings remain.
+- `npm run bundle-check` exited 0: each app ships only its own screens.
+- `npm run app-paths` exited 0: `/`, `/admin/` and `/supplier/` each load their own assets.
+- `npm run dev:dependency-scan` exited 0 for all three apps.
+
+No browser, viewport or deployment checks ran; the two removed navigation links sat in flex rows with a gap and no attached separators. Independent acceptance is pending.
+
 ## Marketplace design preview · 2026-12-19
+
+> Superseded: the preview routes and screens were removed on 20 December 2026. This section is the record of the checks run against them while they existed; see [the removal note](../design/marketplace-preview.md).
 
 Scope follows the [ten approval screens](../design/marketplace-preview.md) in the approved design plan. Local Windows checks used Node 24.12.0 and the existing Vite, TypeScript and Vitest tools.
 
