@@ -1,19 +1,24 @@
 import { useEffect, useState } from "react";
 import { Dialog } from "../../../../presentation/widgets/AppDialog";
 import { useLocale } from "@shop/core/i18n";
-import { useShop } from "../../../../state/use_shop";
+import { useShopReload } from "../../../../state/use_shop";
+import { SkeletonCards, SkeletonGroup } from "@shop/core/ui";
+import { ScreenState } from "../../../../presentation/widgets/ScreenState";
+import { useOrderBoardScreen } from "../../state/use_order_board_screen";
 import { orderStages } from "../../data/model/enums/order_scopes";
 import { OrderCard } from "../widgets/OrderCard";
 import { OrderDetailsSection } from "./OrderDetailsSection";
 
 export function OrderBoardSection() {
   const { t } = useLocale();
-  const { shop } = useShop();
+  const reload = useShopReload();
+  const screen = useOrderBoardScreen();
   const [stage, choose] = useState<(typeof orderStages)[number]>("All");
   const [search, filter] = useState("");
   const [open, setOpen] = useState("");
   const query = search.trim().replace(/^#/, "").toLowerCase();
-  const visible = shop.orders
+  const orders = screen.status === "success" ? screen.orders : [];
+  const visible = orders
     .filter((order) =>
       [
         order.id,
@@ -49,13 +54,43 @@ export function OrderBoardSection() {
             {t(option)}{" "}
             <span>
               {option === "All"
-                ? shop.orders.length
-                : shop.orders.filter((order) => order.stage === option).length}
+                ? orders.length
+                : orders.filter((order) => order.stage === option).length}
             </span>
           </button>
         ))}
       </div>
-      {visible.length ? (
+      <ScreenState
+        screen={screen}
+        loading={
+          <SkeletonGroup label={t("Loading orders…")}>
+            <SkeletonCards count={4} height={220} />
+          </SkeletonGroup>
+        }
+        empty={
+          visible.length
+            ? undefined
+            : {
+                title: t("No orders at this stage."),
+                detail: query.trim()
+                  ? t("Try another search or show every stage.")
+                  : undefined,
+                action:
+                  query.trim() || stage !== "All"
+                    ? {
+                        label: t("Show every order"),
+                        onClick: () => {
+                          filter("");
+                          choose("All");
+                        },
+                      }
+                    : undefined,
+              }
+        }
+        errorTitle={t("We could not load the orders.")}
+        onRetry={reload}
+        retryLabel={t("Retry")}
+      >
         <div className="order-grid">
           {visible.map((order) => (
             <OrderCard
@@ -66,14 +101,9 @@ export function OrderBoardSection() {
             />
           ))}
         </div>
-      ) : (
-        <p className="panel muted">{t("No orders at this stage.")}</p>
-      )}
+      </ScreenState>
       {active && (
-        <Dialog
-          title={t("Order") + " #" + active.id}
-          close={() => setOpen("")}
-        >
+        <Dialog title={t("Order") + " #" + active.id} close={() => setOpen("")}>
           <OrderDetailsSection order={active} manage />
         </Dialog>
       )}

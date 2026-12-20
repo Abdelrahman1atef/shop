@@ -6,14 +6,28 @@ import type { CategoriesRepository } from "../data/repo/categories_repository";
 
 const CategoriesContext = createContext<CategoriesRepository | null>(null);
 
-export function CategoriesProvider({ children }: { children: ReactNode }) {
+/**
+ * `repository` is a test seam: the composition root passes nothing and the provider builds the
+ * local implementation, while a test can pass a repository that answers late or fails.
+ */
+export function CategoriesProvider({
+  children,
+  repository: injected,
+}: {
+  children: ReactNode;
+  repository?: CategoriesRepository;
+}) {
   const shop = useShopRepository();
   const repository = useMemo(
-    () => new CategoriesRepositoryImpl(new CategoriesLocalDataSource(shop)),
-    [shop],
+    () =>
+      injected ??
+      new CategoriesRepositoryImpl(new CategoriesLocalDataSource(shop)),
+    [shop, injected],
   );
   return (
-    <CategoriesContext.Provider value={repository}>{children}</CategoriesContext.Provider>
+    <CategoriesContext.Provider value={repository}>
+      {children}
+    </CategoriesContext.Provider>
   );
 }
 

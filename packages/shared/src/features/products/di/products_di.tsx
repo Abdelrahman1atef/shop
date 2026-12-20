@@ -6,11 +6,22 @@ import type { ProductsRepository } from "../data/repo/products_repository";
 
 const ProductsContext = createContext<ProductsRepository | null>(null);
 
-export function ProductsProvider({ children }: { children: ReactNode }) {
+/**
+ * `repository` is a test seam: the composition root passes nothing and the provider builds the
+ * local implementation, while a test can pass a repository that answers late or fails.
+ */
+export function ProductsProvider({
+  children,
+  repository: injected,
+}: {
+  children: ReactNode;
+  repository?: ProductsRepository;
+}) {
   const shop = useShopRepository();
   const repository = useMemo(
-    () => new ProductsRepositoryImpl(new ProductsLocalDataSource(shop)),
-    [shop],
+    () =>
+      injected ?? new ProductsRepositoryImpl(new ProductsLocalDataSource(shop)),
+    [shop, injected],
   );
   return (
     <ProductsContext.Provider value={repository}>

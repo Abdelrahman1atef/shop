@@ -1,6 +1,8 @@
 import { Search } from "lucide-react";
 import { useLocale } from "@shop/core/i18n";
-import { useShop } from "../../../../state/use_shop";
+import { SkeletonGroup, SkeletonRows } from "@shop/core/ui";
+import { ScreenState } from "../../../../presentation/widgets/ScreenState";
+import { useShop, useShopReload } from "../../../../state/use_shop";
 import { statuses, type Product, type Role } from "../../../../domain/shop";
 import { useProductsStore } from "../../state/products_store";
 import { useProductsScreen } from "../../state/use_products_screen";
@@ -27,15 +29,44 @@ export function ProductListSection({
 }) {
   const { t } = useLocale();
   const { shop } = useShop();
+  const reload = useShopReload();
   const admin = role === "admin";
-  const { owner, status, query, page, setOwner, setStatus, setQuery, setPage } = useProductsStore();
-  const screen = useProductsScreen(role, { allOwners, limit, status: fixedStatus });
+  const { owner, status, query, page, setOwner, setStatus, setQuery, setPage } =
+    useProductsStore();
+  const screen = useProductsScreen(role, {
+    allOwners,
+    limit,
+    status: fixedStatus,
+  });
   const products = screen.status === "success" ? screen.products : [];
   const all = shop.products.filter((p) => admin || p.owner === role);
+  // A narrowed list that comes back empty is not the same as a list that never had anything.
+  const narrowed = Boolean(query.trim()) || (!fixedStatus && status !== "All");
+  const empty = fixedStatus
+    ? { title: t("No products waiting for review.") }
+    : narrowed
+      ? {
+          title: t("No products match these filters."),
+          action: {
+            label: t("Clear filters"),
+            onClick: () => {
+              setQuery("");
+              setStatus("All");
+            },
+          },
+        }
+      : {
+          title: t("No products yet."),
+          detail: t("Products added here appear in this list."),
+        };
   return (
     <div className="panel listings">
       {admin && !limit && (
-        <div className="owner-tabs" role="group" aria-label={t("Product owner")}>
+        <div
+          className="owner-tabs"
+          role="group"
+          aria-label={t("Product owner")}
+        >
           {(
             [
               ["admin", "My products"],
@@ -86,22 +117,34 @@ export function ProductListSection({
           ))}
         </select>
       </div>
-      <div className="record table-head">
-        {["Product", "Price", "Stock", "Status", "Actions"].map((column) => (
-          <span key={column}>{t(column)}</span>
+      <ScreenState
+        screen={screen}
+        loading={
+          <SkeletonGroup label={t("Loading products…")}>
+            <SkeletonRows count={6} />
+          </SkeletonGroup>
+        }
+        empty={!products.length ? empty : undefined}
+        errorTitle={t("We could not load the products.")}
+        onRetry={reload}
+        retryLabel={t("Retry")}
+      >
+        <div className="record table-head">
+          {["Product", "Price", "Stock", "Status", "Actions"].map((column) => (
+            <span key={column}>{t(column)}</span>
+          ))}
+        </div>
+        {products.map((product) => (
+          <ProductRow
+            key={product.id}
+            product={product}
+            role={role}
+            paused={paused}
+            onEdit={() => onEdit(product)}
+            onReject={() => onReject(product)}
+          />
         ))}
-      </div>
-      {products.map((product) => (
-        <ProductRow
-          key={product.id}
-          product={product}
-          role={role}
-          paused={paused}
-          onEdit={() => onEdit(product)}
-          onReject={() => onReject(product)}
-        />
-      ))}
-      {!products.length && <p className="muted">{t("No products found.")}</p>}
+      </ScreenState>
       {!limit && !fixedStatus && screen.status === "success" && (
         <Pager
           page={page}

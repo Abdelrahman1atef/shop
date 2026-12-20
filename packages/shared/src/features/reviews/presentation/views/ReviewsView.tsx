@@ -21,20 +21,14 @@ export function ReviewsView({
   const { t } = useLocale();
   const { shop } = useShop();
   const paused = role !== "admin" && !shop.settings.submissions;
-  const mine = (owner: string) => role === "admin" || owner === role;
-  const pending = shop.products.filter(
-    (product) => product.status === "Pending" && mine(product.owner),
-  ).length;
   return (
     <>
       <WorkspaceTitle title={t("Reviews")} />
       <ChangeQueueSection role={role} />
       <h2>{t("Product reviews")}</h2>
-      {pending === 0 ? (
-        <p className="empty">{t("No products waiting for review.")}</p>
-      ) : (
-        productsSection(paused)
-      )}
+      {/* The list renders its own loading, failure and empty cases, so it never claims
+          "nothing waiting" before it has looked. */}
+      {productsSection(paused)}
     </>
   );
 }

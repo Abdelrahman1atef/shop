@@ -18,6 +18,7 @@ import type { Role } from "../../../../domain/shop";
 import { PageArticle } from "../widgets/PageArticle";
 import { useLocale } from "@shop/core/i18n";
 import { useShop } from "../../../../state/use_shop";
+import { StatePanel } from "@shop/core/ui";
 import "../styles/content.css";
 
 function ContentForm({
@@ -213,6 +214,29 @@ export function StorePagesView({
   const [selected, choose] = useState<ContentId>(sections[0]);
   const page = sections.includes(selected) ? selected : sections[0];
   const [language, select] = useState<LanguageCode>(rtl ? "ar" : "en");
+  // An empty banner list used to reach ContentForm with no page and throw, because nothing
+  // guards the tab that is selected by default.
+  if (!sections.length) {
+    return (
+      <div className="panel stack content-panel">
+        <StatePanel
+          tone="empty"
+          title={t("No banners yet.")}
+          detail={t("Add a banner and it appears on the storefront homepage.")}
+          action={{ label: t("Add banner"), onClick: () => create(true) }}
+        />
+        {creating && (
+          <NewBanner
+            close={() => create(false)}
+            created={(id) => {
+              choose(id);
+              create(false);
+            }}
+          />
+        )}
+      </div>
+    );
+  }
   return (
     <div className="panel stack content-panel">
       {banners && role === "admin" && (

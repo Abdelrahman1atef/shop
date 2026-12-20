@@ -261,8 +261,14 @@ it("filters sales and preserves the selected view in Arabic and English", () => 
   expect(document.documentElement.dir).toBe("rtl");
   expect(screen.getByText("طلب #1048")).toBeTruthy();
   fill("الحالة", "Delivered");
-  expect(screen.getByRole("status").textContent).toContain("لا توجد مبيعات");
-  click("مسح عوامل التصفية");
+  // The empty report is the shared empty panel now, with the clear action beside the copy.
+  expect(
+    screen.getByText("لا توجد مبيعات تطابق عوامل التصفية."),
+  ).toBeTruthy();
+  // Both the filter row and the empty panel offer the clear action; either one resets the range.
+  fireEvent.click(
+    screen.getAllByRole("button", { name: "مسح عوامل التصفية" })[0],
+  );
   mount(<Admin />);
   click("الطلبات");
   expect(document.querySelector(".order-grid")?.textContent).toContain(

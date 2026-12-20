@@ -4,16 +4,32 @@ import { DeliveryZonesLocalDataSource } from "../data/data_source/local/delivery
 import { DeliveryZonesRepositoryImpl } from "../data/repo/delivery_zones_repository_impl";
 import type { DeliveryZonesRepository } from "../data/repo/delivery_zones_repository";
 
-const DeliveryZonesContext = createContext<DeliveryZonesRepository | null>(null);
+const DeliveryZonesContext = createContext<DeliveryZonesRepository | null>(
+  null,
+);
 
-export function DeliveryZonesProvider({ children }: { children: ReactNode }) {
+/**
+ * `repository` is a test seam: the composition root passes nothing and the provider builds the
+ * local implementation, while a test can pass a repository that answers late or fails.
+ */
+export function DeliveryZonesProvider({
+  children,
+  repository: injected,
+}: {
+  children: ReactNode;
+  repository?: DeliveryZonesRepository;
+}) {
   const shop = useShopRepository();
   const repository = useMemo(
-    () => new DeliveryZonesRepositoryImpl(new DeliveryZonesLocalDataSource(shop)),
-    [shop],
+    () =>
+      injected ??
+      new DeliveryZonesRepositoryImpl(new DeliveryZonesLocalDataSource(shop)),
+    [shop, injected],
   );
   return (
-    <DeliveryZonesContext.Provider value={repository}>{children}</DeliveryZonesContext.Provider>
+    <DeliveryZonesContext.Provider value={repository}>
+      {children}
+    </DeliveryZonesContext.Provider>
   );
 }
 

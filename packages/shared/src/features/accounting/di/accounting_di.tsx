@@ -6,11 +6,23 @@ import type { AccountingRepository } from "../data/repo/accounting_repository";
 
 const AccountingContext = createContext<AccountingRepository | null>(null);
 
-export function AccountingProvider({ children }: { children: ReactNode }) {
+/**
+ * `repository` is a test seam: the composition root passes nothing and the provider builds the
+ * local implementation, while a test can pass a repository that answers late or fails.
+ */
+export function AccountingProvider({
+  children,
+  repository: injected,
+}: {
+  children: ReactNode;
+  repository?: AccountingRepository;
+}) {
   const shop = useShopRepository();
   const repository = useMemo(
-    () => new AccountingRepositoryImpl(new AccountingLocalDataSource(shop)),
-    [shop],
+    () =>
+      injected ??
+      new AccountingRepositoryImpl(new AccountingLocalDataSource(shop)),
+    [shop, injected],
   );
   return (
     <AccountingContext.Provider value={repository}>

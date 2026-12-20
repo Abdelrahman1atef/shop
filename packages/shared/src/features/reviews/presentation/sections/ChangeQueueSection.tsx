@@ -2,9 +2,11 @@ import { useState } from "react";
 import { Check } from "lucide-react";
 import { contentLabel } from "../../../../domain/content";
 import type { Role, StoreChange } from "../../../../domain/shop";
-import { Photo } from "@shop/core/ui";
+import { Photo, SkeletonCards, SkeletonGroup } from "@shop/core/ui";
 import { useLocale } from "@shop/core/i18n";
-import { useShop } from "../../../../state/use_shop";
+import { useShop, useShopReload } from "../../../../state/use_shop";
+import { ScreenState } from "../../../../presentation/widgets/ScreenState";
+import { useReviewsScreen } from "../../state/use_reviews_screen";
 
 function ChangeDetails({ change }: { change: StoreChange }) {
   const { t } = useLocale();
@@ -57,97 +59,127 @@ export function ChangeQueueSection({
 }) {
   const { shop, send } = useShop();
   const { t } = useLocale();
+  const reload = useShopReload();
+  const screen = useReviewsScreen();
   const [reason, setReason] = useState("");
   const [rejecting, reject] = useState("");
-  const proposals = shop.proposals.filter((p) =>
-    role === "admin" ? !p.rejection : p.change.type === kind,
-  );
-  if (!proposals.length) return null;
+  const proposals =
+    screen.status === "success"
+      ? screen.proposals.filter((p) =>
+          role === "admin" ? !p.rejection : p.change.type === kind,
+        )
+      : [];
   return (
     <section className="stack change-queue">
       <h2>{t(role === "admin" ? "Store changes" : "My submissions")}</h2>
-      {proposals.map(({ change, id, rejection }) => (
-        <article key={id} className="panel stack change-card">
-          <div className="between">
-            <strong>
-              {change.type === "category"
-                ? t(change.item.version ? "Edit category" : "Add category")
-                : t(contentLabel(change.page, shop.pages, change.language)) +
-                  " · " +
-                  (change.language === "ar" ? "العربية" : "English")}
-            </strong>
-            <span className={"pill " + (rejection ? "Rejected" : "Pending")}>
-              {t(rejection ? "Rejected" : "Pending review")}
-            </span>
-          </div>
-          <ChangeDetails change={change} />
-          {rejection && role === "supplier" && (
+      <ScreenState
+        screen={screen}
+        loading={
+          <SkeletonGroup label={t("Loading the change queue…")}>
+            <SkeletonCards count={2} height={150} />
+          </SkeletonGroup>
+        }
+        empty={
+          proposals.length
+            ? undefined
+            : {
+                title: t(
+                  role === "admin"
+                    ? "No store changes to review."
+                    : "You have not submitted any changes yet.",
+                ),
+              }
+        }
+        errorTitle={t("We could not load the change queue.")}
+        onRetry={reload}
+        retryLabel={t("Retry")}
+      >
+        {proposals.map(({ change, id, rejection }) => (
+          <article key={id} className="panel stack change-card">
             <div className="between">
-              <p className="reason">
-                <bdi>{rejection}</bdi>
-              </p>
-              <button
-                className="text-link"
-                onClick={() => send({ type: "dismissChange", role, id })}
-              >
-                {t("Dismiss")}
-              </button>
+              <strong>
+                {change.type === "category"
+                  ? t(change.item.version ? "Edit category" : "Add category")
+                  : t(contentLabel(change.page, shop.pages, change.language)) +
+                    " · " +
+                    (change.language === "ar" ? "العربية" : "English")}
+              </strong>
+              <span className={"pill " + (rejection ? "Rejected" : "Pending")}>
+                {t(rejection ? "Rejected" : "Pending review")}
+              </span>
             </div>
-          )}
-          {role === "admin" &&
-            (rejecting === id ? (
-              <div className="stack">
-                <label className="stack">
-                  {t("Feedback for supplier")}
-                  <textarea
-                    dir="auto"
-                    maxLength={300}
-                    value={reason}
-                    onChange={(e) => setReason(e.target.value)}
-                  />
-                </label>
+            <ChangeDetails change={change} />
+            {rejection && role === "supplier" && (
+              <div className="between">
+                <p className="reason">
+                  <bdi>{rejection}</bdi>
+                </p>
+                <button
+                  className="text-link"
+                  onClick={() => send({ type: "dismissChange", role, id })}
+                >
+                  {t("Dismiss")}
+                </button>
+              </div>
+            )}
+            {role === "admin" &&
+              (rejecting === id ? (
+                <div className="stack">
+                  <label className="stack">
+                    {t("Feedback for supplier")}
+                    <textarea
+                      dir="auto"
+                      maxLength={300}
+                      value={reason}
+                      onChange={(e) => setReason(e.target.value)}
+                    />
+                  </label>
+                  <div className="inline">
+                    <button className="secondary" onClick={() => reject("")}>
+                      {t("Cancel")}
+                    </button>
+                    <button
+                      className="primary"
+                      disabled={!reason.trim()}
+                      onClick={() =>
+                        send(
+                          { type: "decideChange", role, id, rejection: reason },
+                          "Change rejected",
+                        )
+                      }
+                    >
+                      {t("Confirm rejection")}
+                    </button>
+                  </div>
+                </div>
+              ) : (
                 <div className="inline">
-                  <button className="secondary" onClick={() => reject("")}>
-                    {t("Cancel")}
-                  </button>
                   <button
                     className="primary"
-                    disabled={!reason.trim()}
                     onClick={() =>
                       send(
-                        { type: "decideChange", role, id, rejection: reason },
-                        "Change rejected",
+                        { type: "decideChange", role, id },
+                        "Change approved",
                       )
                     }
                   >
-                    {t("Confirm rejection")}
+                    <Check size={16} />
+                    {t("Approve")}
+                  </button>
+                  <button
+                    className="reject"
+                    onClick={() => {
+                      reject(id);
+                      setReason("");
+                    }}
+                  >
+                    {t("Reject")}
                   </button>
                 </div>
-              </div>
-            ) : (
-              <div className="inline">
-                <button
-                  className="primary"
-                  onClick={() =>
-                    send({ type: "decideChange", role, id }, "Change approved")
-                  }
-                >
-                  <Check size={16} />
-                  {t("Approve")}
-                </button>
-                <button
-                  className="reject"
-                  onClick={() => {
-                    reject(id);
-                    setReason("");
-                  }}
-                >
-                  {t("Reject")}
-                </button>
-              </div>
-            ))}
-        </article>
-      ))}
+              ))}
+          </article>
+        ))}
+      </ScreenState>
     </section>
   );
 }
