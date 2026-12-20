@@ -388,6 +388,19 @@ dialog:has(.zoom-shot) {
     margin-block-end: var(--space-4);
     font-size: 12px;
     gap: var(--space-1);
+    /* A phone has no room for the whole trail on one line, so the crumbs wrap instead of
+       each one shrinking until its label is cut mid-word. */
+    flex-wrap: wrap;
+  }
+  /* The trail keeps every word it has: a crumb takes the width of its own label, and the
+     product name, which is the long one, gets a line to itself. */
+  .product-page .crumbs button {
+    flex: 0 0 auto;
+    max-width: none;
+  }
+  .product-page .crumbs span {
+    flex: 1 1 100%;
+    min-width: 0;
   }
   .gallery-stage {
     border-radius: 16px;

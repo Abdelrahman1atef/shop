@@ -31,8 +31,8 @@
 }
 
 .catalog-filters label.inline input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
+  width: var(--space-5);
+  height: var(--space-5);
   margin: 0;
   accent-color: var(--action);
 }

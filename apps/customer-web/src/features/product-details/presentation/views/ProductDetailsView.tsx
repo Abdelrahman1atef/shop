@@ -98,13 +98,20 @@ function ProductPage({
   return (
     <>
       <div className="crumbs inline">
-        <button onClick={() => openScope("Home")}>{t("Home")}</button>
+        <button title={t("Home")} onClick={() => openScope("Home")}>
+          {t("Home")}
+        </button>
         <ChevronRight size={14} className="direction" />
-        <button onClick={() => openScope(p.category)}>
+        <button
+          title={label(shop.categories.find((c) => c.id === p.category)!)}
+          onClick={() => openScope(p.category)}
+        >
           <bdi>{label(shop.categories.find((c) => c.id === p.category)!)}</bdi>
         </button>
         <ChevronRight size={14} className="direction" />
-        <span>{configuredName(label(p), defaults(p))}</span>
+        <span title={configuredName(label(p), defaults(p))}>
+          {configuredName(label(p), defaults(p))}
+        </span>
       </div>
       <div className="product-layout">
         <ProductGallery p={p} packed={!!pack} />
