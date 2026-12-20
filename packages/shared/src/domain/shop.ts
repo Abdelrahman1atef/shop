@@ -157,6 +157,23 @@ const line = z.object({
   options: z.record(text, text).optional(),
   quantity: z.int().positive().max(9999),
 });
+/** One entry on a personal purchasing list: a product, an optional offer, and a quantity. */
+export const listItemSchema = z.object({
+  id: text,
+  offerId: text.optional(),
+  options: z.record(text, text).optional(),
+  packSize: packSize.optional(),
+  quantity: z.int().min(1).max(9999),
+});
+export type ListItem = z.infer<typeof listItemSchema>;
+/** A person's own named list. Personal by design: no owner, no sharing, no approval. */
+export const purchasingListSchema = z.object({
+  id: z.string().uuid(),
+  name: z.string().trim().min(1).max(60),
+  createdAt: z.iso.datetime(),
+  items: z.array(listItemSchema).max(200),
+});
+export type PurchasingList = z.infer<typeof purchasingListSchema>;
 const order = z.object({
   id: text,
   date: text,
@@ -214,6 +231,8 @@ export const shopSchema = z
     settings,
     cart: z.array(line),
     saved: z.array(text),
+    /** The person's own purchasing lists; personal, never shared or approved. */
+    lists: z.array(purchasingListSchema).default([]),
   })
   .refine((shop) => {
     const ids = new Set(shop.categories.map((c) => c.id));

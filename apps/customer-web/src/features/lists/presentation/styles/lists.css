@@ -1,0 +1,24 @@
+/* Purchasing lists: a name, a row of cards, and one list opened. */
+.list-create {
+  gap: var(--space-2);
+  align-items: center;
+}
+.list-cards {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+.list-card h2 {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.list-line {
+  align-items: center;
+  gap: var(--space-3);
+}
+.list-line .inline {
+  gap: var(--space-1);
+}
+.empty-list {
+  align-items: start;
+}

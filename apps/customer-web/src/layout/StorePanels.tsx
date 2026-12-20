@@ -44,6 +44,15 @@ export function StorePanels() {
             className="secondary"
             onClick={() => {
               close();
+              navigate(routeNames.customer.lists);
+            }}
+          >
+            {t("My lists")}
+          </button>
+          <button
+            className="secondary"
+            onClick={() => {
+              close();
               navigate(routeNames.customer.collection("Wishlist"));
             }}
           >

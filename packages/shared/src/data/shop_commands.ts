@@ -1,6 +1,7 @@
 import { quote, zoneSchema, zonesSchema, type Zone } from "../domain/delivery";
 import { bundleAvailable, bundleById, bundleStock } from "../domain/bundles";
 import { offerId } from "../domain/offers";
+import { listCartLines, listKey, purchasingListSchema } from "../domain/lists";
 import { aggregateStage, deliveryFee } from "../domain/shipments";
 import { activeSupplierId, defaultSuppliers, type SupplierId } from "../domain/suppliers";
 import { supplierForOwner } from "./migration/mappings";
@@ -70,6 +71,21 @@ export type Action =
       value: number;
       options?: Selection;
     }
+  | { type: "listCreate"; id: string; name: string }
+  | { type: "listRename"; id: string; name: string }
+  | { type: "listDelete"; id: string }
+  | {
+      type: "listAdd";
+      listId: string;
+      id: string;
+      offerId?: string;
+      options?: Selection;
+      packSize?: number;
+      quantity?: number;
+    }
+  | { type: "listQuantity"; listId: string; key: string; quantity: number }
+  | { type: "listRemove"; listId: string; key: string }
+  | { type: "listToCart"; listId: string }
   | {
       /**
        * Buys a set of already-purchased lines again. Each line names the exact offer that was
@@ -221,6 +237,104 @@ function saveLocation(state: Shop, delivery: Delivery) {
       ...state.addresses.filter((a) => a.id !== entry.id),
     ];
 }
+/**
+ * Adds already-chosen lines to the cart: the exact offer each line names, clamped to the stock that
+ * is left, and still one supplier per cart unless the admin allows mixing. A line whose offer
+ * cannot be bought is skipped rather than replaced, which is what keeps "buy this again" and "add
+ * this list" from quietly buying a different seller's listing.
+ *
+ * `firstOffer` is for a caller that means "this product" rather than "this listing": a personal
+ * list entry saved without a supplier resolves to the product's first offer.
+ */
+type PurchasedLine = {
+  id: string;
+  bundleId?: string;
+  offerId?: string;
+  options?: Selection;
+  packSize?: number;
+  quantity: number;
+};
+
+function addPurchasedLines(
+  state: Shop,
+  lines: PurchasedLine[],
+  { firstOffer = false }: { firstOffer?: boolean } = {},
+) {
+  const { products, cart, settings } = state;
+  const index = {
+    bundles: state.bundles ?? [],
+    offers: products.flatMap((product) =>
+      (product.offers ?? []).map((offer) => ({
+        id: offer.id,
+        productId: offer.productId,
+        supplier: offer.supplier,
+        stock: offer.stock,
+        status: offer.status,
+      })),
+    ),
+  };
+  const suppliers = new Set(
+    cart.map((item) =>
+      item.bundleId
+        ? bundleById(state.bundles ?? [], item.bundleId)?.supplier
+        : products
+            .find((candidate) => candidate.id === item.id)
+            ?.offers?.find((offer) => offer.id === item.offerId)?.supplier,
+    ),
+  );
+  for (const line of lines) {
+    const quantity = Math.max(1, Math.floor(line.quantity));
+    if (line.bundleId) {
+      const kit = bundleById(state.bundles ?? [], line.bundleId);
+      if (!kit || !bundleAvailable(kit, index)) continue;
+      if (!settings.multiSupplierCart && suppliers.size > 0 && !suppliers.has(kit.supplier))
+        continue;
+      const room = bundleStock(kit, index);
+      const existing = cart.find((item) => item.bundleId === kit.id);
+      const value = Math.min((existing?.quantity ?? 0) + quantity, room);
+      if (value <= 0) continue;
+      if (existing) existing.quantity = value;
+      else cart.push({ id: kit.id, bundleId: kit.id, quantity: value });
+      suppliers.add(kit.supplier);
+      continue;
+    }
+    const product = products.find((candidate) => candidate.id === line.id);
+    const offer = line.offerId
+      ? product?.offers?.find((candidate) => candidate.id === line.offerId)
+      : firstOffer
+        ? product?.offers?.[0]
+        : undefined;
+    if (!product || !offer) continue;
+    if (offer.status !== "Published" || offer.stock <= 0) continue;
+    const options = line.options ?? defaults(product);
+    if (!validOptions(product, options)) continue;
+    if (line.packSize !== undefined && product.pack?.size !== line.packSize) continue;
+    if (!settings.multiSupplierCart && suppliers.size > 0 && !suppliers.has(offer.supplier))
+      continue;
+    const key = lineKey(line.id, options, line.packSize, offer.id);
+    const existing = cart.find(
+      (item) =>
+        item.id === line.id &&
+        lineKey(item.id, item.options ?? defaults(product), item.packSize, item.offerId) === key,
+    );
+    const size = line.packSize ?? 1;
+    const used = cartCount(cart, line.id) - (existing?.quantity ?? 0) * size;
+    const room = Math.max(0, Math.floor((offer.stock - used) / size));
+    const value = (existing?.quantity ?? 0) + Math.min(quantity, room);
+    if (value <= 0) continue;
+    if (existing) Object.assign(existing, { quantity: value, options, offerId: offer.id });
+    else
+      cart.push({
+        id: line.id,
+        quantity: value,
+        options,
+        packSize: line.packSize,
+        offerId: offer.id,
+      });
+    suppliers.add(offer.supplier);
+  }
+}
+
 export function apply(current: Shop, action: Action): Shop {
   const state = structuredClone(current);
   const { products, settings, cart } = state;
@@ -652,92 +766,94 @@ export function apply(current: Shop, action: Action): Shop {
       }
       break;
     }
-    case "reorder": {
-      const index = {
-        bundles: state.bundles ?? [],
-        offers: products.flatMap((product) =>
-          (product.offers ?? []).map((offer) => ({
-            id: offer.id,
-            productId: offer.productId,
-            supplier: offer.supplier,
-            stock: offer.stock,
-            status: offer.status,
-          })),
-        ),
-      };
-      const suppliers = new Set(
-        cart.map((item) =>
-          item.bundleId
-            ? bundleById(state.bundles ?? [], item.bundleId)?.supplier
-            : products
-                .find((candidate) => candidate.id === item.id)
-                ?.offers?.find((offer) => offer.id === item.offerId)?.supplier,
-        ),
+    case "listCreate": {
+      const name = action.name.trim();
+      check(name.length > 0 && name.length <= 60, "Give the list a name.");
+      check(
+        !state.lists.some((list) => list.name.toLowerCase() === name.toLowerCase()),
+        "A list with this name already exists.",
       );
-      for (const line of action.lines) {
-        const quantity = Math.max(1, Math.floor(line.quantity));
-        if (line.bundleId) {
-          const kit = bundleById(state.bundles ?? [], line.bundleId);
-          if (!kit || !bundleAvailable(kit, index)) continue;
-          if (
-            !settings.multiSupplierCart &&
-            suppliers.size > 0 &&
-            !suppliers.has(kit.supplier)
-          )
-            continue;
-          const room = bundleStock(kit, index);
-          const existing = cart.find((item) => item.bundleId === kit.id);
-          const value = Math.min((existing?.quantity ?? 0) + quantity, room);
-          if (value <= 0) continue;
-          if (existing) existing.quantity = value;
-          else cart.push({ id: kit.id, bundleId: kit.id, quantity: value });
-          suppliers.add(kit.supplier);
-          continue;
-        }
-        const product = products.find((candidate) => candidate.id === line.id);
-        // The offer that was bought, or nothing: a product sold by several suppliers is never
-        // quietly swapped for whichever listing happens to be first today.
-        const offer = line.offerId
-          ? product?.offers?.find((candidate) => candidate.id === line.offerId)
-          : undefined;
-        if (!product || !offer) continue;
-        if (offer.status !== "Published" || offer.stock <= 0) continue;
-        const options = line.options ?? defaults(product);
-        if (!validOptions(product, options)) continue;
-        if (line.packSize !== undefined && product.pack?.size !== line.packSize) continue;
-        if (
-          !settings.multiSupplierCart &&
-          suppliers.size > 0 &&
-          !suppliers.has(offer.supplier)
-        )
-          continue;
-        const key = lineKey(line.id, options, line.packSize, offer.id);
-        const existing = cart.find(
-          (item) =>
-            item.id === line.id &&
-            lineKey(
-              item.id,
-              item.options ?? defaults(product),
-              item.packSize,
-              item.offerId,
-            ) === key,
-        );
-        const size = line.packSize ?? 1;
-        const used = cartCount(cart, line.id) - (existing?.quantity ?? 0) * size;
-        const room = Math.max(0, Math.floor((offer.stock - used) / size));
-        const value = (existing?.quantity ?? 0) + Math.min(quantity, room);
-        if (value <= 0) continue;
-        if (existing) Object.assign(existing, { quantity: value, options, offerId: offer.id });
-        else
-          cart.push({
-            id: line.id,
-            quantity: value,
-            options,
-            packSize: line.packSize,
-            offerId: offer.id,
-          });
-        suppliers.add(offer.supplier);
+      const list = purchasingListSchema.safeParse({
+        id: action.id,
+        name,
+        createdAt: new Date().toISOString(),
+        items: [],
+      });
+      check(list.success, "Give the list a name.");
+      state.lists = [list.data, ...state.lists];
+      break;
+    }
+    case "listRename": {
+      const list = state.lists.find((row) => row.id === action.id);
+      const name = action.name.trim();
+      check(list, "This list is no longer here.");
+      check(name.length > 0 && name.length <= 60, "Give the list a name.");
+      check(
+        !state.lists.some(
+          (row) => row.id !== list!.id && row.name.toLowerCase() === name.toLowerCase(),
+        ),
+        "A list with this name already exists.",
+      );
+      list!.name = name;
+      break;
+    }
+    case "listDelete": {
+      check(
+        state.lists.some((row) => row.id === action.id),
+        "This list is no longer here.",
+      );
+      state.lists = state.lists.filter((row) => row.id !== action.id);
+      break;
+    }
+    case "listAdd": {
+      const list = state.lists.find((row) => row.id === action.listId);
+      check(list, "This list is no longer here.");
+      const product = products.find((candidate) => candidate.id === action.id);
+      check(product && product.status === "Published", "This product is not available.");
+      const offer = action.offerId
+        ? product!.offers?.find((candidate) => candidate.id === action.offerId)
+        : product!.offers?.[0];
+      const entry = {
+        id: action.id,
+        offerId: offer?.id,
+        options: action.options ?? defaults(product!),
+        packSize: action.packSize,
+        quantity: Math.max(1, Math.floor(action.quantity ?? 1)),
+      };
+      const key = listKey(entry);
+      const existing = list!.items.find((item) => listKey(item) === key);
+      if (existing) existing.quantity = Math.min(9999, existing.quantity + entry.quantity);
+      else {
+        check(list!.items.length < 200, "This list is full.");
+        list!.items.push(entry);
       }
+      break;
+    }
+    case "listQuantity": {
+      const list = state.lists.find((row) => row.id === action.listId);
+      check(list, "This list is no longer here.");
+      const item = list!.items.find((row) => listKey(row) === action.key);
+      check(item, "This item changed. Reload the list.");
+      if (action.quantity <= 0) list!.items = list!.items.filter((row) => row !== item);
+      else item!.quantity = Math.min(9999, Math.floor(action.quantity));
+      break;
+    }
+    case "listRemove": {
+      const list = state.lists.find((row) => row.id === action.listId);
+      check(list, "This list is no longer here.");
+      list!.items = list!.items.filter((row) => listKey(row) !== action.key);
+      break;
+    }
+    case "listToCart": {
+      const list = state.lists.find((row) => row.id === action.listId);
+      check(list, "This list is no longer here.");
+      // A list entry saved without a supplier means "this product", so its first offer is right;
+      // a bought line (see `reorder`) never takes that liberty.
+      addPurchasedLines(state, listCartLines(state, list!), { firstOffer: true });
+      break;
+    }
+    case "reorder": {
+      addPurchasedLines(state, action.lines);
       break;
     }
     case "checkout": {

@@ -547,6 +547,22 @@ export function demoShop(options: DemoOptions = {}): Shop {
     accent: "Ocean",
     settings: { submissions: true, review: true, multiSupplierCart: true },
     saved: products.filter((product) => product.status === "Published").slice(0, 6).map((product) => product.id),
+    // A shopper's own list, so the surface has something real in it on a first visit.
+    lists: [
+      {
+        id: "6f0a2c1e-9f3b-4b1a-8d2e-0c5f7a1b3d90",
+        name: "Monthly clinic restock",
+        createdAt: new Date(newest - 6 * 24 * 60 * 60 * 1000).toISOString(),
+        items: products
+          .filter((product) => product.status === "Published" && (product.offers?.length ?? 0) > 0)
+          .slice(9, 13)
+          .map((product, index) => ({
+            id: product.id,
+            offerId: product.offers?.[0]?.id,
+            quantity: index === 0 ? 4 : 1,
+          })),
+      },
+    ],
     cart: cartLines.map((product, index) => ({
       id: product.id,
       // The lead offer, which is always a published one: the cart never points at a pending listing.
