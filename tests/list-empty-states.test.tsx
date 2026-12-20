@@ -72,6 +72,7 @@ afterEach(cleanup);
 it("EMPTY-STATES a supplier's reviews page shows their own submission, not 'nothing submitted'", async () => {
   const proposal = {
     id: "proposal-1",
+    author: "nile-supply",
     rejection: undefined,
     change: {
       type: "category",
@@ -93,6 +94,30 @@ it("EMPTY-STATES a supplier's reviews page shows their own submission, not 'noth
   expect(
     screen.queryByText("You have not submitted any changes yet."),
   ).toBeNull();
+});
+
+it("EMPTY-STATES a supplier's reviews page keeps other suppliers' proposals out", async () => {
+  // A proposal for a kind a supplier cannot submit belongs to another supplier's flow.
+  const foreign = {
+    id: "proposal-2",
+    author: "cairo-dental",
+    rejection: undefined,
+    change: {
+      type: "page",
+      page: "about",
+      language: "en",
+      previous: { title: "About", intro: "a", body: "b" },
+      copy: { title: "About us", intro: "a", body: "b" },
+    },
+  };
+  mount(<ChangeQueueSection role="supplier" />, {
+    reviews: { list: () => ok({ proposals: [foreign] }) },
+  });
+  await waitFor(() =>
+    expect(
+      screen.getByText("You have not submitted any changes yet."),
+    ).toBeTruthy(),
+  );
 });
 
 it("EMPTY-STATES a store with no sales says so, and does not blame filters it never had", async () => {

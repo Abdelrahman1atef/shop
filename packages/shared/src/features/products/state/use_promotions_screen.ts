@@ -4,6 +4,7 @@ import { useShop } from "../../../state/use_shop";
 import { useProductsRepository } from "../di/products_di";
 import type { ListingFilter } from "../data/model/responses/products";
 import type { ProductsState } from "./products_states";
+import { useSupplierSession } from "../../../state/supplier_session";
 
 /**
  * The packages screen's page of listings, read through the products repository with the pack or
@@ -15,12 +16,14 @@ export function usePromotionsScreen(
 ): ProductsState {
   const repository = useProductsRepository();
   const { shop } = useShop();
+  const supplier = useSupplierSession((state) => state.supplier);
   return useMemo<ProductsState>(() => {
     const answer = repository.list({
       role,
       owner: "all",
       status: "All",
       query: scope.query ?? "",
+      supplier,
       listing: scope.listing ?? "all",
       limit: scope.limit,
       offset: scope.offset,
@@ -41,6 +44,7 @@ export function usePromotionsScreen(
     scope.query,
     scope.limit,
     scope.offset,
+    supplier,
   ]);
 }
 
@@ -48,6 +52,7 @@ export function usePromotionsScreen(
 export function usePromotionsCounts(role: Role): Record<ListingFilter, number> {
   const repository = useProductsRepository();
   const { shop } = useShop();
+  const supplier = useSupplierSession((state) => state.supplier);
   return useMemo(() => {
     const count = (listing: ListingFilter) => {
       const answer = repository.list({
@@ -56,10 +61,11 @@ export function usePromotionsCounts(role: Role): Record<ListingFilter, number> {
         status: "All",
         query: "",
         listing,
+        supplier,
         limit: 1,
       });
       return answer instanceof Promise || answer.isErr() ? 0 : answer.value.total;
     };
     return { all: count("all"), packages: count("packages"), offers: count("offers") };
-  }, [repository, shop, role]);
+  }, [repository, shop, role, supplier]);
 }

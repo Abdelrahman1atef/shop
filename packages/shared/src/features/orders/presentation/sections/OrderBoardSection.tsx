@@ -5,7 +5,10 @@ import { useShopReload } from "../../../../state/use_shop";
 import type { Role } from "../../../../domain/shop";
 import { SkeletonCards, SkeletonGroup } from "@shop/core/ui";
 import { ScreenState } from "../../../../presentation/widgets/ScreenState";
-import { useOrderBoardScreen } from "../../state/use_order_board_screen";
+import {
+  useOrderBoardCounts,
+  useOrderBoardScreen,
+} from "../../state/use_order_board_screen";
 import {
   Pagination,
   usePageSize,
@@ -29,6 +32,7 @@ export function OrderBoardSection({ role = "admin" }: { role?: Role } = {}) {
     search,
   });
   const query = search.trim();
+  const counts = useOrderBoardCounts(role, { search: query });
   const visible = screen.status === "success" ? screen.orders : [];
   const total = screen.status === "success" ? screen.total : 0;
   // A new search or stage is a new result set, so it starts at the first page.
@@ -55,9 +59,7 @@ export function OrderBoardSection({ role = "admin" }: { role?: Role } = {}) {
           >
             {t(option)}{" "}
             <span>
-              {option === "All"
-                ? total
-                : visible.filter((order) => order.stage === option).length}
+              {counts[option] ?? 0}
             </span>
           </button>
         ))}
@@ -70,7 +72,7 @@ export function OrderBoardSection({ role = "admin" }: { role?: Role } = {}) {
           </SkeletonGroup>
         }
         empty={
-          visible.length
+          total
             ? undefined
             : {
                 title: t("No orders at this stage."),

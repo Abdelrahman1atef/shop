@@ -11,6 +11,7 @@ export class ProductsLocalDataSource implements ProductsDataSource {
     status,
     query,
     listing = "all",
+    supplier,
     limit,
     offset = 0,
   }: ProductScope): ProductList {
@@ -18,7 +19,12 @@ export class ProductsLocalDataSource implements ProductsDataSource {
     if (result.isErr()) throw new Error(result.error.message);
     const shop = result.value;
     const products = shop.products.filter(
-      (product) => role === "admin" || product.owner === role,
+      (product) =>
+        role === "admin" ||
+        (product.owner === role &&
+          // A supplier session sees the products it sells: those whose lead offer is its own.
+          (!supplier ||
+            (product.offers ?? []).some((offer) => offer.supplier === supplier))),
     );
     const visible = products
       .filter((product) => owner === "all" || owner === product.owner)

@@ -34,14 +34,31 @@ describe("SCOPED-LISTS the supplier session and the packages filter", () => {
     const orders = new OrdersLocalDataSource(repository());
     const scoped = orders.list({ supplier });
     expect(scoped.orders.length).toBeLessThan(orders.list().orders.length);
-    // Every scoped order carries a line or a shipment for that supplier.
+    // The count is the orders that ship from this supplier, computed here independently: an
+    // order with shipments belongs to the suppliers that ship it, and only a record with no
+    // shipments at all falls back to item ownership.
+    const expected = shop.orders.filter((order) => {
+      const shipments = order.shipments ?? [];
+      return shipments.length
+        ? shipments.some((shipment) => shipment.supplier === supplier)
+        : order.items.some((item) => item.owner === "supplier");
+    }).length;
+    expect(scoped.orders).toHaveLength(expected);
+    expect(scoped.total).toBe(expected);
+    // An order that ships from other suppliers alone is not this supplier's.
+    const otherOnly = shop.orders.filter((order) => {
+      const shipments = order.shipments ?? [];
+      return (
+        shipments.length > 0 &&
+        !shipments.some((shipment) => shipment.supplier === supplier)
+      );
+    });
+    expect(otherOnly.length).toBeGreaterThan(0);
     expect(
-      scoped.orders.every(
-        (order) =>
-          (order.shipments ?? []).some((s) => s.supplier === supplier) ||
-          order.items.some((item) => item.owner === "supplier"),
+      scoped.orders.some((order) =>
+        otherOnly.some((other) => other.id === order.id),
       ),
-    ).toBe(true);
+    ).toBe(false);
 
     const report = new AccountingLocalDataSource(repository()).report({
       role: "supplier",

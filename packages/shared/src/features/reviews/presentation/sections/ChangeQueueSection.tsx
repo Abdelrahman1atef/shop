@@ -5,6 +5,7 @@ import type { Role, StoreChange } from "../../../../domain/shop";
 import { Photo, SkeletonCards, SkeletonGroup } from "@shop/core/ui";
 import { useLocale } from "@shop/core/i18n";
 import { useShop, useShopReload } from "../../../../state/use_shop";
+import { useSupplierSession } from "../../../../state/supplier_session";
 import { ScreenState } from "../../../../presentation/widgets/ScreenState";
 import { useReviewsScreen } from "../../state/use_reviews_screen";
 
@@ -61,6 +62,7 @@ export function ChangeQueueSection({
   const { t } = useLocale();
   const reload = useShopReload();
   const screen = useReviewsScreen();
+  const supplier = useSupplierSession((state) => state.supplier);
   const [reason, setReason] = useState("");
   const [rejecting, reject] = useState("");
   // An admin reviews everything still open. A supplier sees every change it has submitted: the
@@ -71,9 +73,9 @@ export function ChangeQueueSection({
       ? screen.proposals.filter((p) =>
           role === "admin"
             ? !p.rejection
-            : kind
-              ? p.change.type === kind
-              : true,
+            : // A supplier sees the changes it submitted: its own author, and the kind the
+              // screen is about when it is about one kind.
+              p.author === supplier && (!kind || p.change.type === kind),
         )
       : [];
   return (

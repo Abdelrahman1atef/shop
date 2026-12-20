@@ -41,6 +41,7 @@ export function ProductListSection({
     allOwners,
     limit,
     status: fixedStatus,
+    page,
     pageSize,
   });
   const products = screen.status === "success" ? screen.products : [];

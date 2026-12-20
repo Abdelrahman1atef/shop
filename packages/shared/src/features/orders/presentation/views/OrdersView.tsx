@@ -84,7 +84,7 @@ export function OrdersView() {
             <SkeletonCards count={4} height={220} />
           </SkeletonGroup>
         }
-        empty={visible.length === 0 ? empty : undefined}
+        empty={total === 0 ? empty : undefined}
         errorTitle={t("We could not load your orders.")}
         onRetry={reload}
         retryLabel={t("Retry")}

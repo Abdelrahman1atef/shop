@@ -23,13 +23,15 @@ export class OrdersLocalDataSource implements OrdersDataSource {
     // A supplier's board holds the orders that carry its lines, the same scope the accounting
     // report uses, so mounting this screen in the supplier app cannot show the whole store.
     const scoped = supplier
-      ? orders.filter(
-          (order) =>
-            (order.shipments ?? []).some(
-              (shipment) => shipment.supplier === supplier,
-            ) ||
-            order.items.some((item) => item.owner === "supplier"),
-        )
+      ? orders.filter((order) => {
+          const shipments = order.shipments ?? [];
+          // The same rule the accounting report uses: an order with shipments belongs to the
+          // suppliers that ship it, and only a record with no shipments falls back to item
+          // ownership.
+          return shipments.length
+            ? shipments.some((shipment) => shipment.supplier === supplier)
+            : order.items.some((item) => item.owner === "supplier");
+        })
       : orders;
     const query = (search ?? "").trim().replace(/^#/, "").toLowerCase();
     const visible = scoped

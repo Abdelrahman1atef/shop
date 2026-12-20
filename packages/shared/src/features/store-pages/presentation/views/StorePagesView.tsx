@@ -18,6 +18,7 @@ import type { Role } from "../../../../domain/shop";
 import { PageArticle } from "../widgets/PageArticle";
 import { useLocale } from "@shop/core/i18n";
 import { useShop } from "../../../../state/use_shop";
+import { supplierSession } from "../../../../state/supplier_session";
 import { StatePanel } from "@shop/core/ui";
 import "../styles/content.css";
 
@@ -71,6 +72,7 @@ function ContentForm({
           type: "page",
           role,
           requestId: needsReview ? crypto.randomUUID() : undefined,
+          supplier: role === "supplier" ? supplierSession() : undefined,
           page,
           language,
           previous,

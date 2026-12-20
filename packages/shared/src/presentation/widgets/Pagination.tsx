@@ -100,6 +100,12 @@ export function Pagination({
     (button ?? nav.current)?.focus();
   }, [current]);
   if (!total) return null;
+  // A single page needs no control, and a size the caller did not list still shows as itself,
+  // so the select can never claim a size the list is not using.
+  if (pages <= 1) return null;
+  const sizes = pageSizeOptions.includes(pageSize)
+    ? pageSizeOptions
+    : [...pageSizeOptions, pageSize].sort((a, b) => a - b);
   const first = current * pageSize + 1;
   const last = Math.min(total, (current + 1) * pageSize);
   return (
@@ -184,7 +190,7 @@ export function Pagination({
             aria-label={t("Rows per page")}
             onChange={(event) => onPageSize(Number(event.target.value))}
           >
-            {pageSizeOptions.map((option) => (
+            {sizes.map((option) => (
               <option key={option} value={option}>
                 {number.format(option)}
               </option>

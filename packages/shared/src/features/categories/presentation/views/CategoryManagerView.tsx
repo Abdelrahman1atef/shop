@@ -13,6 +13,7 @@ import { useLocale } from "@shop/core/i18n";
 import { Photo, SkeletonCards, SkeletonGroup } from "@shop/core/ui";
 import { ScreenState } from "../../../../presentation/widgets/ScreenState";
 import { useCategoriesScreen } from "../../state/use_categories_screen";
+import { supplierSession } from "../../../../state/supplier_session";
 import { Dialog } from "../../../../presentation/widgets/AppDialog";
 import { ImagePicker } from "../../../../presentation/widgets/ImagePicker";
 import "../styles/categories.css";
@@ -49,6 +50,7 @@ function CategoryEditor({
           role,
           item: values,
           requestId: review ? crypto.randomUUID() : undefined,
+          supplier: role === "supplier" ? supplierSession() : undefined,
         },
         review ? "Submitted for review" : "Category saved",
       )

@@ -853,3 +853,11 @@ dialog:has(.pricing-editor) {
 .pricing-editor .editor-actions .primary {
   justify-self: stretch;
 }
+
+/* A struck price never overlaps the price it sits next to, at any digit count. */
+.record del,
+.promo-prices del {
+  display: inline-block;
+  margin-inline-start: 4px;
+  white-space: nowrap;
+}

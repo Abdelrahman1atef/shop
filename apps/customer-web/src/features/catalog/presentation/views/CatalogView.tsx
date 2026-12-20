@@ -48,7 +48,7 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
   const clearFilters = useCatalogStore((state) => state.clearFilters);
   const page = useCatalogStore((state) => state.page);
   const setPage = useCatalogStore((state) => state.setPage);
-  const [pageSize, setPageSize] = usePageSize("catalog", 24);
+  const [pageSize, setPageSize] = usePageSize("catalog", 25);
   const screen = useCatalogScreen(
     scope ?? "Home",
     search,
