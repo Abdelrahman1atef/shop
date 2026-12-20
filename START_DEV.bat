@@ -1,0 +1,56 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+
+call :checkPort
+if not errorlevel 1 (
+    echo Port 5170 is already responding. Opening the apps...
+    goto open_apps
+)
+
+where node >nul 2>&1
+if errorlevel 1 (
+    echo Node.js was not found. Install Node.js, then run START_DEV.bat again.
+    pause
+    exit /b 1
+)
+where npm >nul 2>&1
+if errorlevel 1 (
+    echo npm was not found. Install Node.js with npm, then run START_DEV.bat again.
+    pause
+    exit /b 1
+)
+
+if not exist "node_modules" (
+    echo Installing npm dependencies...
+    call npm install
+    if errorlevel 1 (
+        echo npm install failed. Fix the errors above, then run START_DEV.bat again.
+        pause
+        exit /b 1
+    )
+)
+
+echo Starting the dev server in a separate window...
+start "Shop dev server" /D "%~dp0" cmd /k "npm run dev"
+echo Waiting up to 30 seconds for port 5170...
+for /l %%i in (1,1,30) do (
+    call :checkPort
+    if not errorlevel 1 goto open_apps
+    timeout /t 1 /nobreak >nul
+)
+
+echo The dev server did not respond on port 5170 within 30 seconds.
+echo Check the "Shop dev server" window for errors, fix them, and run START_DEV.bat again.
+pause
+exit /b 1
+
+:open_apps
+start "" "http://localhost:5170/"
+start "" "http://localhost:5170/admin/"
+start "" "http://localhost:5170/supplier/"
+exit /b 0
+
+:checkPort
+powershell -NoProfile -Command "$client = New-Object Net.Sockets.TcpClient; try { $client.Connect('127.0.0.1', 5170); $client.Close(); exit 0 } catch { exit 1 }" >nul 2>&1
+exit /b
