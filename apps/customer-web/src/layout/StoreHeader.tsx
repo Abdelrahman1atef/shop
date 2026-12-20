@@ -19,7 +19,7 @@ import { useUiStore } from "@shop/shared/state/ui_store";
 import { collections } from "../features/catalog/data/model/enums/collections";
 
 export function StoreHeader() {
-  const { t, rtl } = useLocale();
+  const { t, language } = useLocale();
   const { shop } = useShop();
   const navigate = useNavigate();
   const location = useLocation();
@@ -48,7 +48,7 @@ export function StoreHeader() {
       observer?.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [rtl]);
+  }, [language]);
   useEffect(() => {
     if (onSearch) setText(params.get("q") ?? "");
   }, [onSearch, params]);

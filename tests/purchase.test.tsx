@@ -448,6 +448,11 @@ it("sends an out-of-stock pack card and its button to the same page", () => {
   expect(card).toBeTruthy();
   const link = card.querySelector("a.product-main") as HTMLAnchorElement;
   expect(link.getAttribute("href")).toMatch(/#\/product\/D103$/);
-  fireEvent.click(button);
+  /* The picture and the name are the link; it must go where the button goes. */
+  fireEvent.click(link);
+  expect(location.hash).toBe("#/product/D103");
+
+  mount(Storefront, "#/Packages");
+  fireEvent.click(screen.getByRole("button", { name: "View single unit" }));
   expect(location.hash).toBe("#/product/D103");
 });

@@ -54,6 +54,7 @@ export function useLocale() {
   return {
     t,
     rtl,
+    language: i18n.language,
     toggle: () => switchLanguage(rtl ? "en" : "ar"),
     label: (p: { name: string; ar?: string }) => (rtl && p.ar ? p.ar : p.name),
     money: (cents: number) => formatMoney(cents, locale),

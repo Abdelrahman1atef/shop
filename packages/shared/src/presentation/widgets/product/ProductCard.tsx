@@ -45,7 +45,7 @@ export function ProductCard({
           )
             return;
           event.preventDefault();
-          navigate(routeNames.customer.product(p.id, !!pack));
+          navigate(routeNames.customer.product(p.id, toPack));
         }}
       >
         <span className="picture">
