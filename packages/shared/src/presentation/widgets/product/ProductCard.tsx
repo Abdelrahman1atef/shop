@@ -60,23 +60,14 @@ export function ProductCard({
           <span>
             {t("Pack of")} {p.pack.size}
           </span>
-          {pack ? (
-            <small>
-              {t("Single unit")} · <bdi>{money(p.price)}</bdi>
-            </small>
-          ) : (
-            <small>
-              <bdi>{money(p.pack.price)}</bdi>{" "}
-              {p.pack.original && (
-                <del>
-                  <bdi>{money(p.pack.original)}</bdi>
-                </del>
-              )}
-            </small>
-          )}
         </div>
       )}
       <PriceTag product={listing} />
+      {pack && (
+        <small className="unit-note">
+          {t("Single unit")} · <bdi>{money(p.price)}</bdi>
+        </small>
+      )}
       {(optionsFor(p).length || p.pack) && p.stock ? (
         <button
           className="primary add"

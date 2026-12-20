@@ -481,6 +481,21 @@ footer {
     scrollbar-width: none;
     height: 46px;
     font-size: 13px;
+    /* The strip scrolls sideways; fade the trailing edge so it reads as more. */
+    mask-image: linear-gradient(
+      to right,
+      #000 0,
+      #000 calc(100% - 30px),
+      transparent 100%
+    );
+  }
+  [dir="rtl"] nav {
+    mask-image: linear-gradient(
+      to left,
+      #000 0,
+      #000 calc(100% - 30px),
+      transparent 100%
+    );
   }
   nav .language {
     order: -1;
@@ -753,6 +768,11 @@ nav {
 }
 .package-note del {
   color: var(--muted);
+}
+.unit-note {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
 }
 @media (min-width: 781px) and (max-width: 1250px) {
   .navigation,
