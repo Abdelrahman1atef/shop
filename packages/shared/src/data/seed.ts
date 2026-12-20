@@ -158,7 +158,7 @@ export function seed(): Shop {
     proposals: [],
     pages: samplePages(),
     accent: "Ocean",
-    settings: { submissions: true, review: true },
+    settings: { submissions: true, review: true, multiSupplierCart: true },
     saved: [],
     cart: [
       { id: "D101", quantity: 1 },

@@ -60,6 +60,8 @@ export type Action =
   | { type: "banner"; role: "admin"; banner: Banner; step?: 1 | -1 }
   | {
       type: "quantity";
+      /** The offer the customer picked; without it the product's first offer is used. */
+      offerId?: string;
       packSize?: number;
       id: string;
       value: number;
@@ -407,7 +409,25 @@ export function apply(current: Shop, action: Action): Shop {
           status,
           sales: 0,
           specs: [],
-          offers: [],
+          // A new listing gets its supplier's offer straight away, so the cart and checkout
+          // agree on who sells it without waiting for the next migration.
+          offers: [
+            {
+              id: offerId(
+                "D" + (101 + products.length),
+                supplierForOwner[action.role],
+              ),
+              productId: "D" + (101 + products.length),
+              supplier: supplierForOwner[action.role],
+              price: details.price,
+              original: details.original,
+              stock: details.stock,
+              sku: `D${101 + products.length}-${supplierForOwner[action.role].split("-")[0].toUpperCase()}`,
+              packSize: details.pack?.size,
+              status,
+              version: 1,
+            },
+          ],
         });
       }
       break;
@@ -442,6 +462,9 @@ export function apply(current: Shop, action: Action): Shop {
     case "quantity": {
       const p = products.find((p) => p.id === action.id);
       const value = action.value;
+      const offer =
+        p?.offers?.find((candidate) => candidate.id === action.offerId) ??
+        p?.offers?.[0];
       const options = action.options ?? (p ? defaults(p) : {});
       const size = action.packSize ?? 1;
       const key = lineKey(action.id, options, action.packSize);
@@ -467,14 +490,33 @@ export function apply(current: Shop, action: Action): Shop {
             used + value * size <= p.stock),
         "Check the available quantity.",
       );
+      // One supplier per cart unless the admin allows mixing; refused, never silently merged.
+      if (value > 0 && offer && !state.settings.multiSupplierCart) {
+        const others = cart.filter(
+          (item) =>
+            item.id !== action.id &&
+            (products
+              .find((candidate) => candidate.id === item.id)
+              ?.offers?.find((candidate) => candidate.id === item.offerId)
+              ?.supplier ??
+              products.find((candidate) => candidate.id === item.id)?.offers?.[0]
+                ?.supplier) !== offer.supplier,
+        );
+        check(
+          !others.length,
+          "Your cart can only hold items from one supplier.",
+        );
+      }
       if (value === 0) state.cart = cart.filter((item) => item !== line);
-      else if (line) Object.assign(line, { quantity: value, options });
+      else if (line)
+        Object.assign(line, { quantity: value, options, offerId: offer?.id });
       else
         cart.push({
           id: action.id,
           quantity: value,
           options,
           packSize: action.packSize,
+          offerId: offer?.id,
         });
       break;
     }
@@ -504,10 +546,6 @@ export function apply(current: Shop, action: Action): Shop {
       const { country = "Egypt", city, district } = details.data;
       const { fee } = quote(state.zones, country, city, district);
       check(fee !== undefined, "Delivery is unavailable for this location.");
-      check(
-        action.expectedFee === undefined || fee === action.expectedFee,
-        "Delivery fee changed. Review the total.",
-      );
       if (action.remember) saveLocation(state, details.data);
       check(cart.length > 0, "Your cart is empty.");
       const suppliers = state.suppliers?.length ? state.suppliers : defaultSuppliers();
@@ -545,7 +583,7 @@ export function apply(current: Shop, action: Action): Shop {
           name: configuredName(p.name, selection),
           ar: p.ar && configuredName(p.ar, selection),
           image: p.image,
-          price: packSize ? p.pack!.price : unitPrice,
+          price: packSize ? (offer?.price ?? p.pack!.price) : unitPrice,
           packSize,
           quantity,
         };
@@ -569,7 +607,13 @@ export function apply(current: Shop, action: Action): Shop {
             offerId: (line as { offerId?: string }).offerId ?? offerId(line.id, supplier),
             productId: line.id,
             supplier: supplier as (typeof suppliers)[number]["id"],
-            sku: `${line.id}-${supplier.split("-")[0].toUpperCase()}`,
+            sku:
+              products
+                .find((candidate) => candidate.id === line.id)
+                ?.offers?.find(
+                  (candidate) =>
+                    candidate.id === (line as { offerId?: string }).offerId,
+                )?.sku ?? `${line.id}-${supplier.split("-")[0].toUpperCase()}`,
             name: line.name,
             ar: line.ar,
             image: line.image,
@@ -581,12 +625,17 @@ export function apply(current: Shop, action: Action): Shop {
           returns: [],
         };
       });
+      const charged = shipments.reduce((sum, shipment) => sum + shipment.deliveryFee, 0);
+      check(
+        action.expectedFee === undefined || charged === action.expectedFee,
+        "Delivery fee changed. Review the total.",
+      );
       state.orders.unshift({
         id: nextOrderId(state),
         stage: "Processing",
         date: action.date,
         delivery: details.data,
-        deliveryFee: shipments.reduce((sum, shipment) => sum + shipment.deliveryFee, 0),
+        deliveryFee: charged,
         shipments,
         items,
       });

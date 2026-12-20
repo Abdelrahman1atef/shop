@@ -173,7 +173,15 @@ const order = z.object({
     )
     .nonempty(),
 });
-const settings = z.object({ submissions: z.boolean(), review: z.boolean() });
+const settings = z.object({
+  submissions: z.boolean(),
+  review: z.boolean(),
+  /**
+   * Whether one cart may hold items from more than one supplier. On by default because the
+   * marketplace is built around four suppliers; the admin can turn it off.
+   */
+  multiSupplierCart: z.boolean().default(true),
+});
 export const shopSchema = z
   .object({
     banners: z

@@ -300,8 +300,9 @@ it("opens stale options for review instead of carrying their quantity into quick
   click("Remove");
   click("Close");
   fireEvent.click(within(card).getByText("Add to cart"));
+  // A cart line is keyed by the offer the customer picked, so it carries that offer's id.
   expect(store.snapshot().cart.filter((line) => line.id === "D103")).toEqual([
-    { id: "D103", quantity: 1, options: {} },
+    { id: "D103", quantity: 1, options: {}, offerId: "D103@kelancare-supply", packSize: undefined },
   ]);
 });
 it("prefers the selected color to a sample product specification", () => {

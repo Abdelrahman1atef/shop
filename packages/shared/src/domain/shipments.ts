@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { supplierIds, type Supplier, type SupplierId } from "./suppliers";
+import type { Offer } from "./offers";
 import { stages, type Stage } from "./stages";
 
 /**
@@ -74,4 +75,44 @@ export function shipmentsBySupplier(shipments: Shipment[]) {
     map.set(shipment.supplier, [...(map.get(shipment.supplier) ?? []), shipment]);
   }
   return map;
+}
+
+/**
+ * What the customer will be charged for delivery: one fee per supplier in the cart, the
+ * supplier's own fee when it sets one and the zone fee otherwise. The cart, the checkout and
+ * the order all read this same function, so the total shown is the total written.
+ */
+export function cartDeliveryFee(
+  lines: { id: string; offerId?: string }[],
+  products: { id: string; offers?: Offer[] }[],
+  suppliers: Supplier[],
+  zoneFee: number,
+): { fee: number; shipments: { supplier: SupplierId; fee: number; source: "supplier" | "zone" }[] } {
+  const byId = new Map(products.map((product) => [product.id, product]));
+  const owners = new Map<SupplierId, { fee: number; source: "supplier" | "zone" }>();
+  for (const line of lines) {
+    const product = byId.get(line.id);
+    const offer =
+      product?.offers?.find((candidate) => candidate.id === line.offerId) ??
+      product?.offers?.[0];
+    if (!offer) continue;
+    if (!owners.has(offer.supplier)) {
+      owners.set(
+        offer.supplier,
+        deliveryFee(
+          suppliers.find((candidate) => candidate.id === offer.supplier),
+          zoneFee,
+        ),
+      );
+    }
+  }
+  const shipments = [...owners.entries()].map(([supplier, charge]) => ({
+    supplier,
+    fee: charge.fee,
+    source: charge.source,
+  }));
+  return {
+    fee: shipments.reduce((sum, shipment) => sum + shipment.fee, 0),
+    shipments,
+  };
 }
