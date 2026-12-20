@@ -1,5 +1,12 @@
 import { quote, zoneSchema, zonesSchema, type Zone } from "../domain/delivery";
-import { bundleAvailable, bundleById, bundleStock } from "../domain/bundles";
+import {
+  bundleAvailable,
+  bundleById,
+  bundleProblems,
+  bundleSchema,
+  bundleStock,
+  type Bundle,
+} from "../domain/bundles";
 import { offerId } from "../domain/offers";
 import { listCartLines, listKey, purchasingListSchema } from "../domain/lists";
 import { afterVisit } from "../domain/recent";
@@ -55,6 +62,19 @@ export type Action =
   | { type: "favorite"; id: string }
   | { type: "follow"; supplier: string }
   | { type: "view"; id: string }
+  | {
+      /**
+       * Saves or removes a bundle. A bundle is its own sellable unit, so it is authored on its own
+       * rather than through a product: the same shape as a product save, with the same ownership
+       * rule — a supplier writes only its own, the admin writes any.
+       */
+      type: "bundle";
+      role: Role;
+      /** The supplier workspace acting; ignored for the admin. */
+      supplier?: string;
+      bundle: Bundle;
+      remove?: boolean;
+    }
   | { type: "zone"; role: "admin"; zone: Zone }
   | {
       type: "newBanner";
@@ -620,6 +640,56 @@ export function apply(current: Shop, action: Action): Shop {
         ? state.saved.filter((id) => id !== action.id)
         : [action.id, ...state.saved];
       break;
+    case "bundle": {
+      const acting = action.role === "admin" ? undefined : (action.supplier ?? activeSupplierId);
+      const existing = bundleById(state.bundles ?? [], action.bundle.id);
+      const owns = (supplier: string) => action.role === "admin" || supplier === acting;
+      if (action.remove) {
+        check(existing, "This bundle is no longer here.");
+        check(owns(existing!.supplier), "This bundle belongs to another supplier.");
+        check(
+          existing!.version === action.bundle.version,
+          "This bundle changed. Reload it to continue.",
+        );
+        state.bundles = (state.bundles ?? []).filter(
+          (bundle) => bundle.id !== existing!.id,
+        );
+        break;
+      }
+      const parsed = bundleSchema.safeParse(action.bundle);
+      check(parsed.success, "Check the bundle details.");
+      const bundle = parsed.data;
+      check(owns(bundle.supplier), "This bundle belongs to another supplier.");
+      check(
+        existing
+          ? existing.version === bundle.version
+          : bundle.version === 0,
+        "This bundle changed. Reload it to continue.",
+      );
+      check(
+        !products.some((product) => product.id === bundle.id),
+        "A product already uses this id.",
+      );
+      const index = {
+        bundles: (state.bundles ?? []).filter((row) => row.id !== bundle.id),
+        offers: products.flatMap((product) =>
+          (product.offers ?? []).map((offer) => ({
+            id: offer.id,
+            productId: offer.productId,
+            supplier: offer.supplier,
+            stock: offer.stock,
+            status: offer.status,
+          })),
+        ),
+      };
+      const problems = bundleProblems(bundle, index);
+      check(!problems.length, problems[0] ?? "Check the bundle details.");
+      const saved = { ...bundle, version: (existing?.version ?? 0) + 1 };
+      state.bundles = existing
+        ? (state.bundles ?? []).map((row) => (row.id === saved.id ? saved : row))
+        : [saved, ...(state.bundles ?? [])];
+      break;
+    }
     case "view": {
       // A visit is a fact about the person, not a claim about the catalogue: an id that is no
       // longer published is simply not recorded.
