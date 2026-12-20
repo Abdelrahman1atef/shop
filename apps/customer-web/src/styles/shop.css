@@ -289,20 +289,18 @@ dialog .categories button {
 .catalog-heading h1 {
   font-size: 30px;
 }
-.catalog-heading select {
-  font-size: 14px;
-}
 .grid {
   display: grid;
   gap: var(--space-4);
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .product {
+  /* The same card as every other card: one padding, one radius. */
   position: relative;
-  padding: var(--space);
+  padding: var(--card-pad);
   border: 1px solid var(--border);
   background: var(--surface);
-  border-radius: 16px;
+  border-radius: var(--radius);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
