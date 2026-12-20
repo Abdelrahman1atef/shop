@@ -5,4 +5,4 @@ import { installDemoSeed } from "./install";
  * before the app reads its demo data. Safe to import anywhere: it does nothing when a store of
  * its own is already there, and nothing at all in tests.
  */
-installDemoSeed();
+void installDemoSeed();

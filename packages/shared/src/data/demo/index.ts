@@ -6,8 +6,10 @@ export {
   demoShop,
   DEMO_PRODUCTS,
   DEMO_SEED,
+  DEMO_SELLERS,
   DEMO_TODAY,
   type DemoOptions,
 } from "./generate";
 export { demoShopJson, demoStats, installDemoSeed, type DemoStats, type InstallResult } from "./install";
+export { demoSellers, demoSellerId, coreSupplierCount } from "./suppliers";
 export { demoDatasetMarker } from "./marker";

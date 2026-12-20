@@ -1,17 +1,21 @@
 import { defaultBanners, type Category, type Order, type Product, type Shop } from "../../domain/shop";
 import { sampleZones } from "../../domain/delivery";
-import { defaultSuppliers, type SupplierId } from "../../domain/suppliers";
+import type { Supplier, SupplierId } from "../../domain/suppliers";
 import { offerId, type Offer } from "../../domain/offers";
 import { aggregateStage, deliveryFee, type Shipment, type ShipmentItem } from "../../domain/shipments";
 import { samplePages } from "../pages";
 import { sampleCategories } from "../seed";
 import { blueprint, categoryShare, specsFor, type Family } from "./blueprint";
+import { demoSellers } from "./suppliers";
 import { chance, createRng, int, pick, pricePoint, shuffle, weighted, type Rng } from "./rng";
 
 import { DEMO_PRODUCTS, DEMO_SEED, DEMO_TODAY } from "./seed_value";
 export { DEMO_PRODUCTS, DEMO_SEED, DEMO_TODAY };
 
-export type DemoOptions = { products?: number; seed?: number; today?: string };
+/** How many suppliers the demo marketplace simulates: the four built-in ones and 96 more. */
+export const DEMO_SELLERS = 100;
+
+export type DemoOptions = { products?: number; seed?: number; today?: string; suppliers?: number };
 
 /**
  * Extra SKUs per family that a real dental catalogue also carries: the same product in a value
@@ -29,13 +33,18 @@ const presentations: Record<Category, string[]> = {
   Handpieces: ["", "• With LED", "• Borden", "• Midwest"],
 };
 
-/** Which supplier leads a product. Kelancare's own store leads most of the catalogue. */
-const leadSupplier: [SupplierId, number][] = [
-  ["kelancare-supply", 34],
-  ["nile-supply", 29],
-  ["cairo-dental", 21],
-  ["delta-dental", 16],
-];
+/** Which supplier leads a product: the four built-in stores carry most of the catalogue. */
+const builtInLead: Record<string, number> = {
+  "kelancare-supply": 15,
+  "nile-supply": 13,
+  "cairo-dental": 9,
+  "delta-dental": 8,
+};
+
+function leadWeights(sellers: Supplier[]): [string, number][] {
+  const others = sellers.filter((seller) => !(seller.id in builtInLead)).length || 1;
+  return sellers.map((seller) => [seller.id, builtInLead[seller.id] ?? 55 / others]);
+}
 
 /** How a second or third supplier prices the same master product against the lead offer. */
 const rivalMarkup: [number, number][] = [
@@ -139,8 +148,14 @@ function expandCategory(category: Category, rng: Rng, target: number): Draft[] {
   return rows;
 }
 
-function offersFor(draft: Draft, productId: string, rng: Rng): Offer[] {
-  const lead = weighted(rng, leadSupplier);
+function offersFor(
+  draft: Draft,
+  productId: string,
+  rng: Rng,
+  sellers: Supplier[],
+  weights: [string, number][],
+): Offer[] {
+  const lead = weighted(rng, weights);
   const price = pricePoint(draft.priceEgp);
   const leadStock = draft.stock;
   const offers: Offer[] = [
@@ -158,7 +173,10 @@ function offersFor(draft: Draft, productId: string, rng: Rng): Offer[] {
     },
   ];
   const rivals = chance(rng, 0.34) ? (chance(rng, 0.22) ? 2 : 1) : 0;
-  const others = shuffle(rng, leadSupplier.map(([id]) => id).filter((id) => id !== lead)).slice(0, rivals);
+  const others = shuffle(
+    rng,
+    sellers.map((seller) => seller.id).filter((id) => id !== lead),
+  ).slice(0, rivals);
   for (const supplier of others) {
     const [low, high] = pick(rng, rivalMarkup);
     const rivalPrice = pricePoint((price / 100) * (low + rng() * (high - low)));
@@ -181,12 +199,20 @@ function offersFor(draft: Draft, productId: string, rng: Rng): Offer[] {
   return offers;
 }
 
-function toProduct(draft: Draft, id: string, rng: Rng): Product {
-  const offers = offersFor(draft, id, rng);
+function toProduct(
+  draft: Draft,
+  id: string,
+  rng: Rng,
+  sellers: Supplier[],
+  weights: [string, number][],
+  addedAt: string,
+): Product {
+  const offers = offersFor(draft, id, rng, sellers, weights);
   const lead = offers[0];
   return {
     id,
     version: 1,
+    addedAt,
     name: draft.name,
     ar: draft.ar,
     brand: draft.brand,
@@ -262,7 +288,12 @@ function daysBefore(today: string, days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
-function buildOrders(rng: Rng, products: Product[], today: string): Order[] {
+function buildOrders(
+  rng: Rng,
+  products: Product[],
+  today: string,
+  sellers: Supplier[],
+): Order[] {
   const live = products.filter((product) => product.status === "Published" && product.stock > 0);
   const orders: Order[] = [];
   let nextId = 1189;
@@ -293,11 +324,13 @@ function buildOrders(rng: Rng, products: Product[], today: string): Order[] {
       groups.set(offer.supplier, [...(groups.get(offer.supplier) ?? []), item]);
     }
     if (!groups.size) continue;
-    const suppliers = defaultSuppliers();
     const stage = age < 3 ? "Processing" : age < 9 ? "Shipped" : "Delivered";
     const shipments: Shipment[] = [...groups.entries()].map(([supplier, items]) => {
       const zone = sampleZones()[0];
-      const fee = deliveryFee(suppliers.find((row) => row.id === supplier), zone.fee);
+      const fee = deliveryFee(
+        sellers.find((row) => row.id === supplier),
+        zone.fee,
+      );
       const shippedAt = stage === "Processing" ? undefined : iso(daysBefore(today, Math.max(0, age - 1)), 11);
       const deliveredAt = stage === "Delivered" ? iso(daysBefore(today, Math.max(0, age - 3)), 15) : undefined;
       const returns =
@@ -371,6 +404,8 @@ export function demoShop(options: DemoOptions = {}): Shop {
   const total = options.products ?? DEMO_PRODUCTS;
   const today = options.today ?? DEMO_TODAY;
   const rng = createRng(options.seed ?? DEMO_SEED);
+  const sellers = demoSellers(options.suppliers ?? DEMO_SELLERS, options.seed ?? DEMO_SEED);
+  const weights = leadWeights(sellers);
   const categories = sampleCategories();
   const drafts: Draft[] = [];
   for (const category of categories) {
@@ -379,11 +414,22 @@ export function demoShop(options: DemoOptions = {}): Shop {
     drafts.push(...expandCategory(category.template, rng, target));
   }
   const ordered = drafts.sort((a, b) => b.arrival - a.arrival).slice(0, total);
-  const products = ordered.map((draft, index) => toProduct(draft, `D${101 + index}`, rng));
-  const orders = buildOrders(rng, products, today);
+  const newest = Date.UTC(2026, 11, 18, 9, 0, 0);
+  const products = ordered.map((draft, index) =>
+    toProduct(
+      draft,
+      `D${101 + index}`,
+      rng,
+      sellers,
+      weights,
+      // Newest first: the storefront's "New arrivals" row reads the array in order.
+      new Date(newest - index * 3 * 60 * 60 * 1000).toISOString(),
+    ),
+  );
+  const orders = buildOrders(rng, products, today, sellers);
   const cartLines = products.filter((product) => product.status === "Published" && product.stock > 2).slice(4, 7);
   return {
-    suppliers: defaultSuppliers(),
+    suppliers: sellers,
     banners: defaultBanners(),
     zones: sampleZones(),
     addresses: [],
@@ -391,7 +437,7 @@ export function demoShop(options: DemoOptions = {}): Shop {
     proposals: [],
     pages: samplePages(),
     accent: "Ocean",
-    settings: { submissions: true, review: true },
+    settings: { submissions: true, review: true, multiSupplierCart: true },
     saved: products.filter((product) => product.status === "Published").slice(0, 6).map((product) => product.id),
     cart: cartLines.map((product, index) => ({
       id: product.id,

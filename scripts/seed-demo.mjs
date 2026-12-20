@@ -37,6 +37,10 @@ try {
   const { demoShop, demoShopJson, demoStats } = await server.ssrLoadModule(
     "/packages/shared/src/data/demo/index.ts",
   );
+  const { shopSchema } = await server.ssrLoadModule("/packages/shared/src/domain/shop.ts");
+  const { migrate } = await server.ssrLoadModule(
+    "/packages/shared/src/data/migration/migrate.ts",
+  );
 
   const first = performance.now();
   demoShop(options);
@@ -54,14 +58,20 @@ try {
   console.log("products per category");
   for (const [name, count] of Object.entries(stats.categories)) console.log(`  ${name.padEnd(14)} ${count}`);
   console.log("");
-  console.log("offers per supplier (lead / total)");
+  console.log(`suppliers ${stats.suppliers} · offers per supplier (lead / total)`);
   for (const id of Object.keys(stats.offersBySupplier)) {
-    console.log(`  ${id.padEnd(18)} ${String(stats.leadBySupplier[id]).padStart(5)} / ${stats.offersBySupplier[id]}`);
+    console.log(`  ${id.padEnd(28)} ${String(stats.leadBySupplier[id]).padStart(5)} / ${stats.offersBySupplier[id]}`);
   }
   console.log("");
   console.log(`published ${stats.published} · out of stock ${stats.outOfStock} · on offer ${stats.onOffer}`);
   console.log(`with pack ${stats.withPack} · multi-supplier ${stats.multiSupplier}`);
   console.log(`orders ${stats.orders} · shipments ${stats.shipments}`);
+
+  const loadStarted = performance.now();
+  const parsed = JSON.parse(json);
+  const validated = shopSchema.parse(parsed);
+  migrate(validated);
+  console.log(`\nload ${(performance.now() - loadStarted).toFixed(0)} ms (parse + validate + migrate)`);
 
   const out = flag("out", undefined);
   if (out) {

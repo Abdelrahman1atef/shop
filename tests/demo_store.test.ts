@@ -9,7 +9,7 @@ describe("DEMO store", () => {
     const { store } = await import("@shop/shared/data/shop_storage");
     const loaded = store.snapshot();
     expect(loaded.products.length).toBe(400);
-    expect(loaded.suppliers?.length).toBe(4);
+    expect(loaded.suppliers?.length).toBe(100);
     expect(loaded.orders.length).toBe(shop.orders.length);
     // The store migrated the dataset without losing or rewriting a single offer.
     expect(loaded.products.flatMap((product) => product.offers ?? []).length).toBe(

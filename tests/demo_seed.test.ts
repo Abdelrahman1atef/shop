@@ -1,12 +1,16 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { demoShop, DEMO_SEED } from "@shop/shared/data/demo/index";
+import { demoShop, DEMO_SEED, DEMO_SELLERS } from "@shop/shared/data/demo/index";
 import { demoStats } from "@shop/shared/data/demo/index";
 import { migrate } from "@shop/shared/data/migration/migrate";
 import { categories, shopSchema } from "@shop/shared/domain/shop";
 import { offerId } from "@shop/shared/domain/offers";
-import { defaultSuppliers, supplierIds } from "@shop/shared/domain/suppliers";
-import { demoSellerRoster } from "@shop/shared/data/demo/suppliers";
+import { builtInSupplierIds } from "@shop/shared/domain/suppliers";
+import { ok } from "@shop/core/result/result";
+import type { ShopRepository } from "@shop/shared/data/repo/shop_repository";
+import { CatalogLocalDataSource } from "../apps/customer-web/src/features/catalog/data/data_source/local/catalog_local_data_source";
+import { ProductsLocalDataSource } from "@shop/shared/features/products/data/data_source/local/products_local_data_source";
+import { demoSellers } from "@shop/shared/data/demo/suppliers";
 
 const small = () => demoShop({ products: 400 });
 
@@ -33,18 +37,21 @@ describe("DEMO dataset", () => {
   });
 
   it("DEMO fills every category and uses every supplier", () => {
-    const shop = small();
+    const shop = demoShop();
     for (const category of categories) {
       expect(shop.products.some((product) => product.category === category)).toBe(true);
     }
-    for (const supplier of supplierIds) {
+    for (const supplier of shop.suppliers?.map((row) => row.id) ?? []) {
       expect(
         shop.products.some((product) =>
           (product.offers ?? []).some((offer) => offer.supplier === supplier),
         ),
       ).toBe(true);
     }
-    expect(shop.suppliers?.map((supplier) => supplier.id)).toEqual([...supplierIds]);
+    expect(shop.suppliers?.length).toBe(DEMO_SELLERS);
+    expect(shop.suppliers?.slice(0, 4).map((supplier) => supplier.id)).toEqual([
+      ...builtInSupplierIds,
+    ]);
   });
 
   it("DEMO keeps every offer keyed by productId@supplier and in step with its product", () => {
@@ -92,7 +99,7 @@ describe("DEMO dataset", () => {
       const items = (order.shipments ?? []).flatMap((shipment) => shipment.items);
       expect(items.length).toBe(order.items.length);
       for (const shipment of order.shipments ?? []) {
-        expect(supplierIds).toContain(shipment.supplier);
+        expect(shop.suppliers?.map((row) => row.id)).toContain(shipment.supplier);
         for (const item of shipment.items) expect(item.supplier).toBe(shipment.supplier);
       }
     }
@@ -115,29 +122,67 @@ describe("DEMO dataset", () => {
 });
 
 describe("DEMO supplier roster", () => {
-  it("DEMO names the suppliers the registry carries and keeps the core four as they are", () => {
-    const ids = [
-      "kelancare-supply",
-      "nile-supply",
-      "cairo-dental",
-      "delta-dental",
-      ...Array.from({ length: 96 }, (_, index) => `seller-${index + 1}`),
-    ];
-    const roster = demoSellerRoster(ids);
-    expect(roster.map((seller) => seller.id)).toEqual(ids);
-    const core = new Map<string, (typeof roster)[number]>(
-      defaultSuppliers().map((supplier) => [String(supplier.id), supplier]),
-    );
-    for (const seller of roster) {
-      const known = core.get(seller.id);
-      if (known) expect(seller).toEqual(known);
+  it("DEMO names every supplier in the registry and keeps the built-in four as they are", () => {
+    const sellers = demoSellers(DEMO_SELLERS);
+    expect(sellers.length).toBe(100);
+    expect(sellers.slice(0, 4).map((seller) => seller.id)).toEqual([...builtInSupplierIds]);
+    expect(new Set(sellers.map((seller) => seller.id)).size).toBe(100);
+    expect(new Set(sellers.map((seller) => seller.name)).size).toBe(100);
+    for (const seller of sellers) {
       expect(seller.name.length).toBeGreaterThan(2);
       expect(seller.ar.length).toBeGreaterThan(2);
       expect(seller.initials.length).toBe(2);
       expect(seller.prepDays).toBeGreaterThanOrEqual(1);
       expect(seller.returnWindowDays).toBeGreaterThan(0);
+      expect(seller.rating).toBeGreaterThanOrEqual(4);
     }
-    expect(new Set(roster.map((seller) => seller.name)).size).toBe(ids.length);
-    expect(JSON.stringify(demoSellerRoster(ids))).toBe(JSON.stringify(roster));
+    expect(JSON.stringify(demoSellers(DEMO_SELLERS))).toBe(JSON.stringify(sellers));
+  });
+});
+
+describe("DEMO with paging", () => {
+  const repository = (shop: ReturnType<typeof demoShop>) =>
+    ({ read: () => ok(shop) }) as unknown as ShopRepository;
+
+  it("DEMO pages the storefront without repeating or losing a product", () => {
+    const shop = demoShop({ products: 600 });
+    const source = new CatalogLocalDataSource(repository(shop));
+    const pageSize = 24;
+    const first = source.list({ scope: "Shop all", search: "", sort: "Featured", page: 0, pageSize });
+    expect(first.products.length).toBe(pageSize);
+    const published = shop.products.filter((product) => product.status === "Published").length;
+    expect(first.total).toBe(published);
+    const pages = Math.ceil(published / pageSize);
+    const seen = new Set<string>();
+    for (let page = 0; page < pages; page += 1) {
+      const result = source.list({ scope: "Shop all", search: "", sort: "Featured", page, pageSize });
+      expect(result.total).toBe(published);
+      for (const product of result.products) {
+        expect(seen.has(product.id)).toBe(false);
+        seen.add(product.id);
+      }
+    }
+    expect(seen.size).toBe(published);
+    const last = source.list({ scope: "Shop all", search: "", sort: "Featured", page: pages, pageSize });
+    expect(last.products).toEqual([]);
+    expect(last.total).toBe(published);
+  });
+
+  it("DEMO pages a category and the admin product list", () => {
+    const shop = demoShop({ products: 600 });
+    const catalog = new CatalogLocalDataSource(repository(shop));
+    const category = catalog.list({ scope: "Disposables", search: "", sort: "Price low to high", page: 1, pageSize: 10 });
+    expect(category.products.length).toBe(10);
+    const prices = category.products.map((product) => product.price);
+    expect([...prices].sort((a, b) => a - b)).toEqual(prices);
+
+    const admin = new ProductsLocalDataSource(repository(shop));
+    const all = admin.list({ role: "admin", owner: "all", status: "All", query: "" });
+    expect(all.total).toBe(shop.products.length);
+    const offset = admin.list({ role: "admin", owner: "all", status: "All", query: "", limit: 5, offset: 100 });
+    expect(offset.products.length).toBe(5);
+    expect(offset.products.map((product) => product.id)).toEqual(
+      shop.products.slice(100, 105).map((product) => product.id),
+    );
   });
 });

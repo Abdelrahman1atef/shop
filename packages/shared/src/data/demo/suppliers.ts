@@ -1,24 +1,21 @@
-import { defaultSuppliers, type Supplier } from "../../domain/suppliers";
+import {
+  builtInSupplierIds,
+  defaultSuppliers,
+  supplierRegistry,
+  type Supplier,
+} from "../../domain/suppliers";
 import { DEMO_SEED } from "./seed_value";
 import { chance, createRng, int, pick, shuffle } from "./rng";
 
 /**
- * The supplier roster the demo marketplace is generated against. The four core suppliers keep
- * their real identities exactly as the model defines them; every further supplier the model's
- * registry carries gets a plausible Egyptian dental or medical distributor name invented from
- * the seed, so one seed always produces the same roster.
+ * The supplier roster the demo marketplace is generated against.
  *
- * The generator never hardcodes the roster: it takes the ids the model hands it and fills them
- * in here.
+ * The four built-in suppliers keep their exact model identities. Every further supplier is an
+ * invented but plausible Egyptian dental or medical distributor, named deterministically from
+ * the seed, and handed to the model through `supplierRegistry(extra)` so the registry stays the
+ * single source of truth for who may sell.
  */
-export type DemoSeller = Omit<Supplier, "id"> & { id: string };
-
-export const coreSupplierIds = [
-  "kelancare-supply",
-  "nile-supply",
-  "cairo-dental",
-  "delta-dental",
-] as const;
+export const coreSupplierCount = builtInSupplierIds.length;
 
 const places: [string, string][] = [
   ["Cairo", "القاهرة"],
@@ -78,37 +75,34 @@ const slug = (value: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
+/** The supplier id a generated name becomes. */
+export const demoSellerId = (name: string) => slug(name);
+
 /**
- * Every supplier the model's registry names, filled in: the core four untouched, the rest named
- * from the place and trade lists above. Deterministic for a given seed and id order.
+ * The suppliers a demo marketplace of `count` sellers needs, built-ins included and first.
+ * Deterministic: the same count and seed always give the same roster.
  */
-export function demoSellerRoster(ids: readonly string[], seed = DEMO_SEED): DemoSeller[] {
+export function demoSellers(count: number, seed = DEMO_SEED): Supplier[] {
+  const wanted = Math.max(coreSupplierCount, count);
   const rng = createRng(seed ^ 0x5eed);
-  const core = new Map<string, Supplier>(
-    defaultSuppliers().map((supplier) => [String(supplier.id), supplier]),
+  const combos = shuffle(
+    rng,
+    places.flatMap(([place, placeAr]) =>
+      trades.map(([trade, tradeAr]) => ({ place, placeAr, trade, tradeAr })),
+    ),
   );
-  const invented = ids.filter((id) => !core.has(id));
-  const combos = places.flatMap(([place, placeAr]) =>
-    trades.map(([trade, tradeAr]) => ({ place, placeAr, trade, tradeAr })),
-  );
-  const pool = shuffle(rng, combos).slice(0, Math.max(invented.length, 0));
+  const extra: Supplier[] = [];
   const used = new Set<string>();
-  const sellers: DemoSeller[] = [];
-  for (const id of ids) {
-    const known = core.get(id);
-    if (known) {
-      sellers.push(known);
-      continue;
-    }
-    const combo = pool.pop() ?? pick(rng, combos);
-    let name = `${combo.place} ${combo.trade}`;
-    let index = 2;
-    while (used.has(name.toLowerCase())) name = `${combo.place} ${combo.trade} ${index++}`;
-    used.add(name.toLowerCase());
+  for (const combo of combos) {
+    if (coreSupplierCount + extra.length >= wanted) break;
+    const name = `${combo.place} ${combo.trade}`;
+    const id = demoSellerId(name);
+    if (used.has(id)) continue;
+    used.add(id);
     const fee = chance(rng, 0.4) ? int(rng, 2000, 7500) : undefined;
     const prepDays = int(rng, 1, 4);
     const returnWindowDays = pick(rng, [7, 10, 14, 21]);
-    sellers.push({
+    extra.push({
       id,
       name,
       ar: `${combo.placeAr} ${combo.tradeAr}`,
@@ -126,8 +120,8 @@ export function demoSellerRoster(ids: readonly string[], seed = DEMO_SEED): Demo
       returnPolicy: `Unopened items within ${returnWindowDays} days of delivery.`,
     });
   }
-  return sellers;
+  return supplierRegistry(extra);
 }
 
-/** The supplier id the app derives from a generated name, when a registry needs one. */
-export const demoSellerId = (name: string) => slug(name);
+/** The four built-in suppliers, for anything that needs them without a roster. */
+export const coreSellers = defaultSuppliers;
