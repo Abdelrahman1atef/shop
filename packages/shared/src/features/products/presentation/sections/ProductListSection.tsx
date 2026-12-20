@@ -11,6 +11,7 @@ export function ProductListSection({
   paused,
   limit,
   fixedStatus,
+  allOwners,
   onEdit,
   onReject,
 }: {
@@ -18,6 +19,8 @@ export function ProductListSection({
   paused: boolean;
   limit?: number;
   fixedStatus?: string;
+  /** The overview shows every owner's products, whatever filter the products screen left behind. */
+  allOwners?: boolean;
   onEdit: (product: Product) => void;
   onReject: (product: Product) => void;
 }) {
@@ -25,7 +28,7 @@ export function ProductListSection({
   const { shop } = useShop();
   const admin = role === "admin";
   const { owner, status, query, setOwner, setStatus, setQuery } = useProductsStore();
-  const screen = useProductsScreen(role, { limit, status: fixedStatus });
+  const screen = useProductsScreen(role, { allOwners, limit, status: fixedStatus });
   const products = screen.status === "success" ? screen.products : [];
   const all = shop.products.filter((p) => admin || p.owner === role);
   return (

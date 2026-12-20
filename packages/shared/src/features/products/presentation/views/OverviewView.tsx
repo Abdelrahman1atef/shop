@@ -9,11 +9,24 @@ import { OverviewMetricsSection } from "../sections/OverviewMetricsSection";
 import { ProductListSection } from "../sections/ProductListSection";
 import { RejectProductDialog } from "../sections/RejectProductDialog";
 import { ProductEditorView } from "./ProductEditorView";
+import { useProductsStore } from "../../state/products_store";
 
 export function OverviewView({ role }: { role: Role }) {
   const { t } = useLocale();
   const navigate = useNavigate();
   const { shop, clear, error } = useShop();
+  const setOwner = useProductsStore((state) => state.setOwner);
+  const setStatus = useProductsStore((state) => state.setStatus);
+  const setPreserveFilter = useProductsStore((state) => state.setPreserveFilter);
+  /** Admin sees every owner here; the products screen is told the same before it opens. */
+  const openAllProducts = () => {
+    if (role === "admin") {
+      setOwner("all");
+      setStatus("All");
+      setPreserveFilter(true);
+    }
+    navigate("/products");
+  };
   const [edit, open] = useState<Product | "new" | null>(null);
   const [reject, review] = useState<Product | null>(null);
   const paused = role !== "admin" && !shop.settings.submissions;
@@ -46,7 +59,7 @@ export function OverviewView({ role }: { role: Role }) {
       )}
       <div className="between">
         <h3>{t("Recent products")}</h3>
-        <button className="text-link" onClick={() => navigate("/products")}>
+        <button className="text-link" onClick={openAllProducts}>
           {t("View all")}
           <ChevronRight className="direction" size={17} />
         </button>
@@ -55,6 +68,7 @@ export function OverviewView({ role }: { role: Role }) {
         role={role}
         paused={paused}
         limit={6}
+        allOwners={role === "admin"}
         onEdit={open}
         onReject={review}
       />
