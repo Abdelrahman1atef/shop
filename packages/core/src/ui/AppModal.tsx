@@ -18,8 +18,18 @@ export function AppModal({
   const { t } = useLocale();
   useEffect(() => {
     const el = ref.current!;
+    // Remember what had focus, so closing the dialog (Escape, backdrop, cancel or
+    // save) puts the caret back on the control that opened it instead of dropping
+    // it on the body.
+    const openedFrom = document.activeElement as HTMLElement | null;
     el.showModal();
-    return () => el.close();
+    // A dialog that offers a safe choice marks it, and it wins over the close X.
+    const wanted = el.querySelector<HTMLElement>("[data-autofocus]");
+    if (wanted) wanted.focus();
+    return () => {
+      el.close();
+      if (openedFrom && document.contains(openedFrom)) openedFrom.focus();
+    };
   }, []);
   return (
     <dialog
