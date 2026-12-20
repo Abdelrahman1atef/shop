@@ -1,0 +1,223 @@
+import {
+  pagesSchema,
+  bannerIds,
+  bannerId,
+  accents,
+  contentId,
+  copySchema,
+  languages,
+} from "./content";
+import { coordinates, sampleZones, zonesSchema } from "./delivery";
+import { z } from "zod";
+
+export const categories = [
+  "Restorative",
+  "Instruments",
+  "Endodontics",
+  "Disposables",
+  "Equipment",
+  "Orthodontics",
+  "Impression",
+  "Handpieces",
+] as const;
+export const statuses = ["Published", "Pending", "Rejected", "Hidden"] as const;
+export const stages = ["Processing", "Shipped", "Delivered"] as const;
+export type Role = "admin" | "supplier";
+export type Category = (typeof categories)[number];
+const text = z.string().trim().min(1).max(100);
+const categoryId = z.union([
+  z.enum(categories),
+  z.templateLiteral(["cat-", z.string().uuid()]),
+]);
+const upload = z
+  .string()
+  .max(240000)
+  .regex(/^data:image\/(webp|jpeg|png);base64,[a-zA-Z0-9+/]+={0,2}$/);
+const image = z.union([z.int().min(0).max(11), upload]);
+export const bannerSettings = z.object({
+  id: bannerId,
+  visible: z.boolean(),
+  image: upload.optional(),
+  target: z.union([
+    categoryId,
+    z.enum(["Packages", "Shop all", "Offers", "Best sellers", "New arrivals"]),
+  ]),
+  version: z.int().positive(),
+});
+export type Banner = z.infer<typeof bannerSettings>;
+export const defaultBanners = (): Banner[] => [
+  { id: "hero", visible: true, target: "Shop all", version: 1 },
+  { id: "endo", visible: true, target: "Endodontics", version: 1 },
+  { id: "gloves", visible: true, target: "Disposables", version: 1 },
+];
+const categoryLabel = z.string().trim().min(1).max(45);
+export const categorySchema = z.object({
+  id: categoryId,
+  name: categoryLabel,
+  ar: categoryLabel,
+  image,
+  template: z.enum(categories),
+  listed: z.boolean(),
+  version: z.int().nonnegative(),
+});
+export type CatalogCategory = z.infer<typeof categorySchema>;
+export const changeSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("page"),
+    page: contentId,
+    language: z.enum(languages),
+    previous: copySchema,
+    copy: copySchema,
+  }),
+  z.object({ type: z.literal("category"), item: categorySchema }),
+]);
+export type StoreChange = z.infer<typeof changeSchema>;
+export const proposalId = z.string().uuid();
+const proposal = z.object({
+  id: proposalId,
+  change: changeSchema,
+  rejection: z.string().trim().min(1).max(300).optional(),
+});
+const price = z.int().min(1).max(99999999);
+const distinct = (values: string[]) =>
+  new Set(values.map((v) => v.toLowerCase())).size === values.length;
+const groupSchema = z
+  .object({
+    name: text.refine(
+      (name) => !Object.hasOwn(Object.prototype, name) && name !== "prototype",
+    ),
+    values: z.array(text).min(1).max(32).refine(distinct),
+    initial: text,
+  })
+  .refine((g) => g.values.includes(g.initial));
+export type OptionGroup = z.infer<typeof groupSchema>;
+export const optionGroupsSchema = z
+  .array(groupSchema)
+  .max(8)
+  .refine((groups) => distinct(groups.map((g) => g.name)));
+export const packSize = z.int().min(2).max(9999);
+export const packSchema = z
+  .object({ size: packSize, price, original: price.optional() })
+  .refine((v) => !v.original || v.original > v.price);
+export const deliverySchema = z.object({
+  id: z.string().min(1).max(64).optional(),
+  label: z.string().trim().max(40).optional(),
+  country: text.optional(),
+  recipient: text,
+  phone: z
+    .string()
+    .trim()
+    .regex(/^\+?[0-9٠-٩]{7,15}$/),
+  city: text,
+  district: text,
+  address: z.string().trim().min(4).max(200),
+  notes: z.string().trim().max(200),
+  pin: coordinates.optional(),
+});
+export type Delivery = z.infer<typeof deliverySchema>;
+export const detailsSchema = z.object({
+  name: text,
+  ar: text.optional(),
+  brand: text,
+  category: categoryId,
+  optionGroups: optionGroupsSchema.optional(),
+  image,
+  price,
+  original: price.optional(),
+  pack: packSchema.optional(),
+  stock: z.int().min(0).max(9999),
+});
+const product = detailsSchema.extend({
+  id: text,
+  version: z.int(),
+  owner: z.enum(["admin", "supplier"]),
+  status: z.enum(statuses),
+  note: z.string().max(300).optional(),
+  sales: z.int().nonnegative(),
+});
+const line = z.object({
+  packSize: packSize.optional(),
+  id: text,
+  options: z.record(text, text).optional(),
+  quantity: z.int().positive().max(9999),
+});
+const order = z.object({
+  id: text,
+  date: text,
+  stage: z.enum(stages),
+  deliveryFee: z.int().nonnegative().optional(),
+  delivery: deliverySchema.optional(),
+  shippedAt: z.iso.datetime().optional(),
+  deliveredAt: z.iso.datetime().optional(),
+  receivedAt: z.iso.datetime().optional(),
+  items: z
+    .array(
+      line.extend({
+        owner: z.enum(["admin", "supplier"]).optional(),
+        name: text,
+        ar: text.optional(),
+        image,
+        price,
+      }),
+    )
+    .nonempty(),
+});
+const settings = z.object({ submissions: z.boolean(), review: z.boolean() });
+export const shopSchema = z
+  .object({
+    banners: z
+      .array(bannerSettings)
+      .refine(
+        (rows) =>
+          new Set(rows.map((r) => r.id)).size === rows.length &&
+          bannerIds.every((id) => rows.some((b) => b.id === id)),
+      )
+      .default(defaultBanners),
+    zones: zonesSchema.default(sampleZones),
+    addresses: z.array(deliverySchema).default([]),
+    delivery: deliverySchema.optional(),
+    categories: z.array(categorySchema).min(1),
+    proposals: z.array(proposal),
+    pages: pagesSchema,
+    accent: z.enum(accents),
+    products: z.array(product),
+    orders: z.array(order),
+    settings,
+    cart: z.array(line),
+    saved: z.array(text),
+  })
+  .refine((shop) => {
+    const ids = new Set(shop.categories.map((c) => c.id));
+    return (
+      ids.size === shop.categories.length &&
+      shop.banners.every((b) => !!shop.pages[b.id]) &&
+      shop.banners.every(
+        (b) =>
+          !b.target.startsWith("cat-") ||
+          ids.has(b.target as CatalogCategory["id"]),
+      ) &&
+      shop.cart.every((line) => shop.products.some((p) => p.id === line.id)) &&
+      shop.products.every((p) => ids.has(p.category))
+    );
+  });
+export type Shop = z.infer<typeof shopSchema>;
+export type Product = z.infer<typeof product>;
+export type Details = z.infer<typeof detailsSchema>;
+export type Order = z.infer<typeof order>;
+export type Version = Pick<Product, "id" | "version">;
+export function parsePrice(value: string) {
+  if (!/^\d{1,6}(\.\d{1,2})?$/.test(value)) return 0;
+  const [units, cents = ""] = value.split(".");
+  return Number(units) * 100 + Number(cents.padEnd(2, "0"));
+}
+export function deliveryBook(shop: Shop) {
+  return shop.delivery ? [shop.delivery, ...shop.addresses] : shop.addresses;
+}
+export const nextOrderId = (shop: Shop) =>
+  String(Number(shop.orders[0]?.id ?? 1000) + 1);
+export const total = (items: { price: number; quantity: number }[]) =>
+  items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+export const available = (p: Product) =>
+  p.status === "Published" && p.stock > 0;
+export const nextStage = (stage: Order["stage"]): Order["stage"] | undefined =>
+  stages[stages.indexOf(stage) + 1];

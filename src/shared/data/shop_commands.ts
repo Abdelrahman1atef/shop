@@ -1,0 +1,536 @@
+import { quote, zoneSchema, zonesSchema, type Zone } from "../domain/delivery";
+import {
+  customBannerId,
+  bannerCopy,
+  accents,
+  bannerSchema,
+  isPage,
+  type Accent,
+} from "../domain/content";
+import {
+  changeSchema,
+  bannerSettings,
+  deliverySchema,
+  deliveryBook,
+  type Delivery,
+  type Banner,
+  proposalId,
+  type StoreChange,
+  available,
+  detailsSchema,
+  nextOrderId,
+  nextStage,
+  type Shop,
+  type Version,
+  type Details,
+  type Role,
+  type Order,
+} from "../domain/shop";
+import {
+  cartCount,
+  defaults,
+  lineKey,
+  validOptions,
+  configuredName,
+  type Selection,
+} from "../domain/options";
+export type Action =
+  | (StoreChange & { role: Role; requestId?: string })
+  | { type: "decideChange"; role: "admin"; id: string; rejection?: string }
+  | { type: "dismissChange"; role: "supplier"; id: string }
+  | { type: "moveCategory"; role: "admin"; id: string; step: 1 | -1 }
+  | { type: "accent"; value: Accent }
+  | { type: "save"; role: Role; data: Details; existing?: Version }
+  | { type: "review"; target: Version; approve: boolean; note?: string }
+  | { type: "visibility"; target: Version }
+  | { type: "setting"; key: keyof Shop["settings"]; value: boolean }
+  | { type: "favorite"; id: string }
+  | { type: "zone"; role: "admin"; zone: Zone }
+  | {
+      type: "newBanner";
+      role: "admin";
+      banner: Banner;
+      copy: Shop["pages"]["hero"];
+    }
+  | { type: "banner"; role: "admin"; banner: Banner; step?: 1 | -1 }
+  | {
+      type: "quantity";
+      packSize?: number;
+      id: string;
+      value: number;
+      options?: Selection;
+    }
+  | {
+      type: "checkout";
+      date: string;
+      delivery: Delivery;
+      remember: boolean;
+      expectedFee?: number;
+    }
+  | {
+      type: "delivery";
+      delivery?: Delivery;
+      remove?: string;
+      makeDefault?: string;
+    }
+  | { type: "receive"; id: string; date: string }
+  | {
+      type: "advance";
+      role: "admin";
+      date: string;
+      id: string;
+      stage: Order["stage"];
+    };
+
+export class ShopError extends Error {}
+function check(
+  test: unknown,
+  message = "This item changed. Please reopen it.",
+): asserts test {
+  if (!test) throw new ShopError(message);
+}
+function validTime(date: string, previous: string) {
+  return (
+    Number.isFinite(Date.parse(date)) &&
+    new Date(date).toISOString() === date &&
+    Date.parse(date) >= Date.parse(previous)
+  );
+}
+function find(shop: Shop, target: Version) {
+  const p = shop.products.find((p) => p.id === target.id);
+  check(p && p.version === target.version);
+  return p;
+}
+function publishChange(state: Shop, change: StoreChange, publish: boolean) {
+  if (change.type === "page") {
+    check(state.pages[change.page]);
+    const existing = state.pages[change.page][change.language];
+    check(
+      existing.title === change.previous.title &&
+        existing.intro === change.previous.intro &&
+        existing.body === change.previous.body,
+      "This page changed. Reload the saved text to continue.",
+    );
+    check(
+      isPage(change.page) || bannerSchema.safeParse(change.copy).success,
+      "Complete all page fields.",
+    );
+    if (publish) state.pages[change.page][change.language] = change.copy;
+    return;
+  }
+  const item = change.item;
+  const current = state.categories.find((c) => c.id === item.id);
+  check(
+    current
+      ? current.version === item.version
+      : item.version === 0 && item.id.startsWith("cat-"),
+  );
+  check(
+    !state.categories.some(
+      (c) =>
+        c.id !== item.id &&
+        (c.name.toLowerCase() === item.name.toLowerCase() ||
+          c.ar.toLowerCase() === item.ar.toLowerCase()),
+    ),
+    "A category with this name already exists.",
+  );
+  if (publish) {
+    const updated = { ...item, version: item.version + 1 };
+    if (current) Object.assign(current, updated);
+    else state.categories.push(updated);
+  }
+}
+function saveLocation(state: Shop, delivery: Delivery) {
+  const entry = { ...delivery, id: delivery.id ?? "legacy" };
+  if (!state.delivery || state.delivery.id === entry.id) state.delivery = entry;
+  else
+    state.addresses = [
+      entry,
+      ...state.addresses.filter((a) => a.id !== entry.id),
+    ];
+}
+export function apply(current: Shop, action: Action): Shop {
+  const state = structuredClone(current);
+  const { products, settings, cart } = state;
+  switch (action.type) {
+    case "page":
+    case "category": {
+      const supplier = action.role === "supplier";
+      check(supplier || action.role === "admin");
+      check(
+        !supplier || settings.submissions,
+        "Supplier submissions are paused.",
+      );
+      const result = changeSchema.safeParse(action);
+      check(
+        result.success,
+        action.type === "page"
+          ? "Complete all page fields."
+          : "Check the category details.",
+      );
+      const change = result.data;
+      const review = supplier && settings.review;
+      if (supplier) {
+        check(
+          !state.proposals.some(
+            (p) =>
+              p.id === action.requestId ||
+              (!p.rejection &&
+                (change.type === "page"
+                  ? p.change.type === "page" &&
+                    p.change.page === change.page &&
+                    p.change.language === change.language
+                  : p.change.type === "category" &&
+                    (p.change.item.id === change.item.id ||
+                      p.change.item.name.toLowerCase() ===
+                        change.item.name.toLowerCase() ||
+                      p.change.item.ar === change.item.ar))),
+          ),
+          "A change is already waiting for review.",
+        );
+      }
+      publishChange(state, change, !review);
+      if (review) {
+        const id = action.requestId;
+        check(id && proposalId.safeParse(id).success);
+        state.proposals.unshift({ id, change });
+      }
+      break;
+    }
+    case "decideChange": {
+      const proposal = state.proposals.find((p) => p.id === action.id);
+      check(action.role === "admin" && proposal && !proposal.rejection);
+      if (action.rejection !== undefined) {
+        const reason = action.rejection.trim();
+        check(reason && reason.length <= 300);
+        proposal.rejection = reason;
+      } else {
+        publishChange(state, proposal.change, true);
+        state.proposals = state.proposals.filter((p) => p.id !== action.id);
+      }
+      break;
+    }
+    case "dismissChange":
+      check(
+        action.role === "supplier" &&
+          state.proposals.some((p) => p.id === action.id && p.rejection),
+      );
+      state.proposals = state.proposals.filter((p) => p.id !== action.id);
+      break;
+    case "moveCategory": {
+      const from = state.categories.findIndex((c) => c.id === action.id);
+      const to = from + action.step;
+      check(
+        action.role === "admin" &&
+          from >= 0 &&
+          to >= 0 &&
+          to < state.categories.length,
+      );
+      const [category] = state.categories.splice(from, 1);
+      state.categories.splice(to, 0, category);
+      break;
+    }
+    case "zone": {
+      const result = zoneSchema.safeParse(action.zone);
+      check(
+        action.role === "admin" && result.success,
+        "Check your delivery zone.",
+      );
+      const zone = result.data;
+      const old = state.zones.find((z) => z.id === zone.id);
+      check(
+        old
+          ? old.version === zone.version && old.parent === zone.parent
+          : zone.version === 0,
+      );
+      const saved = { ...zone, version: zone.version + 1 };
+      if (old) {
+        // Rebind saved addresses to renamed locations without changing order snapshots.
+        for (const address of deliveryBook(state)) {
+          const { nation, town, area } = quote(
+            state.zones,
+            address.country ?? "Egypt",
+            address.city,
+            address.district,
+          );
+          if (old.id === nation?.id) address.country = zone.name;
+          if (old.id === town?.id)
+            address.city = address.city === old.ar ? zone.ar : zone.name;
+          if (old.id === area?.id)
+            address.district =
+              address.district === old.ar ? zone.ar : zone.name;
+        }
+        Object.assign(old, saved);
+      } else state.zones.push(saved);
+      check(
+        zonesSchema.safeParse(state.zones).success,
+        "Check the parent location and use unique names.",
+      );
+      break;
+    }
+    case "newBanner": {
+      const result = bannerSettings.safeParse(action.banner);
+      const copy = bannerCopy.safeParse(action.copy);
+      check(
+        action.role === "admin" && result.success && copy.success,
+        "Complete all page fields.",
+      );
+      const b = result.data;
+      check(
+        customBannerId.safeParse(b.id).success &&
+          !state.pages[b.id] &&
+          b.version === 1,
+      );
+      check(
+        !b.target.startsWith("cat-") ||
+          state.categories.some((c) => c.id === b.target),
+      );
+      state.banners.push(b);
+      state.pages[b.id] = copy.data;
+      break;
+    }
+    case "banner": {
+      const result = bannerSettings.safeParse(action.banner);
+      check(action.role === "admin" && result.success);
+      const b = result.data;
+      const index = state.banners.findIndex((row) => row.id === b.id);
+      check(index >= 0 && state.banners[index].version === b.version);
+      check(
+        !b.target.startsWith("cat-") ||
+          state.categories.some((c) => c.id === b.target),
+      );
+      const to = index + (action.step ?? 0);
+      check(to >= 0 && to < state.banners.length);
+      state.banners.splice(index, 1);
+      state.banners.splice(to, 0, { ...b, version: b.version + 1 });
+      break;
+    }
+    case "accent":
+      check(accents.includes(action.value));
+      state.accent = action.value;
+      break;
+    case "setting":
+      settings[action.key] = action.value;
+      break;
+    case "save": {
+      const p = action.existing ? find(state, action.existing) : undefined;
+      check(!p || action.role === "admin" || p.owner === "supplier");
+      const supplier = action.role === "supplier";
+      check(
+        !supplier || settings.submissions,
+        "Supplier submissions are paused.",
+      );
+      check(
+        !supplier || p?.status !== "Hidden",
+        "This listing is hidden by the store.",
+      );
+      check(
+        !supplier || settings.review || p?.status !== "Pending",
+        "A change is already waiting for review.",
+      );
+      const result = detailsSchema.safeParse(action.data);
+      check(
+        result.success &&
+          (!result.data.original || result.data.original > result.data.price),
+        "Check the product details.",
+      );
+      const details = result.data;
+      check(
+        state.categories.some((c) => c.id === details.category),
+        "Check the category details.",
+      );
+      const status =
+        supplier && settings.review
+          ? "Pending"
+          : p?.status === "Hidden"
+            ? "Hidden"
+            : "Published";
+      check(
+        !p ||
+          action.role !== "admin" ||
+          p.status === "Published" ||
+          p.status === "Hidden",
+      );
+      if (p) {
+        // Freeze older cart lines before an edit changes the default selection.
+        for (const line of cart)
+          if (line.id === p.id && !line.options) line.options = defaults(p);
+        Object.assign(p, details, {
+          pack: details.pack,
+          original: details.original,
+          status,
+          note: undefined,
+          version: p.version + 1,
+        });
+      } else {
+        products.unshift({
+          ...details,
+          id: "D" + (101 + products.length),
+          owner: action.role,
+          version: 1,
+          status,
+          sales: 0,
+        });
+      }
+      break;
+    }
+    case "review": {
+      const p = find(state, action.target);
+      check(p.status === "Pending");
+      p.status = action.approve ? "Published" : "Rejected";
+      p.note = action.approve ? undefined : action.note?.trim();
+      p.version++;
+      break;
+    }
+    case "visibility": {
+      const p = find(state, action.target);
+      check(p.status === "Hidden" || p.status === "Published");
+      p.status = p.status === "Hidden" ? "Published" : "Hidden";
+      p.version++;
+      break;
+    }
+    case "favorite":
+      check(
+        products.some((p) => p.id === action.id && p.status === "Published"),
+      );
+      state.saved = state.saved.includes(action.id)
+        ? state.saved.filter((id) => id !== action.id)
+        : [action.id, ...state.saved];
+      break;
+    case "quantity": {
+      const p = products.find((p) => p.id === action.id);
+      const value = action.value;
+      const options = action.options ?? (p ? defaults(p) : {});
+      const size = action.packSize ?? 1;
+      const key = lineKey(action.id, options, action.packSize);
+      const line = cart.find(
+        (item) =>
+          item.id === action.id &&
+          lineKey(
+            item.id,
+            item.options ?? (p ? defaults(p) : {}),
+            item.packSize,
+          ) === key,
+      );
+      const used = cartCount(cart, action.id) - (line?.quantity ?? 0) * size;
+      check(
+        value === 0 ||
+          (p &&
+            available(p) &&
+            Number.isInteger(value) &&
+            value > 0 &&
+            validOptions(p, options) &&
+            (action.packSize === undefined ||
+              p.pack?.size === action.packSize) &&
+            used + value * size <= p.stock),
+        "Check the available quantity.",
+      );
+      if (value === 0) state.cart = cart.filter((item) => item !== line);
+      else if (line) Object.assign(line, { quantity: value, options });
+      else
+        cart.push({
+          id: action.id,
+          quantity: value,
+          options,
+          packSize: action.packSize,
+        });
+      break;
+    }
+    case "delivery": {
+      if (action.makeDefault) {
+        const rows = deliveryBook(state);
+        const entry = rows.find((a) => a.id === action.makeDefault);
+        check(entry);
+        state.delivery = entry;
+        state.addresses = rows.filter((a) => a.id !== entry.id);
+      } else if (action.delivery === undefined) {
+        const rows = deliveryBook(state);
+        const id = action.remove ?? state.delivery?.id;
+        const remaining = rows.filter((a) => a.id !== id);
+        state.delivery = remaining.shift();
+        state.addresses = remaining;
+      } else {
+        const result = deliverySchema.safeParse(action.delivery);
+        check(result.success, "Check your delivery details.");
+        saveLocation(state, result.data);
+      }
+      break;
+    }
+    case "checkout": {
+      const details = deliverySchema.safeParse(action.delivery);
+      check(details.success, "Check your delivery details.");
+      const { country = "Egypt", city, district } = details.data;
+      const { fee } = quote(state.zones, country, city, district);
+      check(fee !== undefined, "Delivery is unavailable for this location.");
+      check(
+        action.expectedFee === undefined || fee === action.expectedFee,
+        "Delivery fee changed. Review the total.",
+      );
+      if (action.remember) saveLocation(state, details.data);
+      check(cart.length > 0, "Your cart is empty.");
+      const items = cart.map(({ id, quantity, options, packSize }) => {
+        const units = quantity * (packSize ?? 1);
+        const p = products.find((p) => p.id === id);
+        check(
+          p &&
+            available(p) &&
+            (packSize === undefined || p.pack?.size === packSize) &&
+            units <= p.stock &&
+            validOptions(p, options ?? defaults(p)),
+          "Check the available quantity.",
+        );
+        p.stock -= units;
+        p.sales += units;
+        p.version++;
+        const selection = options ?? defaults(p);
+        return {
+          id,
+          owner: p.owner,
+          options: selection,
+          name: configuredName(p.name, selection),
+          ar: p.ar && configuredName(p.ar, selection),
+          image: p.image,
+          price: packSize ? p.pack!.price : p.price,
+          packSize,
+          quantity,
+        };
+      });
+      state.orders.unshift({
+        id: nextOrderId(state),
+        stage: "Processing",
+        date: action.date,
+        delivery: details.data,
+        deliveryFee: fee,
+        items,
+      });
+      state.cart = [];
+      break;
+    }
+    case "advance": {
+      const order = state.orders.find((o) => o.id === action.id);
+      const stage = nextStage(action.stage);
+      check(
+        action.role === "admin" &&
+          order &&
+          order.stage === action.stage &&
+          stage,
+      );
+      check(validTime(action.date, order.shippedAt ?? order.date));
+      order.stage = stage;
+      if (stage === "Shipped") order.shippedAt = action.date;
+      else order.deliveredAt = action.date;
+      break;
+    }
+    case "receive": {
+      const order = state.orders.find((o) => o.id === action.id);
+      check(
+        order?.stage === "Delivered" &&
+          !order.receivedAt &&
+          validTime(action.date, order.deliveredAt ?? order.date),
+      );
+      order.receivedAt = action.date;
+      break;
+    }
+  }
+  return state;
+}
