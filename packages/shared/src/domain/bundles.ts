@@ -28,6 +28,11 @@ export const bundleSchema = z.object({
   status: z.enum(offerStatuses),
   /** At least one component, and never a bundle: a component names an offer, not a bundle. */
   components: z.array(bundleComponentSchema).min(1).max(20),
+  /**
+   * The academic year a student collection belongs to, 1 to 6. A kit sold to a student carries
+   * it so a first-year and a fourth-year kit never look interchangeable.
+   */
+  year: z.int().min(1).max(6).optional(),
 });
 export type Bundle = z.infer<typeof bundleSchema>;
 
