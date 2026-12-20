@@ -387,3 +387,50 @@ it("keeps a paused supplier's pending product read-only on the reviews screen", 
   expect(within(row).queryByRole("button", { name: "Edit" })).toBeNull();
   expect(row.textContent).toContain("—");
 });
+
+it("keeps the admin overview on all owners and opens all products from View all", async () => {
+  const all = store.snapshot().products.length;
+  mount(<Admin />);
+  const supplierOwned = store
+    .snapshot()
+    .products.filter((product) => product.owner === "supplier").length;
+  expect(supplierOwned).toBeGreaterThan(0);
+  // Recent products on the overview shows every owner, not just the admin's own.
+  await waitFor(() =>
+    expect(document.querySelectorAll(".record").length).toBeGreaterThan(0),
+  );
+  const overviewRows = [...document.querySelectorAll(".record")];
+  expect(
+    overviewRows.some((row) => row.textContent?.includes("Nile Supply")),
+  ).toBe(true);
+  // Visiting the products screen leaves its owner filter behind; the overview ignores it.
+  click("Products");
+  await waitFor(() =>
+    expect(document.querySelectorAll(".record").length).toBeGreaterThan(0),
+  );
+  click("Overview");
+  await waitFor(() =>
+    expect(
+      [...document.querySelectorAll(".record")].some((row) =>
+        row.textContent?.includes("Nile Supply"),
+      ),
+    ).toBe(true),
+  );
+  // View all opens the products screen with every owner selected.
+  click("View all");
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: /All products/ })).toBeTruthy(),
+  );
+  expect(
+    screen
+      .getByRole("button", { name: /All products/ })
+      .getAttribute("aria-pressed"),
+  ).toBe("true");
+  await waitFor(() =>
+    expect(
+      [...document.querySelectorAll(".record")].filter((row) =>
+        row.querySelector(".pill"),
+      ).length,
+    ).toBe(all),
+  );
+});
