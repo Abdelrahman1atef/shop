@@ -99,8 +99,16 @@ describe("HIT-1 target sizes", () => {
     const block = touch.slice(0, touch.indexOf("}"));
     expect(block).toContain("min-inline-size: 44px");
     expect(block).toContain("min-block-size: 44px");
-    for (const sel of [".icon", ".primary", ".pagination-pages button", ".dots button", ".stepper button"]) {
+    for (const sel of [".pagination-pages button", ".dots button", ".stepper button"]) {
       expect(block).toContain(sel);
     }
+    // The controls themselves take their 44px on a phone from primitives.css,
+    // where their height lives; this guard follows them there.
+    const controls = read("packages/core/src/theme/primitives.css");
+    const phone = controls.slice(controls.indexOf("@media (max-width: 768px)"));
+    for (const sel of [".primary", ".secondary", ".danger", ".icon", ".select__trigger"]) {
+      expect(phone).toContain(sel);
+    }
+    expect(phone).toContain("var(--control-h-lg)");
   });
 });
