@@ -14,6 +14,7 @@ import { useAccountingStore } from "../../state/accounting_store";
 import { useLocale } from "@shop/core/i18n";
 import { LineOptions, Photo } from "@shop/core/ui";
 import { lineKey } from "../../../../domain/options";
+import "../styles/accounting.css";
 
 function Breakdown({ orders }: { orders: Order[] }) {
   const { date, t, label, money } = useLocale();
