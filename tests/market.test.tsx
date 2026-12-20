@@ -197,6 +197,65 @@ it("saves an unfinished draft for just one seller", async () => {
     false,
   );
 });
+it("returns a catalog rejection note to the supplier that submitted it", async () => {
+  mount("supplier", "/products");
+  fireEvent.click(await screen.findByText("Submit new product"));
+  for (const field of [
+    "Product name",
+    "Brand",
+    "Category",
+    "Specifications",
+    "Manufacturer reference",
+    "Device document reference",
+  ])
+    fill(field, "Second file");
+  fill("GTIN", "01234567891299");
+  click("Submit for review");
+  mount("admin", "/catalog");
+  fireEvent.click(await screen.findByRole("button", { name: "Second file" }));
+  fill("Feedback for supplier", "Wrong taper");
+  click("Reject");
+  expect(snapshot().submissions[0]).toMatchObject({
+    status: "Rejected",
+    note: "Wrong taper",
+  });
+  mount("supplier", "/products");
+  const history = await screen.findByRole("heading", {
+    name: /Approval history/,
+  });
+  fireEvent.click(
+    within(history.closest("section")!).getByRole("button", {
+      name: "Second file",
+    }),
+  );
+  expect(
+    within(screen.getByRole("dialog")).getByText(/Wrong taper/),
+  ).toBeTruthy();
+});
+it("searches records and reports an empty state", async () => {
+  mount("admin", "/catalog");
+  await screen.findByRole("heading", { name: /Catalog reviews/ });
+  fill("Search Catalog reviews", "Flex file 21");
+  expect(screen.queryByRole("button", { name: "Flex file 20" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Flex file 21" })).toBeTruthy();
+  fill("Search Catalog reviews", "nothing here");
+  expect(screen.getByText("No matching records.")).toBeTruthy();
+});
+it("lists the suppliers for oversight on the admin marketplace tab", async () => {
+  mount("admin", "/applications");
+  const heading = await screen.findByRole("heading", { name: /Suppliers/ });
+  expect(
+    screen.queryByRole("heading", { name: /Supplier applications/ }),
+  ).toBeNull();
+  const section = heading.closest("section")!;
+  expect(within(section).getAllByRole("button")).toHaveLength(3);
+  fireEvent.click(within(section).getByRole("button", { name: "Nile Supply" }));
+  expect(
+    within(screen.getByRole("dialog"))
+      .getByRole("link", { name: "View store" })
+      .getAttribute("href"),
+  ).toBe("/#/market/suppliers/0");
+});
 it("tracks an exact offer, schedules reminders and previews clinic lists without placing orders", () => {
   mount("store", "/item/0-2-2-0-1");
   click("Track price");
