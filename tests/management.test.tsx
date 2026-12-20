@@ -11,6 +11,7 @@ import { Admin } from "../apps/admin-web/src/App";
 import { Supplier } from "../apps/supplier-web/src/App";
 import { Storefront } from "../apps/customer-web/src/App";
 import { store } from "@shop/shared/data/shop_storage";
+import { useShopStore } from "@shop/shared/state/shop_store";
 import { shopSchema, optionGroupsSchema } from "@shop/shared/domain/shop";
 import { salesReport } from "@shop/shared/domain/sales";
 import { seed } from "@shop/shared/data/seed";
@@ -437,4 +438,19 @@ it("keeps the admin overview on all owners and opens all products from View all"
       ).length,
     ).toBe(all),
   );
+});
+
+it("shows a damaged saved snapshot next to the migration queue in admin settings", () => {
+  mount(<Admin />);
+  click("Settings");
+  expect(screen.queryByText("Damaged saved data")).toBeNull();
+  // What the session reports after the store kept an unreadable payload under shop.broken.
+  useShopStore.setState({ damaged: "kept" });
+  mount(<Admin />);
+  click("Settings");
+  expect(screen.getByText("Damaged saved data")).toBeTruthy();
+  expect(
+    screen.getByText(/kept under the shop\.broken key/),
+  ).toBeTruthy();
+  useShopStore.setState({ damaged: null });
 });

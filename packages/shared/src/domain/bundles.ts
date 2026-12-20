@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { offerStatuses } from "./offers";
+import { offerStatuses, type Offer } from "./offers";
 import { supplierId } from "./suppliers";
 
 /**
@@ -33,18 +33,27 @@ export type Bundle = z.infer<typeof bundleSchema>;
 
 export type BundleIndex = {
   bundles: Bundle[];
-  offers: { id: string; productId: string; supplier: string; stock: number }[];
+  /** The component offers, with the status that decides whether they can be sold at all. */
+  offers: {
+    id: string;
+    productId: string;
+    supplier: string;
+    stock: number;
+    status: Offer["status"];
+  }[];
 };
 
 /**
  * How many bundles can be sold: the components' own stock, divided by what each bundle takes.
+ * A component whose offer is not published supplies nothing, so a rejected or pending listing
+ * cannot be sold on inside a bundle.
  */
 export function bundleStock(bundle: Bundle, index: BundleIndex): number {
   if (!bundle.components.length) return 0;
   return Math.min(
     ...bundle.components.map((component) => {
       const offer = index.offers.find((candidate) => candidate.id === component.offerId);
-      if (!offer) return 0;
+      if (!offer || offer.status !== "Published") return 0;
       return Math.floor(offer.stock / component.quantity);
     }),
   );

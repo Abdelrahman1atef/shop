@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { seed } from "@shop/shared/data/seed";
 import { migrate } from "@shop/shared/data/migration/migrate";
 import { shopSchema } from "@shop/shared/domain/shop";
+import { apply } from "@shop/shared/data/shop_commands";
 
 
 const baseline = () => migrate(seed()).shop;
@@ -205,6 +206,64 @@ describe("MIGRATE the marketplace preview", () => {
     expect(imported[0].shipments?.[0].deliveryFee).toBe(2000);
     expect(imported[0].shipments?.[0].items[0].price).toBe(78000);
     expect(twice.shop.orders.length).toBe(once.shop.orders.length);
+  });
+
+  it("MIGRATE labels an imported shipment's fee the way the registry reads it", () => {
+    const shop = migrate(seed(), preview).shop;
+    const shipment = shop.orders.find((order) => order.id === "K-9001")!.shipments![0];
+    // The amount the preview charged is kept, but the source is not claimed as a supplier fee
+    // the supplier does not set.
+    expect(shipment.supplier).toBe("cairo-dental");
+    expect(
+      shop.suppliers!.find((supplier) => supplier.id === "cairo-dental")!.fee,
+    ).toBeUndefined();
+    expect(shipment.deliveryFee).toBe(2000);
+    expect(shipment.feeSource).toBe("zone");
+  });
+
+  it("MIGRATE opens an imported delivered order's return window at import", () => {
+    const delivered = {
+      orders: [
+        {
+          id: "K-9002",
+          deliveries: [
+            {
+              seller: 1,
+              fee: 2000,
+              stage: "Delivered" as const,
+              lines: [
+                {
+                  choice: { product: 2, value: 0, format: 0, pack: false },
+                  price: 78000,
+                  quantity: 2,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      offers: {},
+    };
+    const shop = migrate(seed(), delivered).shop;
+    const order = shop.orders.find((candidate) => candidate.id === "K-9002")!;
+    const shipment = order.shipments![0];
+    expect(shipment.stage).toBe("Delivered");
+    // Delivered at import, so the window is open now rather than closed on a fixed date.
+    expect(Date.now() - Date.parse(shipment.deliveredAt!)).toBeLessThan(60_000);
+    const returned = apply(shop, {
+      type: "return",
+      role: "admin",
+      supplier: shipment.supplier,
+      orderId: order.id,
+      offerId: shipment.items[0].offerId,
+      quantity: 1,
+      reason: "Wrong size",
+      date: new Date().toISOString(),
+    } as never);
+    expect(
+      returned.orders.find((candidate) => candidate.id === order.id)!.shipments![0]
+        .returns,
+    ).toHaveLength(1);
   });
 
   it("MIGRATE flags a duplicate preview mapping instead of overwriting the product", () => {

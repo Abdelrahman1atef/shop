@@ -18,8 +18,10 @@ const listeners = new Set<() => void>();
 let last: string | null = null;
 let current = migrate(seed()).shop;
 /** False until the IndexedDB snapshot has been read, so nothing writes over it unseen. */
-let ready = !hasIndexedDb();
+let ready = !idb;
 let warning = "";
+/** Set when a stored payload could not be read, so the admin can see the copy was kept. */
+let damaged: "kept" | "lost" | null = null;
 let report: MigrationReport | null = null;
 
 /** The preview's own snapshot, read as plain JSON so the store never imports that feature. */
@@ -114,7 +116,7 @@ async function hydrate() {
         localStorage.removeItem(key);
       }
     }
-    if (raw !== null) loadRaw(raw);
+    if (raw !== null) await loadRaw(raw);
   } catch {
     warning = "Saved data could not be read. Changes are temporary.";
   } finally {
@@ -127,12 +129,13 @@ async function hydrate() {
  * Takes a stored snapshot. A payload that cannot be parsed is kept under its own key and
  * reported as damaged, so the data is not silently replaced by the samples.
  */
-function loadRaw(raw: string) {
+async function loadRaw(raw: string) {
   if (raw === last) return;
   // The snapshot as it was before the migration is what makes the migration reversible, so it
-  // is kept before anything is applied.
+  // is kept before anything is applied. Awaited, so a store that refuses the copy says so here
+  // instead of failing unseen.
   try {
-    if (idb) void writeSnapshot(previousSnapshotKey, raw);
+    if (idb) await writeSnapshot(previousSnapshotKey, raw);
     else localStorage.setItem(previousShopStorageKey, raw);
   } catch {
     /* keeping the previous copy is best effort */
@@ -152,11 +155,13 @@ function loadRaw(raw: string) {
     last = raw;
     warning = "";
   } catch {
+    damaged = "lost";
     try {
-      if (idb) void writeSnapshot(brokenSnapshotKey, raw);
+      if (idb) await writeSnapshot(brokenSnapshotKey, raw);
       else localStorage.setItem(`${key}.broken`, raw);
+      damaged = "kept";
     } catch {
-      /* the copy is best effort */
+      /* the copy is best effort; the admin still hears that a payload was unreadable */
     }
     warning = "Saved data is damaged. It was kept for recovery and the samples are showing.";
   }
@@ -182,7 +187,7 @@ if (idb && typeof document !== "undefined") {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
     void readSnapshot(snapshotKey).then((raw) => {
-      if (raw !== null) loadRaw(raw);
+      if (raw !== null) void loadRaw(raw);
     });
   });
 }
@@ -197,6 +202,11 @@ export const store = {
   /** False until the stored snapshot has been read into memory. */
   ready: () => ready,
   warning: () => warning,
+  /**
+   * "kept" when an unreadable payload was copied under the broken key, "lost" when even that
+   * copy failed, null when nothing was damaged. Recovery is manual either way.
+   */
+  damaged: () => damaged,
   /** The last migration's report, including every conflict it flagged for review. */
   migration: () => report,
   send(action: Action | "reset", expected: Shop) {

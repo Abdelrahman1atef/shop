@@ -236,6 +236,7 @@ export const shopSchema = z
             productId: offer.productId,
             supplier: offer.supplier,
             stock: offer.stock,
+            status: offer.status,
           })),
         );
         return (

@@ -288,6 +288,7 @@ describe("Multi-supplier cart setting", () => {
       added.products,
       added.suppliers!,
       zone,
+      added.bundles ?? [],
     );
     expect(order.deliveryFee).toBe(quoted.fee);
   });

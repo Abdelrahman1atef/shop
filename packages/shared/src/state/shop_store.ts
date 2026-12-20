@@ -14,6 +14,8 @@ type ShopStore = {
   screen: ShopScreen;
   /** The migration's conflict queue, for the admin's review screen. */
   migration: import("../data/migration/migrate").MigrationReport | null;
+  /** "kept" or "lost" when the stored snapshot could not be read, so the admin can see it. */
+  damaged: "kept" | "lost" | null;
   warning: string;
   notice: { text: string; failed?: boolean };
   send: (action: Action | "reset", message?: string) => boolean;
@@ -21,13 +23,21 @@ type ShopStore = {
   sync: () => void;
 };
 
+/**
+ * The screen for the snapshot as it stands. Until the stored snapshot is in memory the samples
+ * are the only thing there is, and showing them reads as data loss on a seeded store, so the
+ * session stays loading instead.
+ */
 function current(): ShopScreen {
-  return { status: "success", shop: storage.snapshot() };
+  return storage.ready()
+    ? { status: "success", shop: storage.snapshot() }
+    : { status: "loading" };
 }
 
 export const useShopStore = create<ShopStore>()((set, get) => ({
   screen: current(),
   migration: storage.migration(),
+  damaged: storage.damaged(),
   warning: storage.warning(),
   notice: { text: "" },
   send(action, message = "") {
@@ -38,6 +48,7 @@ export const useShopStore = create<ShopStore>()((set, get) => ({
       set({
         screen: current(),
         migration: storage.migration(),
+        damaged: storage.damaged(),
         warning: storage.warning(),
         notice: { text: message },
       });
@@ -60,7 +71,11 @@ export const useShopStore = create<ShopStore>()((set, get) => ({
     set({ notice: { text: "" } });
   },
   sync() {
-    set({ screen: current(), warning: storage.warning() });
+    set({
+      screen: current(),
+      damaged: storage.damaged(),
+      warning: storage.warning(),
+    });
   },
 }));
 

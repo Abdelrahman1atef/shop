@@ -4,13 +4,18 @@ import { AppSwitch } from "@shop/core/ui";
 import { Dialog } from "@shop/shared/presentation/widgets/AppDialog";
 import { WorkspaceTitle } from "@shop/shared/presentation/widgets/WorkspaceTitle";
 import { accents } from "@shop/shared/domain/content";
-import { useMigrationConflicts, useShop } from "@shop/shared/state/use_shop";
+import {
+  useDamagedSnapshot,
+  useMigrationConflicts,
+  useShop,
+} from "@shop/shared/state/use_shop";
 
 export function SettingsView() {
   const { t } = useLocale();
   const { shop, send, clear } = useShop();
   const [reset, confirm] = useState(false);
   const migration = useMigrationConflicts();
+  const damaged = useDamagedSnapshot();
   const close = () => {
     confirm(false);
     clear();
@@ -97,6 +102,18 @@ export function SettingsView() {
                 </div>
               </div>
             ))}
+          </div>
+        )}
+        {damaged && (
+          <div className="stack setting">
+            <strong>{t("Damaged saved data")}</strong>
+            <p className="muted">
+              {t(
+                damaged === "kept"
+                  ? "The saved store could not be read when this app opened, so the samples were loaded. The damaged copy is kept under the shop.broken key in this browser's storage. Reading it back is a manual step; nothing here restores it."
+                  : "The saved store could not be read and could not be copied when this app opened, so the samples were loaded. There is no copy to restore.",
+              )}
+            </p>
           </div>
         )}
         <button className="secondary" onClick={() => confirm(true)}>

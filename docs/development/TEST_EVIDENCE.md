@@ -1,5 +1,37 @@
 # React storefront prototype verification
 
+## Data model review round · 2026-12-20
+
+Branch `feature/unified-data-model` off main `7ea336f`, parent `8fa2364`; the head is the commit that carries this section. Seven review findings are closed, one of them blocking.
+
+- `npm run verify` exited 0: typecheck for every workspace and the tests, workspace boundaries (3 apps, 2 packages), 162 tests in 19 files with no skips, all three Vite builds, bundle isolation, the `/`, `/admin/`, `/supplier/` path check, and the dependency scan for all three apps.
+- Ten tests were added. Each one was run against a deliberately broken source first and failed there; the break and the failure it produced are listed with the item it covers.
+- No existing assertion was weakened. One existing test was renamed and given a stronger setup, listed under changed tests below.
+- No browser, viewport, RTL or deployment check ran. Independent acceptance is pending.
+
+### Blocking: a bundle cart could not be paid for
+
+`cartDeliveryFee` took the bundles as an optional fifth argument defaulting to `[]`, and `CheckoutView` called it with four arguments. A bundle line then resolved to no supplier, was skipped, the screen quoted a fee of 0, and `apply` rejected every attempt with "Delivery fee changed. Review the total." The parameter is now required, so the compiler catches every caller, and the view passes `shop.bundles ?? []`.
+
+- New test `charges a bundle cart the fee the order is written with, not the zone fee alone` runs a bundle cart through the checkout screen and asserts the order is placed with the bundle supplier's own fee. Broken source (the view passing `[]` again): `expected 6 to be 7`, because the order was refused.
+- `tests/shop.test.ts` passes `added.bundles ?? []` at its one call site; that is a call change, not an assertion change.
+
+### The other six findings
+
+1. **Ready flag.** `let ready = !hasIndexedDb()` derived the flag from a second call while the guard used `const idb`; it is now `!idb`. Covered by the loading test below.
+2. **The IndexedDB stand-in.** It now supports a database that will not open (`openFails`), a write whose transaction aborts (`writeFails`), and a database that opens without the store (`storeExists: false`), and it records the stores the upgrade creates. Five tests cover the paths that protect the user's data: a failing write (in memory only, `warning` says "could not be stored"), a failing open (samples usable, `warning` says "could not be read"), a damaged payload (kept under `shop.broken`, `damaged() === "kept"`), the store being created on upgrade, and the session reporting `loading` until the snapshot is in memory. Breaks: ignoring the write rejection, an empty open `catch`, no `createObjectStore`, no `shop.broken` copy, and `current()` always returning success. Each failed its own test (`expected '' to contain 'could not be stored'`, `expected '' to contain 'could not be read'`, `expected [] to deeply equal [ 'snapshots' ]`, `expected undefined to be '{ not a shop'`, `expected 'success' to be 'loading'`).
+3. **`PREVIEW_DELIVERED_AT`.** The fixed 2026-12-05 closed an imported delivered order's 14-day window on 19 December, so nothing on an imported delivered order could be returned. A delivered shipment is now dated at import, so the window opens then. New test `MIGRATE opens an imported delivered order's return window at import` asserts the delivery is within a minute of the run and that a return dated now is accepted. Broken source (the fixed date restored): `expected 1311753746 to be less than 60000`.
+4. **`bundleAvailable`.** The docstring promised "every component is published and in stock" while only stock was read, and `BundleIndex` carried no status, so a rejected primary offer still sold inside a bundle. `BundleIndex.offers` now carries the offer status and `bundleStock` counts an unpublished component as zero. New test `BUNDLE is unavailable when a component is not published, even with stock`. Broken source (status check removed): `expected 5 to be +0`.
+5. **`feeSource` on imported shipments.** Every imported shipment was labelled `"supplier"`, so Cairo Dental's imported 2000 claimed a supplier fee the registry does not set. The amount is still kept as charged; the source is now read the way the domain reads it, the supplier's own fee when it sets one and the zone fee otherwise. New test `MIGRATE labels an imported shipment's fee the way the registry reads it` (Cairo has no fee, so the source is `zone`). Broken source (hardcoded `"supplier"`): `expected 'supplier' to be 'zone'`.
+6. **First render.** `shop_store.current()` returned the sample snapshot before the stored one was read, so a seeded store flashed the samples. It now returns `loading` until `store.ready()`, which `ShopGate` already renders, and the gate's docstring says so. Covered by `STORAGE reports loading until the stored snapshot is in memory`.
+7. **`shop.broken`.** The copy is now awaited, so a store that refuses it is reported instead of failing unseen, and the session carries `damaged: "kept" | "lost" | null`. Admin settings shows it next to the migration queue, in both languages, and says plainly that reading the copy back is a manual step that nothing in the app performs. New test `shows a damaged saved snapshot next to the migration queue in admin settings`. Broken source (panel removed): `Unable to find an element with the text: Damaged saved data`.
+
+### Changed tests
+
+- `STORAGE keeps the snapshot it replaces, so a migration stays reversible` becomes `STORAGE keeps the snapshot it replaces when a send replaces it`. Before: load, send, then assert `shop.previous` holds the loaded snapshot, which the load itself had already written. After: the test deletes `shop.previous` once the load is done and then sends, so the assertion can only pass if the send wrote the copy. Why: the old test could not tell a load-time backup from a send-time backup. Broken source (send no longer keeping the previous snapshot): `SyntaxError: "undefined" is not valid JSON` at the `shop.previous` assertion, because nothing had written that key.
+- `tests/bundles.test.ts` `indexOf` gains `status: offer.status` so the fixture matches `BundleIndex`; no assertion changed.
+- `tests/migration.test.ts` imports `apply` to run the return through the real command.
+
 ## Marketplace preview removal · 2026-12-20
 
 Branch `chore/remove-marketplace-preview` off main `e3a90ed`, head `4cb9e30`. The preview routes, screens, strip and links were removed from all three apps; the preview data module stays.

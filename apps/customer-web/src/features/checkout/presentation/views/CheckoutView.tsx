@@ -33,6 +33,7 @@ export function CheckoutView() {
           shop.products,
           shop.suppliers ?? [],
           fee,
+          shop.bundles ?? [],
         ).fee;
   const signature = cartSignature(shop, lines);
   const [reviewed, review] = useState(signature);

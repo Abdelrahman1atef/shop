@@ -501,6 +501,7 @@ export function apply(current: Shop, action: Action): Shop {
               productId: offer.productId,
               supplier: offer.supplier,
               stock: offer.stock,
+              status: offer.status,
             })),
           ),
         };
@@ -658,6 +659,7 @@ export function apply(current: Shop, action: Action): Shop {
                 productId: offer.productId,
                 supplier: offer.supplier,
                 stock: offer.stock,
+                status: offer.status,
               })),
             ),
           };

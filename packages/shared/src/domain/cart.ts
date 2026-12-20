@@ -18,6 +18,7 @@ export function bundleIndex(shop: Shop): BundleIndex {
         productId: offer.productId,
         supplier: offer.supplier,
         stock: offer.stock,
+        status: offer.status,
       })),
     ),
   };

@@ -5,6 +5,7 @@ import { migrate } from "@shop/shared/data/migration/migrate";
 import { shopSchema } from "@shop/shared/domain/shop";
 import { apply } from "@shop/shared/data/shop_commands";
 import {
+  bundleAvailable,
   bundleProblems,
   bundleStock,
   type Bundle,
@@ -19,6 +20,7 @@ const indexOf = (shop: ReturnType<typeof baseline>) => ({
       productId: offer.productId,
       supplier: offer.supplier,
       stock: offer.stock,
+      status: offer.status,
     })),
   ),
 });
@@ -106,6 +108,26 @@ describe("BUNDLE stock", () => {
       Math.floor(offers[1].stock / 1),
     );
     expect(bundleStock(kit, indexOf(shop))).toBe(expected);
+  });
+
+  it("BUNDLE is unavailable when a component is not published, even with stock", () => {
+    const shop = baseline();
+    const offers = kelancareOffers(shop);
+    const kit = bundle({
+      components: [{ offerId: offers[0].id, quantity: 1 }],
+    });
+    const rejected = {
+      bundles: [kit],
+      offers: indexOf(shop).offers.map((offer) =>
+        offer.id === offers[0].id
+          ? { ...offer, stock: 5, status: "Rejected" as const }
+          : offer,
+      ),
+    };
+    expect(bundleStock(kit, rejected)).toBe(0);
+    expect(bundleAvailable(kit, rejected)).toBe(false);
+    // The same component published again is what makes the bundle sellable.
+    expect(bundleAvailable(kit, indexOf(shop))).toBe(true);
   });
 
   it("BUNDLE is unavailable when a component runs out", () => {

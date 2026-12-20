@@ -92,7 +92,7 @@ export function cartDeliveryFee(
   products: { id: string; offers?: Offer[] }[],
   suppliers: Supplier[],
   zoneFee: number,
-  bundles: { id: string; supplier: string }[] = [],
+  bundles: { id: string; supplier: string }[],
 ): { fee: number; shipments: { supplier: SupplierId; fee: number; source: "supplier" | "zone" }[] } {
   const byId = new Map(products.map((product) => [product.id, product]));
   const owners = new Map<SupplierId, { fee: number; source: "supplier" | "zone" }>();

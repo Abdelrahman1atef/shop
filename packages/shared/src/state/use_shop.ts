@@ -59,3 +59,11 @@ export function useShopNotice() {
 export function useMigrationConflicts() {
   return useShopStore((state) => state.migration);
 }
+
+/**
+ * Whether a stored snapshot could not be read, and whether the damaged copy was kept. Recovery
+ * is manual, so the admin settings screen shows this next to the conflict queue.
+ */
+export function useDamagedSnapshot() {
+  return useShopStore((state) => state.damaged);
+}

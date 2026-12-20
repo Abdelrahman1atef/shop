@@ -17,10 +17,9 @@ import {
   supplierForPreviewSeller,
 } from "./mappings";
 
-/** Preview orders carry no dates, so they share one, and deliveries get a real delivery time. */
+/** Preview orders carry no dates, so they share one, and deliveries get a real ship time. */
 const PREVIEW_ORDER_DATE = "2026-12-01";
 const PREVIEW_SHIPPED_AT = "2026-12-03T10:00:00.000Z";
-const PREVIEW_DELIVERED_AT = "2026-12-05T10:00:00.000Z";
 
 /** One record the migration could not decide, shown to a reviewer instead of being guessed. */
 export type MigrationConflict = {
@@ -288,6 +287,8 @@ export function migrate(shop: Shop, preview?: PreviewShape | null): Migration {
   // Preview orders, imported once, keyed by their own id. Anything the maps cannot place is
   // flagged and left out rather than pointed at a default supplier or product.
   const cancelled: string[] = [];
+  // One timestamp for the import, so every shipment it brings in shares the same delivery time.
+  const importedAt = new Date().toISOString();
   for (const order of preview?.orders ?? []) {
     if (orders.some((existing) => existing.id === order.id)) continue;
     if (order.deliveries.some((delivery) => delivery.stage === "Cancelled")) {
@@ -342,13 +343,18 @@ export function migrate(shop: Shop, preview?: PreviewShape | null): Migration {
       shipments.push({
         supplier,
         stage,
-        // The preview charged its own per-seller fee, so the source is that supplier's rule,
-        // not whatever today's supplier config would say.
+        // The preview charged its own per-seller fee and that amount is kept. The source is
+        // labelled the way the registry reads it: the supplier's own fee when it sets one, the
+        // zone fee otherwise, so a shipment never claims a fee its supplier does not charge.
         deliveryFee: delivery.fee,
-        feeSource: "supplier" as const,
-        // Imported orders share one date, so a delivered shipment needs a real delivery time or
-        // its return window would already be closed.
-        deliveredAt: stage === "Delivered" ? PREVIEW_DELIVERED_AT : undefined,
+        feeSource: feeFor(
+          suppliers.find((candidate) => candidate.id === supplier),
+          shop,
+        ).source,
+        // Imported orders share one date, so a delivered shipment opens its return window when
+        // the order is imported. A fixed calendar date would already be past and the customer
+        // could never return anything on an imported delivered order.
+        deliveredAt: stage === "Delivered" ? importedAt : undefined,
         shippedAt: stage === "Delivered" ? PREVIEW_SHIPPED_AT : undefined,
         items,
         returns: [],
