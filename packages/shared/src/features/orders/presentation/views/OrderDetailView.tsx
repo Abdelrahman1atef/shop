@@ -70,7 +70,7 @@ export function OrderDetailView() {
             <h1>
               {t("Order")} #{order.id}
             </h1>
-            <OrderDetailsSection order={order} />
+            <OrderDetailsSection order={order} buyAgain />
             <button className="text-link" onClick={() => openScope("Shop all")}>
               {t("Continue shopping")}
             </button>

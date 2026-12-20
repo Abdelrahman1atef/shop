@@ -1,6 +1,16 @@
 import { quote, zoneSchema, zonesSchema, type Zone } from "../domain/delivery";
-import { bundleAvailable, bundleById, bundleStock } from "../domain/bundles";
+import {
+  bundleAvailable,
+  bundleById,
+  bundleProblemKey,
+  bundleProblems,
+  bundleSchema,
+  bundleStock,
+  type Bundle,
+} from "../domain/bundles";
 import { offerId } from "../domain/offers";
+import { listCartLines, listKey, purchasingListSchema } from "../domain/lists";
+import { afterVisit } from "../domain/recent";
 import { aggregateStage, deliveryFee } from "../domain/shipments";
 import { activeSupplierId, defaultSuppliers, type SupplierId } from "../domain/suppliers";
 import { supplierForOwner } from "./migration/mappings";
@@ -51,6 +61,21 @@ export type Action =
   | { type: "visibility"; role: Role; target: Version }
   | { type: "setting"; role: Role; key: keyof Shop["settings"]; value: boolean }
   | { type: "favorite"; id: string }
+  | { type: "follow"; supplier: string }
+  | { type: "view"; id: string }
+  | {
+      /**
+       * Saves or removes a bundle. A bundle is its own sellable unit, so it is authored on its own
+       * rather than through a product: the same shape as a product save, with the same ownership
+       * rule — a supplier writes only its own, the admin writes any.
+       */
+      type: "bundle";
+      role: Role;
+      /** The supplier workspace acting; ignored for the admin. */
+      supplier?: string;
+      bundle: Bundle;
+      remove?: boolean;
+    }
   | { type: "zone"; role: "admin"; zone: Zone }
   | {
       type: "newBanner";
@@ -69,6 +94,36 @@ export type Action =
       id: string;
       value: number;
       options?: Selection;
+    }
+  | { type: "listCreate"; id: string; name: string }
+  | { type: "listRename"; id: string; name: string }
+  | { type: "listDelete"; id: string }
+  | {
+      type: "listAdd";
+      listId: string;
+      id: string;
+      offerId?: string;
+      options?: Selection;
+      packSize?: number;
+      quantity?: number;
+    }
+  | { type: "listQuantity"; listId: string; key: string; quantity: number }
+  | { type: "listRemove"; listId: string; key: string }
+  | { type: "listToCart"; listId: string }
+  | {
+      /**
+       * Buys a set of already-purchased lines again. Each line names the exact offer that was
+       * bought, and a line whose offer is gone is skipped rather than filled from another seller.
+       */
+      type: "reorder";
+      lines: {
+        id: string;
+        bundleId?: string;
+        offerId?: string;
+        options?: Selection;
+        packSize?: number;
+        quantity: number;
+      }[];
     }
   | {
       type: "checkout";
@@ -206,6 +261,104 @@ function saveLocation(state: Shop, delivery: Delivery) {
       ...state.addresses.filter((a) => a.id !== entry.id),
     ];
 }
+/**
+ * Adds already-chosen lines to the cart: the exact offer each line names, clamped to the stock that
+ * is left, and still one supplier per cart unless the admin allows mixing. A line whose offer
+ * cannot be bought is skipped rather than replaced, which is what keeps "buy this again" and "add
+ * this list" from quietly buying a different seller's listing.
+ *
+ * `firstOffer` is for a caller that means "this product" rather than "this listing": a personal
+ * list entry saved without a supplier resolves to the product's first offer.
+ */
+type PurchasedLine = {
+  id: string;
+  bundleId?: string;
+  offerId?: string;
+  options?: Selection;
+  packSize?: number;
+  quantity: number;
+};
+
+function addPurchasedLines(
+  state: Shop,
+  lines: PurchasedLine[],
+  { firstOffer = false }: { firstOffer?: boolean } = {},
+) {
+  const { products, cart, settings } = state;
+  const index = {
+    bundles: state.bundles ?? [],
+    offers: products.flatMap((product) =>
+      (product.offers ?? []).map((offer) => ({
+        id: offer.id,
+        productId: offer.productId,
+        supplier: offer.supplier,
+        stock: offer.stock,
+        status: offer.status,
+      })),
+    ),
+  };
+  const suppliers = new Set(
+    cart.map((item) =>
+      item.bundleId
+        ? bundleById(state.bundles ?? [], item.bundleId)?.supplier
+        : products
+            .find((candidate) => candidate.id === item.id)
+            ?.offers?.find((offer) => offer.id === item.offerId)?.supplier,
+    ),
+  );
+  for (const line of lines) {
+    const quantity = Math.max(1, Math.floor(line.quantity));
+    if (line.bundleId) {
+      const kit = bundleById(state.bundles ?? [], line.bundleId);
+      if (!kit || !bundleAvailable(kit, index)) continue;
+      if (!settings.multiSupplierCart && suppliers.size > 0 && !suppliers.has(kit.supplier))
+        continue;
+      const room = bundleStock(kit, index);
+      const existing = cart.find((item) => item.bundleId === kit.id);
+      const value = Math.min((existing?.quantity ?? 0) + quantity, room);
+      if (value <= 0) continue;
+      if (existing) existing.quantity = value;
+      else cart.push({ id: kit.id, bundleId: kit.id, quantity: value });
+      suppliers.add(kit.supplier);
+      continue;
+    }
+    const product = products.find((candidate) => candidate.id === line.id);
+    const offer = line.offerId
+      ? product?.offers?.find((candidate) => candidate.id === line.offerId)
+      : firstOffer
+        ? product?.offers?.[0]
+        : undefined;
+    if (!product || !offer) continue;
+    if (offer.status !== "Published" || offer.stock <= 0) continue;
+    const options = line.options ?? defaults(product);
+    if (!validOptions(product, options)) continue;
+    if (line.packSize !== undefined && product.pack?.size !== line.packSize) continue;
+    if (!settings.multiSupplierCart && suppliers.size > 0 && !suppliers.has(offer.supplier))
+      continue;
+    const key = lineKey(line.id, options, line.packSize, offer.id);
+    const existing = cart.find(
+      (item) =>
+        item.id === line.id &&
+        lineKey(item.id, item.options ?? defaults(product), item.packSize, item.offerId) === key,
+    );
+    const size = line.packSize ?? 1;
+    const used = cartCount(cart, line.id) - (existing?.quantity ?? 0) * size;
+    const room = Math.max(0, Math.floor((offer.stock - used) / size));
+    const value = (existing?.quantity ?? 0) + Math.min(quantity, room);
+    if (value <= 0) continue;
+    if (existing) Object.assign(existing, { quantity: value, options, offerId: offer.id });
+    else
+      cart.push({
+        id: line.id,
+        quantity: value,
+        options,
+        packSize: line.packSize,
+        offerId: offer.id,
+      });
+    suppliers.add(offer.supplier);
+  }
+}
+
 export function apply(current: Shop, action: Action): Shop {
   const state = structuredClone(current);
   const { products, settings, cart } = state;
@@ -488,6 +641,89 @@ export function apply(current: Shop, action: Action): Shop {
         ? state.saved.filter((id) => id !== action.id)
         : [action.id, ...state.saved];
       break;
+    case "bundle": {
+      const acting = action.role === "admin" ? undefined : (action.supplier ?? activeSupplierId);
+      const existing = bundleById(state.bundles ?? [], action.bundle.id);
+      const owns = (supplier: string) => action.role === "admin" || supplier === acting;
+      if (action.remove) {
+        check(existing, "This bundle is no longer here.");
+        check(owns(existing!.supplier), "This bundle belongs to another supplier.");
+        check(
+          existing!.version === action.bundle.version,
+          "This bundle changed. Reload it to continue.",
+        );
+        state.bundles = (state.bundles ?? []).filter(
+          (bundle) => bundle.id !== existing!.id,
+        );
+        break;
+      }
+      // Name the field that is missing rather than one sentence for every failure: an editor that
+      // says "check the details" leaves a person guessing which of six fields to look at.
+      check(action.bundle.name.trim().length > 0, "Give the bundle a name.");
+      check(action.bundle.price > 0, "Set a price for the bundle.");
+      check(
+        action.bundle.components.length > 0,
+        "Add at least one offer to the bundle.",
+      );
+      const parsed = bundleSchema.safeParse(action.bundle);
+      check(parsed.success, "Check the bundle details.");
+      const bundle = parsed.data;
+      check(owns(bundle.supplier), "This bundle belongs to another supplier.");
+      check(
+        existing
+          ? existing.version === bundle.version
+          : bundle.version === 0,
+        "This bundle changed. Reload it to continue.",
+      );
+      check(
+        !products.some((product) => product.id === bundle.id),
+        "A product already uses this id.",
+      );
+      const index = {
+        bundles: (state.bundles ?? []).filter((row) => row.id !== bundle.id),
+        offers: products.flatMap((product) =>
+          (product.offers ?? []).map((offer) => ({
+            id: offer.id,
+            productId: offer.productId,
+            supplier: offer.supplier,
+            stock: offer.stock,
+            status: offer.status,
+          })),
+        ),
+      };
+      const problems = bundleProblems(bundle, index);
+      check(
+        !problems.length,
+        bundleProblemKey(problems[0] ?? "Check the bundle details."),
+      );
+      const saved = { ...bundle, version: (existing?.version ?? 0) + 1 };
+      state.bundles = existing
+        ? (state.bundles ?? []).map((row) => (row.id === saved.id ? saved : row))
+        : [saved, ...(state.bundles ?? [])];
+      break;
+    }
+    case "view": {
+      // A visit is a fact about the person, not a claim about the catalogue: an id that is no
+      // longer published is simply not recorded.
+      if (
+        !products.some(
+          (product) => product.id === action.id && product.status === "Published",
+        )
+      )
+        break;
+      state.recentlyViewed = afterVisit(state.recentlyViewed, action.id);
+      break;
+    }
+    case "follow": {
+      check(
+        (state.suppliers ?? []).some((supplier) => supplier.id === action.supplier),
+        "This supplier is no longer here.",
+      );
+      state.followedSuppliers = state.followedSuppliers.includes(action.supplier)
+        ? state.followedSuppliers.filter((id) => id !== action.supplier)
+        : [action.supplier, ...state.followedSuppliers];
+      break;
+    }
     case "quantity": {
       if (action.bundleId) {
         const kit = (state.bundles ?? []).find(
@@ -635,6 +871,96 @@ export function apply(current: Shop, action: Action): Shop {
         check(result.success, "Check your delivery details.");
         saveLocation(state, result.data);
       }
+      break;
+    }
+    case "listCreate": {
+      const name = action.name.trim();
+      check(name.length > 0 && name.length <= 60, "Give the list a name.");
+      check(
+        !state.lists.some((list) => list.name.toLowerCase() === name.toLowerCase()),
+        "A list with this name already exists.",
+      );
+      const list = purchasingListSchema.safeParse({
+        id: action.id,
+        name,
+        createdAt: new Date().toISOString(),
+        items: [],
+      });
+      check(list.success, "Give the list a name.");
+      state.lists = [list.data, ...state.lists];
+      break;
+    }
+    case "listRename": {
+      const list = state.lists.find((row) => row.id === action.id);
+      const name = action.name.trim();
+      check(list, "This list is no longer here.");
+      check(name.length > 0 && name.length <= 60, "Give the list a name.");
+      check(
+        !state.lists.some(
+          (row) => row.id !== list!.id && row.name.toLowerCase() === name.toLowerCase(),
+        ),
+        "A list with this name already exists.",
+      );
+      list!.name = name;
+      break;
+    }
+    case "listDelete": {
+      check(
+        state.lists.some((row) => row.id === action.id),
+        "This list is no longer here.",
+      );
+      state.lists = state.lists.filter((row) => row.id !== action.id);
+      break;
+    }
+    case "listAdd": {
+      const list = state.lists.find((row) => row.id === action.listId);
+      check(list, "This list is no longer here.");
+      const product = products.find((candidate) => candidate.id === action.id);
+      check(product && product.status === "Published", "This product is not available.");
+      const offer = action.offerId
+        ? product!.offers?.find((candidate) => candidate.id === action.offerId)
+        : product!.offers?.[0];
+      const entry = {
+        id: action.id,
+        offerId: offer?.id,
+        options: action.options ?? defaults(product!),
+        packSize: action.packSize,
+        quantity: Math.max(1, Math.floor(action.quantity ?? 1)),
+      };
+      const key = listKey(entry);
+      const existing = list!.items.find((item) => listKey(item) === key);
+      if (existing) existing.quantity = Math.min(9999, existing.quantity + entry.quantity);
+      else {
+        check(list!.items.length < 200, "This list is full.");
+        list!.items.push(entry);
+      }
+      break;
+    }
+    case "listQuantity": {
+      const list = state.lists.find((row) => row.id === action.listId);
+      check(list, "This list is no longer here.");
+      const item = list!.items.find((row) => listKey(row) === action.key);
+      check(item, "This item changed. Reload the list.");
+      if (action.quantity <= 0) list!.items = list!.items.filter((row) => row !== item);
+      else item!.quantity = Math.min(9999, Math.floor(action.quantity));
+      break;
+    }
+    case "listRemove": {
+      const list = state.lists.find((row) => row.id === action.listId);
+      check(list, "This list is no longer here.");
+      list!.items = list!.items.filter((row) => listKey(row) !== action.key);
+      break;
+    }
+    case "listToCart": {
+      const list = state.lists.find((row) => row.id === action.listId);
+      check(list, "This list is no longer here.");
+      // A list entry saved without a supplier means "this product", so its first offer is right;
+      // a bought line (see `reorder`) never takes that liberty.
+      addPurchasedLines(state, listCartLines(state, list!), { firstOffer: true });
+      break;
+    }
+    case "reorder": {
+      addPurchasedLines(state, action.lines);
       break;
     }
     case "checkout": {

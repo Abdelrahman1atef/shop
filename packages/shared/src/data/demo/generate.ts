@@ -3,6 +3,7 @@ import { sampleZones } from "../../domain/delivery";
 import type { Supplier, SupplierId } from "../../domain/suppliers";
 import { offerId, type Offer } from "../../domain/offers";
 import { aggregateStage, deliveryFee, type Shipment, type ShipmentItem } from "../../domain/shipments";
+import type { Bundle } from "../../domain/bundles";
 import { samplePages } from "../pages";
 import { sampleCategories } from "../seed";
 import {
@@ -495,6 +496,77 @@ function buildOrders(
  * master products with one or more supplier offers each, a year of order history split into
  * per-supplier shipments, and a cart that spans suppliers. Pure and deterministic per seed.
  */
+
+/**
+ * Kits sold to students: curated sets of real products from one supplier, priced as one unit and
+ * tagged with the academic year they are for. A kit is a bundle — several different products sold
+ * together — so the cart, checkout and shipment grouping already know what to do with it.
+ */
+const kitNames: Record<number, [string, string, string[]]> = {
+  1: [
+    "Year 1 Pre-clinical Kit",
+    "حقيبة السنة الأولى — ما قبل الإكلينيكي",
+    ["Disposables", "Instruments", "Impression"],
+  ],
+  2: [
+    "Year 2 Restorative Kit",
+    "حقيبة السنة الثانية — الترميم",
+    ["Restorative", "Instruments", "Disposables"],
+  ],
+  3: [
+    "Year 3 Endodontics Kit",
+    "حقيبة السنة الثالثة — علاج الجذور",
+    ["Endodontics", "Instruments", "Disposables"],
+  ],
+  4: [
+    "Year 4 Clinical Kit",
+    "حقيبة السنة الرابعة — الإكلينيكي",
+    ["Handpieces", "Restorative", "Orthodontics"],
+  ],
+};
+
+export function demoKits(products: Product[], sellers: Supplier[], rng: Rng): Bundle[] {
+  const kits: Bundle[] = [];
+  for (const [year, [name, ar, wanted]] of Object.entries(kitNames)) {
+    // One supplier per kit: the bundle model allows no mixing, and a student collects one order.
+    const supplier = sellers[Number(year) - 1] ?? sellers[0];
+    const pool = products.filter((product) => {
+      if (product.status !== "Published") return false;
+      if (!wanted.includes(product.category as string)) return false;
+      return (product.offers ?? []).some(
+        (offer) => offer.supplier === supplier.id && offer.status === "Published" && offer.stock > 4,
+      );
+    });
+    const chosen = shuffle(rng, pool).slice(0, 5);
+    if (chosen.length < 3) continue;
+    const components = chosen.map((product) => ({
+      offerId: product.offers!.find((offer) => offer.supplier === supplier.id)!.id,
+      quantity: int(rng, 1, 2),
+    }));
+    const full = components.reduce((sum, component) => {
+      const offer = products
+        .flatMap((product) => product.offers ?? [])
+        .find((candidate) => candidate.id === component.offerId);
+      return sum + (offer?.price ?? 0) * component.quantity;
+    }, 0);
+    const price = Math.max(1, Math.round((full * 0.9) / 100) * 100);
+    kits.push({
+      id: "KIT-" + year,
+      version: 1,
+      name,
+      ar,
+      supplier: supplier.id,
+      price,
+      original: full > price ? full : undefined,
+      image: Number(year) % 12,
+      status: "Published",
+      components,
+      year: Number(year),
+    });
+  }
+  return kits;
+}
+
 export function demoShop(options: DemoOptions = {}): Shop {
   const total = options.products ?? DEMO_PRODUCTS;
   const today = options.today ?? DEMO_TODAY;
@@ -533,6 +605,7 @@ export function demoShop(options: DemoOptions = {}): Shop {
     ),
   );
   const orders = buildOrders(rng, products, today, sellers);
+  const bundles = demoKits(products, sellers, rng);
   const cartLines = products
     .filter((product) => product.status === "Published" && product.stock > 2 && (product.offers?.length ?? 0) > 0)
     .slice(4, 7);
@@ -547,6 +620,25 @@ export function demoShop(options: DemoOptions = {}): Shop {
     accent: "Ocean",
     settings: { submissions: true, review: true, multiSupplierCart: true },
     saved: products.filter((product) => product.status === "Published").slice(0, 6).map((product) => product.id),
+    // The shopper already follows one seller, so the followed-sellers row has something in it.
+    followedSuppliers: sellers.slice(0, 1).map((seller) => seller.id),
+    recentlyViewed: products.filter((product) => product.status === "Published").slice(20, 24).map((product) => product.id),
+    // A shopper's own list, so the surface has something real in it on a first visit.
+    lists: [
+      {
+        id: "6f0a2c1e-9f3b-4b1a-8d2e-0c5f7a1b3d90",
+        name: "Monthly clinic restock",
+        createdAt: new Date(newest - 6 * 24 * 60 * 60 * 1000).toISOString(),
+        items: products
+          .filter((product) => product.status === "Published" && (product.offers?.length ?? 0) > 0)
+          .slice(9, 13)
+          .map((product, index) => ({
+            id: product.id,
+            offerId: product.offers?.[0]?.id,
+            quantity: index === 0 ? 4 : 1,
+          })),
+      },
+    ],
     cart: cartLines.map((product, index) => ({
       id: product.id,
       // The lead offer, which is always a published one: the cart never points at a pending listing.
@@ -554,6 +646,7 @@ export function demoShop(options: DemoOptions = {}): Shop {
       quantity: index === 0 ? 2 : 1,
     })),
     products,
+    bundles,
     orders,
   };
 }

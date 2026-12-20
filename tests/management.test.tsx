@@ -294,9 +294,12 @@ it("opens stale options for review instead of carrying their quantity into quick
     store.snapshot(),
   );
   mount(<Storefront />);
+  // The same product can appear in the buy-again row and in best sellers; this test means the
+  // product card, which is the one with the quick add button.
   const card = screen
-    .getByText("Nitrile Examination Gloves • 100")
-    .closest("article")!;
+    .getAllByText("Nitrile Examination Gloves • 100")
+    .map((element) => element.closest("article")!)
+    .find((article) => within(article).queryByText("View cart"))!;
   fireEvent.click(within(card).getByText("View cart"));
   expect(
     within(screen.getByRole("dialog")).getByText("Product unavailable"),

@@ -28,6 +28,11 @@ export const bundleSchema = z.object({
   status: z.enum(offerStatuses),
   /** At least one component, and never a bundle: a component names an offer, not a bundle. */
   components: z.array(bundleComponentSchema).min(1).max(20),
+  /**
+   * The academic year a student collection belongs to, 1 to 6. A kit sold to a student carries
+   * it so a first-year and a fourth-year kit never look interchangeable.
+   */
+  year: z.int().min(1).max(6).optional(),
 });
 export type Bundle = z.infer<typeof bundleSchema>;
 
@@ -82,6 +87,11 @@ export function bundleProblems(bundle: Bundle, index: BundleIndex): string[] {
     problems.push("Every component needs a quantity.");
   if (bundle.components.some((component) => component.offerId === bundle.id))
     problems.push("A bundle cannot contain a bundle.");
+  // One row per offer: a set that wants two of something says so with a quantity, so the same
+  // offer listed twice is a duplicate row rather than a second line.
+  const offers = bundle.components.map((component) => component.offerId);
+  if (new Set(offers).size !== offers.length)
+    problems.push("An offer appears twice in this bundle.");
   for (const component of bundle.components) {
     const offer = index.offers.find((candidate) => candidate.id === component.offerId);
     if (!offer) {
@@ -94,4 +104,14 @@ export function bundleProblems(bundle: Bundle, index: BundleIndex): string[] {
       );
   }
   return problems;
+}
+
+/**
+ * The copy key for a problem, so a screen or a toast can say it in the reader's language. A
+ * component problem names an offer id, which is data rather than copy, so those share one line
+ * that points at the offers instead.
+ */
+export function bundleProblemKey(problem: string): string {
+  if (problem.startsWith("Component ")) return "Check the offers in this bundle.";
+  return problem;
 }

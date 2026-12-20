@@ -1,0 +1,97 @@
+import { Check, Store } from "lucide-react";
+import { useLocale } from "@shop/core/i18n";
+import { useShop } from "@shop/shared/state/use_shop";
+import { useStorefrontNavigation } from "@shop/shared/presentation/navigation/storefront_navigation";
+import { followedSuppliers, supplierOffers } from "@shop/shared/domain/following";
+import "../styles/suppliers.css";
+
+/**
+ * Sellers a shopper can follow. Following keeps a seller to hand and lets the home page show what
+ * they have today; it is the shopper's own list of sellers, not a seller's favourites.
+ */
+export function SuppliersView() {
+  const { shop, send } = useShop();
+  const { t, label, money, number } = useLocale();
+  const { openCart } = useStorefrontNavigation();
+  const suppliers = shop.suppliers ?? [];
+  const followed = new Set(followedSuppliers(shop).map((row) => row.id));
+  return (
+    <div className="shopping-flow stack">
+      <h1>{t("Suppliers")}</h1>
+      <p className="muted">
+        {t("Follow a seller to keep their offers close and see them on your home page.")}
+      </p>
+      {suppliers.length === 0 && (
+        <div className="purchase-panel stack">
+          <strong>{t("No suppliers yet.")}</strong>
+        </div>
+      )}
+      <div className="supplier-cards">
+        {suppliers.map((supplier) => {
+          const offers = supplierOffers(shop, supplier.id);
+          const following = followed.has(supplier.id);
+          return (
+            <article className="purchase-panel stack supplier-card" key={supplier.id}>
+              <div className="between">
+                <div className="stack">
+                  <strong className="inline">
+                    <Store size={18} />
+                    <bdi>{label(supplier)}</bdi>
+                  </strong>
+                  <small>
+                    <bdi>{supplier.area}</bdi> · {number(supplier.rating)} ★
+                  </small>
+                </div>
+                <button
+                  className={following ? "secondary" : "primary"}
+                  aria-pressed={following}
+                  onClick={() =>
+                    send(
+                      { type: "follow", supplier: supplier.id },
+                      following ? "Unfollowed" : "Following",
+                    )
+                  }
+                >
+                  {following && <Check size={16} />}
+                  {t(following ? "Following" : "Follow")}
+                </button>
+              </div>
+              <small className="muted">
+                {number(offers.length)} {t("offers in stock")}
+              </small>
+              {following && offers.length > 0 && (
+                <ul className="supplier-offers">
+                  {offers.slice(0, 5).map(({ offer, product }) => (
+                    <li key={offer.id}>
+                      <bdi>{label(product)}</bdi>
+                      <bdi>{money(offer.price)}</bdi>
+                      <button
+                        className="text-link"
+                        onClick={() => {
+                          if (
+                            send(
+                              {
+                                type: "quantity",
+                                id: product.id,
+                                offerId: offer.id,
+                                value: 1,
+                              },
+                              "Added to cart",
+                            )
+                          )
+                            openCart();
+                        }}
+                      >
+                        {t("Add to cart")}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

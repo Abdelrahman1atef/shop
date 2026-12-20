@@ -8,9 +8,11 @@ import "../styles/orders.css";
 export function OrderDetailsSection({
   order,
   manage = false,
+  buyAgain = false,
 }: {
   order: Order;
   manage?: boolean;
+  buyAgain?: boolean;
 }) {
   const { t } = useLocale();
   return (
@@ -19,7 +21,7 @@ export function OrderDetailsSection({
       <div className="receipt-columns">
         <section className="purchase-panel stack">
           <h2>{t("Order summary")}</h2>
-          <OrderItems order={order} detail />
+          <OrderItems order={order} detail buyAgain={buyAgain} />
         </section>
         <OrderDeliveryPanel order={order} />
       </div>

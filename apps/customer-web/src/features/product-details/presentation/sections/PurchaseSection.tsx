@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   Banknote,
+  Bookmark,
   Check,
   Minus,
   PackageOpen,
@@ -23,6 +24,7 @@ import type { Product } from "@shop/shared/domain/shop";
 import { productInfo } from "../../data/model/responses/product_info";
 import { useProductDetailsStore } from "../../state/product_details_store";
 import { Choices } from "../widgets/Choices";
+import { AddToListDialog } from "@shop/shared/presentation/widgets/AddToListDialog";
 
 export function PurchaseSection({ p }: { p: Product }) {
   const { shop, send } = useShop();
@@ -34,6 +36,7 @@ export function PurchaseSection({ p }: { p: Product }) {
   const [selection, choose] = useState(() => defaults(p));
   const selected = validOptions(p, selection) ? selection : defaults(p);
   const [amount, setAmount] = useState(1);
+  const [listing, setListing] = useState(false);
   const units = pack?.size ?? 1;
   const price = pack?.price ?? p.price;
   const remaining = Math.max(0, p.stock - cartCount(shop.cart, p.id));
@@ -179,12 +182,23 @@ export function PurchaseSection({ p }: { p: Product }) {
               <bdi aria-live="polite">{money(price * quantity)}</bdi>
             )}
           </button>
+          <button className="secondary" onClick={() => setListing(true)}>
+            <Bookmark size={18} />
+            {t("Add to list")}
+          </button>
         </div>
         <div className="payment inline">
           <Banknote size={19} />
           {t("Cash on delivery")}
         </div>
       </section>
+      {listing && (
+        <AddToListDialog
+          product={p}
+          quantity={Math.max(1, quantity)}
+          close={() => setListing(false)}
+        />
+      )}
       <section className="details-facts">
         <div>
           <h2 className="inline">

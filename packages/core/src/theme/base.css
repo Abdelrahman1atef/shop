@@ -148,6 +148,10 @@ small {
 }
 .primary,
 .secondary,
+.grow {
+  flex: 1;
+  min-width: 0;
+}
 .danger {
   border-radius: var(--radius-sm);
   min-height: 44px;

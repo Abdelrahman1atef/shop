@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import {
   ChevronDown,
+  GraduationCap,
   Heart,
   LayoutGrid,
   Search,
   ShoppingCart,
+  Store,
   Tag,
   Truck,
   UserRound,
@@ -130,6 +132,28 @@ export function StoreHeader() {
             ref={nav}
             data-scrollable={scrollable ? "true" : undefined}
           >
+            <button
+              className="inline"
+              aria-current={
+                location.pathname === routeNames.customer.kits ? "page" : undefined
+              }
+              onClick={() => navigate(routeNames.customer.kits)}
+            >
+              <GraduationCap size={17} />
+              {t("Kits")}
+            </button>
+            <button
+              className="inline"
+              aria-current={
+                location.pathname === routeNames.customer.suppliers
+                  ? "page"
+                  : undefined
+              }
+              onClick={() => navigate(routeNames.customer.suppliers)}
+            >
+              <Store size={17} />
+              {t("Suppliers")}
+            </button>
             {collections.map((collection) => (
               <button
                 key={collection}

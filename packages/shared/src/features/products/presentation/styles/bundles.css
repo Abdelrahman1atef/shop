@@ -1,0 +1,34 @@
+/* Bundles: the list of sets and the editor that writes one. */
+.bundle-cards {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+.bundle-picture {
+  display: grid;
+  place-items: center;
+  inline-size: 56px;
+  block-size: 56px;
+  flex: none;
+}
+.empty-bundles {
+  align-items: start;
+}
+.bundle-lines {
+  display: grid;
+  gap: var(--space-2);
+}
+.bundle-line {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) 88px auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+.bundle-line input {
+  inline-size: 100%;
+}
+/* A long offer label must show the product it belongs to, not only its tail. */
+.bundle-line select {
+  min-inline-size: 0;
+  text-overflow: ellipsis;
+}

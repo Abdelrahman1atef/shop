@@ -8,6 +8,11 @@ import type { HomeHighlights } from "../../data/model/responses/home_highlights"
 import { HeroSection } from "../sections/HeroSection";
 import { CategoryStripSection } from "../sections/CategoryStripSection";
 import { BestSellersSection } from "../sections/BestSellersSection";
+import { BuyAgainSection } from "../sections/BuyAgainSection";
+import {
+  FollowedSellersSection,
+  RecentlyViewedSection,
+} from "../sections/PersonalRowsSection";
 
 export function HomeView() {
   const { t } = useLocale();
@@ -62,6 +67,9 @@ function HomeSections({
           <CategoryStripSection categories={categories} />
         </section>
       )}
+      <RecentlyViewedSection />
+      <BuyAgainSection />
+      <FollowedSellersSection />
       <BestSellersSection products={bestSellers} />
     </>
   );
