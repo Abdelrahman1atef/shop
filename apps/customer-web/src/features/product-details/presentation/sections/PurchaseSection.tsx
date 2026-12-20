@@ -20,26 +20,39 @@ import {
   lineKey,
   validOptions,
 } from "@shop/shared/domain/options";
+import { shipsOn } from "@shop/shared/domain/order_service";
+import { supplierById } from "@shop/shared/domain/suppliers";
+import type { Offer } from "@shop/shared/domain/offers";
 import type { Product } from "@shop/shared/domain/shop";
 import { productInfo } from "../../data/model/responses/product_info";
 import { useProductDetailsStore } from "../../state/product_details_store";
 import { Choices } from "../widgets/Choices";
 import { AddToListDialog } from "@shop/shared/presentation/widgets/AddToListDialog";
 
-export function PurchaseSection({ p }: { p: Product }) {
+export function PurchaseSection({
+  p,
+  offer,
+}: {
+  p: Product;
+  /** The supplier's offer the page is showing: its price, stock, SKU and terms. */
+  offer?: Offer;
+}) {
   const { shop, send } = useShop();
-  const { t, label, money, number } = useLocale();
+  const { t, label, money, number, date } = useLocale();
   const openCart = useUiStore((state) => state.open);
   const packSize = useProductDetailsStore((state) => state.packSize);
   const choosePack = useProductDetailsStore((state) => state.choosePack);
   const pack = p.pack?.size === packSize ? p.pack : undefined;
-  const [selection, choose] = useState(() => defaults(p));
+  const [selection, chooseOption] = useState(() => defaults(p));
   const selected = validOptions(p, selection) ? selection : defaults(p);
   const [amount, setAmount] = useState(1);
   const [listing, setListing] = useState(false);
   const units = pack?.size ?? 1;
-  const price = pack?.price ?? p.price;
-  const remaining = Math.max(0, p.stock - cartCount(shop.cart, p.id));
+  // A product's own price and stock mirror its lead offer; another supplier's offer is its own.
+  const price = pack?.price ?? offer?.price ?? p.price;
+  const stock = offer?.stock ?? p.stock;
+  const supplier = supplierById(shop.suppliers ?? [], offer?.supplier ?? "");
+  const remaining = Math.max(0, stock - cartCount(shop.cart, p.id));
   const limit = Math.floor(remaining / units);
   const quantity = Math.min(amount, limit);
   const info = productInfo(p, selected);
@@ -58,6 +71,7 @@ export function PurchaseSection({ p }: { p: Product }) {
       send({
         type: "quantity",
         id: p.id,
+        offerId: offer?.id,
         value: (existing?.quantity ?? 0) + quantity,
         options: selected,
         packSize: pack?.size,
@@ -73,13 +87,13 @@ export function PurchaseSection({ p }: { p: Product }) {
         <div className="purchase-meta inline">
           <strong>{p.brand}</strong>
           <span>
-            {t("SKU")} <bdi>{p.id}</bdi>
+            {t("SKU")} <bdi>{offer?.sku ?? p.id}</bdi>
           </span>
-          <span className={p.stock ? "availability" : "sold-out"}>
-            {p.stock ? (
+          <span className={stock ? "availability" : "sold-out"}>
+            {stock ? (
               <>
                 <i />
-                {number(p.stock)} {t("in stock")}
+                {number(stock)} {t("in stock")}
               </>
             ) : (
               t("Out of stock")
@@ -88,7 +102,44 @@ export function PurchaseSection({ p }: { p: Product }) {
         </div>
         <h1 tabIndex={-1}>{configuredName(label(p), selected)}</h1>
         {info.summary && <p className="muted">{t(info.summary)}</p>}
-        <PriceTag product={pack ? { ...p, price, original: pack.original } : p} />
+        <PriceTag
+          product={
+            pack
+              ? { ...p, price, original: pack.original }
+              : { ...p, price, original: offer?.original ?? p.original }
+          }
+        />
+        {supplier && (
+          <p className="offer-facts muted">
+            <span>{label(supplier)}</span>{" · "}
+            <span>
+              {supplier.prepDays === 0
+                ? t("Ships the same day")
+                : supplier.prepDays === 1
+                  ? t("Ships in 1 day")
+                  : t("Ships in {{days}} days", {
+                      days: number(supplier.prepDays),
+                    })}
+            </span>{" · "}
+            <span>
+              {t("{{days}}-day return window", {
+                days: number(supplier.returnWindowDays),
+              })}
+            </span>
+            {shipsOn(new Date().toISOString(), supplier) && (
+              <>
+                {" · "}
+                <span>
+                  {t("Leaves the supplier on {{date}}", {
+                    date: date(
+                      shipsOn(new Date().toISOString(), supplier)!.slice(0, 10),
+                    ),
+                  })}
+                </span>
+              </>
+            )}
+          </p>
+        )}
         <div className="options">
           {p.pack && (
             <fieldset className="choice">
@@ -137,7 +188,7 @@ export function PurchaseSection({ p }: { p: Product }) {
               {t("compared with individual units")}
             </p>
           )}
-          <Choices p={p} selected={selected} onChange={choose} />
+          <Choices p={p} selected={selected} onChange={chooseOption} />
           {selected.Shade && (
             <small>
               {t(
@@ -171,13 +222,13 @@ export function PurchaseSection({ p }: { p: Product }) {
           <button
             className="primary"
             aria-label={t(
-              !p.stock ? "Out of stock" : limit ? "Add to cart" : "View cart",
+              !stock ? "Out of stock" : limit ? "Add to cart" : "View cart",
             )}
-            disabled={!p.stock}
+            disabled={!stock}
             onClick={add}
           >
             <ShoppingCart size={20} />
-            {t(!p.stock ? "Out of stock" : limit ? "Add to cart" : "View cart")}
+            {t(!stock ? "Out of stock" : limit ? "Add to cart" : "View cart")}
             {quantity > 0 && (
               <bdi aria-live="polite">{money(price * quantity)}</bdi>
             )}

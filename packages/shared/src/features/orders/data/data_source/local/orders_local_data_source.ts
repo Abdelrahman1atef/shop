@@ -36,11 +36,21 @@ export class OrdersLocalDataSource implements OrdersDataSource {
     const query = (search ?? "").trim().replace(/^#/, "").toLowerCase();
     const visible = scoped
       .filter((order) => {
+        // A cancelled order is not in progress and was never delivered, so it has its own tab.
+        const cancelled = Boolean(order.cancelledAt);
+        if (history === "Cancelled") return cancelled;
+        if (cancelled) return history === "All" || !history;
         if (history === "Delivered") return order.stage === "Delivered";
         if (history && history !== "All") return order.stage !== "Delivered";
         return true;
       })
-      .filter((order) => !stage || stage === "All" || order.stage === stage)
+      .filter((order) =>
+        !stage ||
+        stage === "All" ||
+        (stage === "Cancelled"
+          ? Boolean(order.cancelledAt)
+          : order.stage === stage),
+      )
       .filter(
         (order) =>
           !query ||

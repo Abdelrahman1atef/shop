@@ -17,6 +17,8 @@ export function salesReport(shop: Shop, role: Role, filters: Filters = {}) {
   const orders: Order[] = [];
   let units = 0;
   for (const order of shop.orders) {
+    // A cancelled order never went out and its stock went back, so it is not a sale.
+    if (order.cancelledAt) continue;
     const day = order.date.slice(0, 10);
     if (
       (filters.start && day < filters.start) ||
@@ -37,7 +39,13 @@ export function salesReport(shop: Shop, role: Role, filters: Filters = {}) {
     orders.push(
       role === "admin"
         ? { ...order, items }
-        : { id: order.id, date: order.date, stage: order.stage, items },
+        : {
+            id: order.id,
+            date: order.date,
+            stage: order.stage,
+            cases: order.cases ?? [],
+            items,
+          },
     );
     const value = total(items);
     amounts[order.stage] += value;
@@ -78,6 +86,8 @@ export function supplierReport(shop: Shop, supplier: SupplierId, filters: Filter
   let returns = 0;
   let returnedUnits = 0;
   for (const order of shop.orders) {
+    // A cancelled order never shipped, so it carries nothing this supplier can be paid for.
+    if (order.cancelledAt) continue;
     const day = order.date.slice(0, 10);
     if (
       (filters.start && day < filters.start) ||

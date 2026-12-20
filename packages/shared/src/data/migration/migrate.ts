@@ -381,6 +381,7 @@ export function migrate(
       date: PREVIEW_ORDER_DATE,
       shipments,
       stage: aggregateStage(shipments),
+      cases: [],
       deliveryFee: shipments.reduce((sum, shipment) => sum + shipment.deliveryFee, 0),
       items: shipments.flatMap((shipment) =>
         shipment.items.map((item) => ({

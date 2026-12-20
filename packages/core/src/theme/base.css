@@ -336,9 +336,19 @@ dialog::backdrop {
   background: var(--warning-bg);
   color: var(--amber);
 }
-.Rejected {
+.Rejected,
+.Cancelled {
   background: var(--danger-bg);
   color: var(--red);
+}
+.Requested {
+  background: var(--warning-bg);
+  color: var(--amber);
+}
+.Accepted,
+.Received {
+  background: var(--success-bg);
+  color: var(--green);
 }
 @media (max-width: 600px) {
   .dialog-inner {

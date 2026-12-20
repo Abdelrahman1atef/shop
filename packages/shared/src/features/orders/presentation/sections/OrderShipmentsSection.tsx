@@ -1,0 +1,222 @@
+import { useState } from "react";
+import { useLocale } from "@shop/core/i18n";
+import { useShop } from "../../../../state/use_shop";
+import type { Role, Order } from "../../../../domain/shop";
+import type { Shipment, ShipmentItem } from "../../../../domain/shipments";
+import { supplierById, type Supplier } from "../../../../domain/suppliers";
+import {
+  returnWindowEnds,
+  returnWindowOpen,
+  shipsOn,
+} from "../../../../domain/order_service";
+import { ReturnRequestDialog } from "../widgets/ReturnRequestDialog";
+import "../styles/orders.css";
+
+/**
+ * One order can arrive as several shipments, one per supplier, and each one carries its own
+ * supplier's processing time, return window and return policy. This section is where the buyer
+ * reads those facts and asks to return a delivered line, and where staff decide the request.
+ *
+ * The window shown here is the same function the `return` command checks, so a button is never
+ * offered for a request that would be refused.
+ */
+export function OrderShipmentsSection({
+  order,
+  manage = false,
+  role = "admin",
+}: {
+  order: Order;
+  manage?: boolean;
+  role?: Role;
+}) {
+  const { t, label, date, number, money } = useLocale();
+  const { shop, send } = useShop();
+  const suppliers = shop.suppliers ?? [];
+  const now = new Date().toISOString();
+  const [asking, setAsking] = useState<{
+    shipment: Shipment;
+    item: ShipmentItem;
+    left: number;
+  }>();
+  const shipments = order.shipments ?? [];
+  const processing = (supplier: Supplier | undefined) => {
+    const days = supplier?.prepDays ?? 1;
+    return days === 0
+      ? t("Ships the same day")
+      : days === 1
+        ? t("Ships in 1 day")
+        : t("Ships in {{days}} days", { days: number(days) });
+  };
+  const window = (shipment: Shipment, supplier: Supplier | undefined) => {
+    const ends = returnWindowEnds(shipment, supplier);
+    if (ends === undefined) return t("Returns open after delivery");
+    const closed = !returnWindowOpen(shipment, supplier, now);
+    return closed
+      ? t("Return window closed on {{date}}", { date: date(new Date(ends).toISOString()) })
+      : t("Returns open until {{date}}", { date: date(new Date(ends).toISOString()) });
+  };
+  const left = (shipment: Shipment, supplier: Supplier | undefined) => {
+    const ends = returnWindowEnds(shipment, supplier);
+    if (ends === undefined || !returnWindowOpen(shipment, supplier, now)) return "";
+    const days = Math.max(
+      0,
+      Math.ceil((ends - Date.parse(now)) / (24 * 60 * 60 * 1000)),
+    );
+    return days === 0
+      ? t("Last day to return")
+      : days === 1
+        ? t("1 day left to return")
+        : t("{{days}} days left to return", { days: number(days) });
+  };
+  const returned = (shipment: Shipment, item: ShipmentItem) =>
+    shipment.returns
+      .filter((entry) => entry.sku === item.sku && entry.status !== "Rejected")
+      .reduce((sum, entry) => sum + entry.quantity, 0);
+  const decide = (
+    shipment: Shipment,
+    item: ShipmentItem,
+    entry: Shipment["returns"][number],
+    status: "Accepted" | "Rejected" | "Received",
+  ) =>
+    send(
+      {
+        type: "returnStatus",
+        role,
+        supplier: shipment.supplier,
+        orderId: order.id,
+        offerId: item.offerId,
+        sku: entry.sku,
+        at: entry.at ?? "",
+        status,
+      },
+      "Return updated",
+    );
+  return (
+    <section className="purchase-panel stack shipments-panel">
+      <h2>{t("Shipments")}</h2>
+      {!shipments.length && (
+        <small className="muted">
+          {t("This order carries no shipment record, so it has no return window.")}
+        </small>
+      )}
+      {shipments.map((shipment, index) => {
+        const supplier = supplierById(suppliers, shipment.supplier);
+        const leaves = shipsOn(order.date, supplier);
+        return (
+          <article className="shipment stack" key={shipment.supplier + index}>
+            <div className="between">
+              <strong>{supplier ? label(supplier) : shipment.supplier}</strong>
+              <span className={"pill " + shipment.stage}>
+                {t(shipment.stage)}
+              </span>
+            </div>
+            <small className="muted">
+              {processing(supplier)} · {window(shipment, supplier)}
+              {left(shipment, supplier) && <> · {left(shipment, supplier)}</>}
+              {supplier && (
+                <>
+                  {" · "}
+                  {t("{{days}}-day return window", {
+                    days: number(supplier.returnWindowDays),
+                  })}
+                </>
+              )}
+            </small>
+            {supplier?.returnPolicy && (
+              <p className="return-policy muted">
+                <bdi>{supplier.returnPolicy}</bdi>
+              </p>
+            )}
+            {shipment.stage === "Processing" && !shipment.shippedAt && leaves && (
+              <small className="muted">
+                {t("Leaves the supplier on {{date}}", {
+                  date: date(leaves.slice(0, 10)),
+                })}
+              </small>
+            )}
+            {shipment.items.map((item) => {
+              const left = item.quantity - returned(shipment, item);
+              const open = returnWindowOpen(shipment, supplier, now) && left > 0;
+              return (
+                <div className="line" key={item.offerId}>
+                  <span>
+                    <bdi>{label(item)}</bdi> × {number(item.quantity)}
+                    <small>
+                      <bdi>{item.sku}</bdi> · <bdi>{money(item.price)}</bdi>
+                    </small>
+                    {!manage && open && (
+                      <button
+                        className="secondary reorder"
+                        onClick={() => setAsking({ shipment, item, left })}
+                      >
+                        {t("Request a return")}
+                      </button>
+                    )}
+                  </span>
+                  <bdi>{money(item.price * item.quantity)}</bdi>
+                </div>
+              );
+            })}
+            {shipment.returns.map((entry) => {
+              const item = shipment.items.find(
+                (candidate) => candidate.sku === entry.sku,
+              );
+              const asked = entry.at ?? "";
+              return (
+                <div
+                  className="between return-row"
+                  key={entry.sku + asked}
+                >
+                  <span>
+                    <strong>{t("Return")}</strong> <bdi>{entry.sku}</bdi> ×{" "}
+                    {number(entry.quantity)}
+                    <small>
+                      {asked ? date(asked) : ""} · <bdi>{entry.reason}</bdi>
+                    </small>
+                  </span>
+                  <span className="inline">
+                    <span className={"pill " + entry.status}>
+                      {t(entry.status)}
+                    </span>
+                    {manage && item && entry.status === "Requested" && (
+                      <>
+                        <button
+                          className="secondary"
+                          onClick={() => decide(shipment, item, entry, "Accepted")}
+                        >
+                          {t("Accept return")}
+                        </button>
+                        <button
+                          className="secondary"
+                          onClick={() => decide(shipment, item, entry, "Rejected")}
+                        >
+                          {t("Reject return")}
+                        </button>
+                      </>
+                    )}
+                    {manage && item && entry.status === "Accepted" && (
+                      <button
+                        className="secondary"
+                        onClick={() => decide(shipment, item, entry, "Received")}
+                      >
+                        {t("Mark return received")}
+                      </button>
+                    )}
+                  </span>
+                </div>
+              );
+            })}
+          </article>
+        );
+      })}
+      {asking && (
+        <ReturnRequestDialog
+          order={order}
+          item={asking.item}
+          left={asking.left}
+          close={() => setAsking(undefined)}
+        />
+      )}
+    </section>
+  );
+}

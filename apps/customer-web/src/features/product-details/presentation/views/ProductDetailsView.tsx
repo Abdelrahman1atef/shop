@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { useParams } from "react-router";
 import { useLocale } from "@shop/core/i18n";
@@ -7,6 +7,7 @@ import { ProductGridSection } from "@shop/shared/presentation/widgets/product/Pr
 import { ScreenState } from "@shop/shared/presentation/widgets/ScreenState";
 import { useShop, useShopReload } from "@shop/shared/state/use_shop";
 import { configuredName, defaults } from "@shop/shared/domain/options";
+import { bestOffer } from "@shop/shared/domain/offers";
 import type { Product } from "@shop/shared/domain/shop";
 import type { ProductDetails } from "../../data/model/responses/product_details";
 import { useProductDetailsStore } from "../../state/product_details_store";
@@ -14,6 +15,7 @@ import { useProductDetails } from "../../state/use_product_details";
 import { useStorefrontNavigation } from "@shop/shared/presentation/navigation/storefront_navigation";
 import { PurchaseSection } from "../sections/PurchaseSection";
 import { ProductGallery } from "../widgets/ProductGallery";
+import { OfferComparison } from "../widgets/OfferComparison";
 import "../styles/details.css";
 
 export function ProductDetailsView() {
@@ -95,6 +97,14 @@ function ProductPage({
   const { t, label } = useLocale();
   const { shop } = useShop();
   const { openScope } = useStorefrontNavigation();
+  // The page leads with the cheapest published offer in stock, and the comparison below it moves
+  // the page onto another supplier's listing. The cart line then names that offer.
+  const published = (p.offers ?? []).filter((offer) => offer.status === "Published");
+  const [picked, pick] = useState(
+    () => bestOffer(published)?.id ?? published[0]?.id,
+  );
+  const offer =
+    published.find((candidate) => candidate.id === picked) ?? published[0];
   return (
     <>
       <div className="crumbs inline">
@@ -115,8 +125,9 @@ function ProductPage({
       </div>
       <div className="product-layout">
         <ProductGallery p={p} packed={!!pack} />
-        <PurchaseSection p={p} />
+        <PurchaseSection p={p} offer={offer} />
       </div>
+      <OfferComparison p={p} chosen={offer?.id} choose={pick} />
       {!!details.related.length && (
         <section className="related">
           <h2>{t("You may also like")}</h2>

@@ -222,3 +222,42 @@ list on the product page that is not built from offers.
 accounting reports reading shipment items. The comparison itself is not built yet: the product
 page does not list a product's offers, and `bestOffer` has no caller.
 [data-model.md](data-model.md) records that in its table of what has a screen.
+
+## 21 December 2026
+
+### 9. A customer can undo an order inside a published window, and every request opens a case
+
+**Decision.** A customer may cancel their own order for 30 minutes after placing it, and only while
+it is still `Processing`. After that the order cannot be cancelled; what is left is a return on a
+delivered shipment, under the supplier's own window, or a complaint. Cancel, return request and
+complaint each open a case with a reference and a date, and the order page lists them.
+
+**Why.** The main project's specifications require all three (F04 FR-ORD-001 and TC-COD-CANCEL-30M,
+F09 FR-RET-001/002, F12 FR-WEB-SS06), and the app had none of them: an order could be read and
+nothing else. A person who has just placed an order by mistake has no other way out, and a person
+with a problem has no way to say so and be given something to quote back.
+
+The window is a rule, not a button, so it lives in `cancelWindowEnds` and `cancelRefusal` in
+`domain/order_service.ts`, which both the `cancel` command and the order page read. A screen that
+counted the minutes itself would eventually offer a button the command refuses.
+
+**What it ruled out.** Cancelling after a shipment has moved: the goods are gone, and the return
+path is the honest one. Cancelling an order twice. A silent cancel that leaves the stock where the
+checkout took it: a cancelled order never shipped, so the units go back to the offer that sold
+them, the product's sales count drops, and the order leaves the sales and supplier reports. A
+return on a cancelled order. A complaint that changes the order: it opens a case and decides
+nothing.
+
+**In the code.** `cancel`, `returnRequest` and `complaint` in `packages/shared/src/data/shop_commands.ts`;
+`cancelledAt` and `cases` on the order in `packages/shared/src/domain/shop.ts`; the helpers in
+`packages/shared/src/domain/order_service.ts`. The customer's return request and the staff `return`
+command share one function (`addReturn`), so the delivery, window, quantity and reason rules cannot
+drift apart; only the supplier-ownership check is the staff side's. The screens are
+`OrderShipmentsSection` (per-shipment window, policy, days left, return requests and the staff
+decisions) and `OrderSupportSection` (cancel, complaint, the case list), both in
+`packages/shared/src/features/orders/presentation/sections/`. Cancelled orders have their own tab
+on the order board and in the customer history, and `salesReport`/`supplierReport` skip them.
+
+**Limit.** The app is frontend-only, so a case is a record in this browser's demo store. The order
+page says what happened ("the order never shipped, and the stock went back") rather than implying a
+server acknowledged it.

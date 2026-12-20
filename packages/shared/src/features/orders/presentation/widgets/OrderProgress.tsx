@@ -8,6 +8,7 @@ import {
 import { useLocale } from "@shop/core/i18n";
 import { useShop } from "../../../../state/use_shop";
 import { stages, type Order } from "../../../../domain/shop";
+import { orderStatus } from "../../../../domain/order_service";
 import { AdvanceOrderButton } from "./AdvanceOrderButton";
 import "../styles/orders.css";
 
@@ -20,6 +21,25 @@ export function OrderProgress({
 }) {
   const { t, date, time } = useLocale();
   const { send } = useShop();
+  const status = orderStatus(order);
+  // A cancelled order never moved, so the journey would be four steps it did not take. It says
+  // what happened instead, with the one date that matters.
+  if (order.cancelledAt) {
+    return (
+      <section className="purchase-panel stack">
+        <div className="between">
+          <h2>{t("Order progress")}</h2>
+          <span className="pill Cancelled">{t("Cancelled")}</span>
+        </div>
+        <p className="muted">
+          {t("Cancelled on {{date}}", { date: date(order.cancelledAt) })}
+        </p>
+        <small className="muted">
+          {t("The order never shipped, and the stock went back.")}
+        </small>
+      </section>
+    );
+  }
   const current = order.receivedAt ? 3 : stages.indexOf(order.stage);
   const moments = [
     order.date,
@@ -31,7 +51,7 @@ export function OrderProgress({
     <section className="purchase-panel stack">
       <div className="between">
         <h2>{t("Order progress")}</h2>
-        <span className={"pill " + order.stage}>{t(order.stage)}</span>
+        <span className={"pill " + status}>{t(status)}</span>
       </div>
       <ol className="journey">
         {["Processing", "Shipped", "Delivered", "Receipt confirmed"].map(
