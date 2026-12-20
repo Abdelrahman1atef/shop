@@ -1,5 +1,11 @@
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { Storefront } from "../apps/customer-web/src/App";
 import { store } from "@shop/shared/data/shop_storage";
 import { defaultSort } from "../apps/customer-web/src/features/catalog/data/model/enums/collections";
@@ -54,6 +60,47 @@ it("CATALOG-UI filters the list, counts the result and says a filter found nothi
   fireEvent.click(screen.getAllByRole("button", { name: "Clear filters" })[0]);
   expect(heading()).toContain("(12)");
   expect(cards()).toBe(12);
+});
+
+it("CATALOG-UI keeps the price fields and the store in step", () => {
+  render(<Storefront />);
+  const min = screen.getByLabelText("Min price") as HTMLInputElement;
+  const max = screen.getByLabelText("Max price") as HTMLInputElement;
+
+  // A pasted separator is read, not rejected: 1,000 is a limit of 1000 EGP.
+  fireEvent.change(min, { target: { value: "1,000" } });
+  fireEvent.blur(min);
+  expect(min.value).toBe("1000");
+  expect(heading()).toContain("(8)");
+
+  // Text with no number in it means no limit, and the field shows that.
+  fireEvent.change(min, { target: { value: "abc" } });
+  fireEvent.blur(min);
+  expect(min.value).toBe("");
+  expect(heading()).toContain("(12)");
+
+  // Clearing from the empty panel also clears the typed numbers.
+  fireEvent.change(min, { target: { value: "5000" } });
+  fireEvent.blur(min);
+  fireEvent.change(max, { target: { value: "10" } });
+  fireEvent.blur(max);
+  expect(screen.getByText("No products match these filters.")).toBeTruthy();
+  const panel = document.querySelector(".state-panel.empty") as HTMLElement;
+  fireEvent.click(within(panel).getByRole("button", { name: "Clear filters" }));
+  expect(min.value).toBe("");
+  expect(max.value).toBe("");
+  expect(heading()).toContain("(12)");
+  expect(cards()).toBe(12);
+});
+
+it("CATALOG-UI lands on the last page that exists instead of an empty one", () => {
+  // A page that a shorter result set no longer has: 12 products fit one page.
+  useCatalogStore.setState({ page: 5 });
+  render(<Storefront />);
+  expect(screen.queryByText("No products found.")).toBeNull();
+  expect(heading()).toContain("(12)");
+  expect(cards()).toBe(12);
+  expect(useCatalogStore.getState().page).toBe(0);
 });
 
 it("CATALOG-UI offers the category filter only where the scope is not already one", () => {

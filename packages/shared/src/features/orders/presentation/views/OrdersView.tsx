@@ -37,6 +37,13 @@ export function OrdersView() {
     ? {
         title: t("No matching orders."),
         detail: t("Try another search or show every order."),
+        action: {
+          label: t("Show every order"),
+          onClick: () => {
+            setSearch("");
+            setHistory("All");
+          },
+        },
       }
     : {
         title: t("You have not placed an order yet."),

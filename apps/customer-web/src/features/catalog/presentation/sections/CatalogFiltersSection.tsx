@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocale } from "@shop/core/i18n";
 import { parsePrice } from "@shop/shared/domain/shop";
 import { useShop } from "@shop/shared/state/use_shop";
@@ -9,9 +9,16 @@ function text(cents?: number) {
   return cents === undefined ? "" : String(cents / 100);
 }
 
-/** Field text to cents, leaving an empty field as "no limit". */
+/**
+ * Field text to cents. Separators and currency marks are dropped before parsing, so a pasted
+ * "1,000" is a limit of 1,000 rather than a rejected field. An empty or unusable field means
+ * no limit.
+ */
 function cents(value: string) {
-  return value.trim() === "" ? undefined : parsePrice(value);
+  const cleaned = value.replace(/[^\d.]/g, "");
+  return /^\d{1,6}(\.\d{1,2})?$/.test(cleaned)
+    ? parsePrice(cleaned)
+    : undefined;
 }
 
 /**
@@ -30,8 +37,23 @@ export function CatalogFiltersSection({
   const filters = useCatalogStore((state) => state.filters);
   const setFilter = useCatalogStore((state) => state.setFilter);
   const clearFilters = useCatalogStore((state) => state.clearFilters);
-  // Price fields commit on blur, so typing a decimal is not fought by a re-render.
-  const [resetCount, reset] = useState(0);
+  // The store is the source of truth for the price fields, so a clear from anywhere (this row,
+  // the empty panel, a new scope or a new search) puts the typed text back to what it holds.
+  const [minText, setMinText] = useState(text(filters.minPrice));
+  const [maxText, setMaxText] = useState(text(filters.maxPrice));
+  useEffect(() => setMinText(text(filters.minPrice)), [filters.minPrice]);
+  useEffect(() => setMaxText(text(filters.maxPrice)), [filters.maxPrice]);
+
+  /** Commits a price field to the store, then shows what the store holds. */
+  const commit = (
+    key: "minPrice" | "maxPrice",
+    value: string,
+    show: (next: string) => void,
+  ) => {
+    const next = cents(value);
+    show(text(next));
+    if (next !== filters[key]) setFilter(key, next);
+  };
 
   const categories = shop.categories.filter((category) => category.listed);
   const brands = [
@@ -88,12 +110,12 @@ export function CatalogFiltersSection({
       <label>
         {t("Min price")}
         <input
-          key={"min-" + resetCount}
           inputMode="decimal"
           aria-label={t("Min price")}
           placeholder="0"
-          defaultValue={text(filters.minPrice)}
-          onBlur={(event) => setFilter("minPrice", cents(event.target.value))}
+          value={minText}
+          onChange={(event) => setMinText(event.target.value)}
+          onBlur={(event) => commit("minPrice", event.target.value, setMinText)}
           onKeyDown={(event) => {
             if (event.key === "Enter") event.currentTarget.blur();
           }}
@@ -102,11 +124,11 @@ export function CatalogFiltersSection({
       <label>
         {t("Max price")}
         <input
-          key={"max-" + resetCount}
           inputMode="decimal"
           aria-label={t("Max price")}
-          defaultValue={text(filters.maxPrice)}
-          onBlur={(event) => setFilter("maxPrice", cents(event.target.value))}
+          value={maxText}
+          onChange={(event) => setMaxText(event.target.value)}
+          onBlur={(event) => commit("maxPrice", event.target.value, setMaxText)}
           onKeyDown={(event) => {
             if (event.key === "Enter") event.currentTarget.blur();
           }}
@@ -124,10 +146,7 @@ export function CatalogFiltersSection({
         <button
           type="button"
           className="text-link clear"
-          onClick={() => {
-            clearFilters();
-            reset((count) => count + 1);
-          }}
+          onClick={clearFilters}
         >
           {t("Clear filters")}
         </button>

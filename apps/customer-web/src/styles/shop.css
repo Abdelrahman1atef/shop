@@ -315,8 +315,13 @@ dialog .categories button {
   flex-direction: column;
   text-align: start;
   gap: 5px;
-  margin-block-end: auto;
   overflow-wrap: anywhere;
+}
+/* Pinned to the bottom of the card so the price row lines up across a row. */
+.product-price {
+  display: grid;
+  gap: 4px;
+  margin-block-start: auto;
 }
 .picture {
   display: grid;

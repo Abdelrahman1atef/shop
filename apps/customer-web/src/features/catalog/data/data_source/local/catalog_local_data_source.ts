@@ -26,10 +26,9 @@ export class CatalogLocalDataSource implements CatalogDataSource {
     const home = scope === "Home";
     const arrivals = scope === "New arrivals";
     const needle = search.trim().toLowerCase();
-    const priceOf = (p: Product) =>
-      p.pack && (scope === "Packages" || (scope === "Offers" && !p.original))
-        ? p.pack.price
-        : p.price;
+    // The price the card prints: a product with a pack shows the pack price in every scope,
+    // so the filter and the sorts compare what the shopper is looking at.
+    const priceOf = (p: Product) => p.pack?.price ?? p.price;
     const addedAt = (p: Product) => {
       const time = p.addedAt ? Date.parse(p.addedAt) : Number.NaN;
       return Number.isNaN(time) ? 0 : time;

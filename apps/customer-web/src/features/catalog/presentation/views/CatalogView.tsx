@@ -68,6 +68,14 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
     clearFilters();
   }, [scope, search, setSort, clearFilters]);
 
+  // A page that no longer exists is not a result set: land on the last page that does, so the
+  // panel, the count and the pager never disagree.
+  const total = screen.status === "success" ? screen.total : 0;
+  const lastPage = Math.max(0, Math.ceil(total / pageSize) - 1);
+  useEffect(() => {
+    if (screen.status === "success" && page > lastPage) setPage(lastPage);
+  }, [screen.status, page, lastPage, setPage]);
+
   const category = shop.categories.find((c) => c.id === scope);
   const products = screen.status === "success" ? screen.products : [];
   const emptySearch = scope === "Search results" && search.trim() === "";

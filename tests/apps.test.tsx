@@ -158,6 +158,17 @@ it("shares demo orders and shipping progress", () => {
   const order = screen.getByText("Order #1049").closest("section")!;
   expect(within(order).getByText("Shipped")).toBeTruthy();
 });
+it("ORDERS offers a way back to every order when a search matches nothing", () => {
+  history.replaceState({}, "", "/#/orders");
+  mount(<Storefront />);
+  fireEvent.change(screen.getByLabelText("Search orders"), {
+    target: { value: "zzz" },
+  });
+  expect(screen.getByText("No matching orders.")).toBeTruthy();
+  click("Show every order");
+  expect(screen.queryByText("No matching orders.")).toBeNull();
+  expect(screen.getByText("Order #1048")).toBeTruthy();
+});
 it("changes direction and renders localized products and dashboards", () => {
   mount(<Storefront />);
   click("العربية");
