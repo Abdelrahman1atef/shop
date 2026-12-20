@@ -55,6 +55,24 @@ export function useShopNotice() {
   return useShopStore((state) => state.notice);
 }
 
+/**
+ * The stored session snapshot, for a view that reads one record through a repository instead of
+ * a list through a screen hook. Subscribing re-renders the view when the session changes.
+ */
+export function useShopSnapshot(): Shop | undefined {
+  return useShopStore((state) =>
+    state.screen.status === "success" ? state.screen.shop : undefined,
+  );
+}
+
+/**
+ * Re-reads the stored session. The retry a screen offers when a read fails,
+ * without every screen reaching into the store itself.
+ */
+export function useShopReload() {
+  return useShopStore((state) => state.sync);
+}
+
 /** The migration's review queue: every record it could not decide on its own. */
 export function useMigrationConflicts() {
   return useShopStore((state) => state.migration);

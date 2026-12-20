@@ -13,11 +13,28 @@ export class CatalogLocalDataSource implements CatalogDataSource {
     return result.value;
   }
 
-  list({ scope, search, sort, page = 0, pageSize = 24 }: CatalogQuery) {
+  list({
+    scope,
+    search,
+    sort,
+    filters,
+    page = 0,
+    pageSize = 24,
+  }: CatalogQuery) {
     const shop = this.snapshot();
     const category = shop.categories.find((c) => c.id === scope);
     const home = scope === "Home";
+    const arrivals = scope === "New arrivals";
     const needle = search.trim().toLowerCase();
+    const priceOf = (p: Product) =>
+      p.pack && (scope === "Packages" || (scope === "Offers" && !p.original))
+        ? p.pack.price
+        : p.price;
+    const addedAt = (p: Product) => {
+      const time = p.addedAt ? Date.parse(p.addedAt) : Number.NaN;
+      return Number.isNaN(time) ? 0 : time;
+    };
+
     let products = shop.products.filter(
       (p) =>
         p.status === "Published" &&
@@ -44,23 +61,47 @@ export class CatalogLocalDataSource implements CatalogDataSource {
                   ? p.category === scope
                   : true),
     );
-    if (scope === "New arrivals") products = products.slice(0, 8);
-    const priceOf = (p: Product) =>
-      p.pack && (scope === "Packages" || (scope === "Offers" && !p.original))
-        ? p.pack.price
-        : p.price;
-    if (sort === "Price low to high")
+
+    // Filters are extra constraints inside the scope, applied before the total is counted so
+    // the count and the pager describe what the shopper is actually looking at.
+    const {
+      category: categoryFilter,
+      brand,
+      minPrice,
+      maxPrice,
+      inStock,
+    } = filters ?? {};
+    if (categoryFilter)
+      products = products.filter((p) => p.category === categoryFilter);
+    if (brand) products = products.filter((p) => p.brand === brand);
+    if (minPrice !== undefined)
+      products = products.filter((p) => priceOf(p) >= minPrice);
+    if (maxPrice !== undefined)
+      products = products.filter((p) => priceOf(p) <= maxPrice);
+    if (inStock) products = products.filter((p) => p.stock > 0);
+
+    // New arrivals is the newest shelf, so it sorts by the date a product was added unless the
+    // shopper asks for something else.
+    const order = arrivals && sort === "Featured" ? "Newest" : sort;
+    if (order === "Price low to high")
       products.sort((a, b) => priceOf(a) - priceOf(b));
-    else if (sort === "Price high to low")
+    else if (order === "Price high to low")
       products.sort((a, b) => priceOf(b) - priceOf(a));
+    else if (order === "Newest")
+      products.sort((a, b) => addedAt(b) - addedAt(a));
+    else if (order === "Best selling")
+      products.sort((a, b) => b.sales - a.sales);
     else if (home || scope === "Best sellers")
       products.sort((a, b) => b.sales - a.sales);
-    if (home) products = products.slice(0, 8);
+
+    // The home rows and New arrivals are fixed shelves, not paged lists.
+    if (home || arrivals) products = products.slice(0, 8);
     const total = products.length;
     // Only the page that is asked for is returned; the total stays the whole filtered set.
-    const paged = home || scope === "New arrivals"
-      ? products
-      : products.slice(page * pageSize, page * pageSize + pageSize);
+    const paged =
+      home || arrivals
+        ? products
+        : products.slice(page * pageSize, page * pageSize + pageSize);
     return { products: paged, total };
   }
 

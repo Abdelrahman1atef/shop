@@ -1,18 +1,25 @@
 import { useEffect, useMemo } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useLocale } from "@shop/core/i18n";
-import { useShop } from "@shop/shared/state/use_shop";
+import { SkeletonCards, SkeletonGroup } from "@shop/core/ui";
+import { useShop, useShopReload } from "@shop/shared/state/use_shop";
+import { ScreenState } from "@shop/shared/presentation/widgets/ScreenState";
 import {
-  collections,
+  defaultSort,
   isCollection,
   sortOrders,
   type CatalogScope,
+  type SortOrder,
 } from "../../data/model/enums/collections";
-import { useCatalogStore } from "../../state/catalog_store";
+import { filtersActive, useCatalogStore } from "../../state/catalog_store";
 import { Pager } from "@shop/shared/presentation/widgets/Pager";
 import { useCatalogScreen } from "../../state/use_catalog_screen";
 import { ProductGridSection } from "@shop/shared/presentation/widgets/product/ProductGridSection";
 import { useStorefrontNavigation } from "@shop/shared/presentation/navigation/storefront_navigation";
+import { CatalogFiltersSection } from "../sections/CatalogFiltersSection";
+import "../styles/catalog.css";
+
+const pageSize = 24;
 
 function useKnownScope(fixed?: CatalogScope): CatalogScope | undefined {
   const { collection } = useParams();
@@ -34,9 +41,19 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
   const search = scope === "Search results" ? (params.get("q") ?? "") : "";
   const sort = useCatalogStore((state) => state.sort);
   const setSort = useCatalogStore((state) => state.setSort);
+  const filters = useCatalogStore((state) => state.filters);
+  const clearFilters = useCatalogStore((state) => state.clearFilters);
   const page = useCatalogStore((state) => state.page);
   const setPage = useCatalogStore((state) => state.setPage);
-  const screen = useCatalogScreen(scope ?? "Home", search, sort, page);
+  const screen = useCatalogScreen(
+    scope ?? "Home",
+    search,
+    sort,
+    filters,
+    page,
+    pageSize,
+  );
+  const reload = useShopReload();
   const { openScope } = useStorefrontNavigation();
   const navigate = useNavigate();
   const { collection: segment } = useParams();
@@ -44,12 +61,42 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
   useEffect(() => {
     if (!scope && custom) navigate("/", { replace: true });
   }, [scope, custom, navigate]);
+  // A new scope or a new search is a new result set: back to the first page, the default
+  // order and no filters, so nothing carries over from the list the shopper just left.
   useEffect(() => {
-    setSort("Featured");
-  }, [scope, search, setSort]);
+    setSort(defaultSort);
+    clearFilters();
+  }, [scope, search, setSort, clearFilters]);
+
   const category = shop.categories.find((c) => c.id === scope);
   const products = screen.status === "success" ? screen.products : [];
   const emptySearch = scope === "Search results" && search.trim() === "";
+  const active = filtersActive(filters);
+
+  // An empty list means three different things, and the copy says which one.
+  const empty = emptySearch
+    ? { title: t("Search for a product to see results.") }
+    : active
+      ? {
+          title: t("No products match these filters."),
+          action: { label: t("Clear filters"), onClick: clearFilters },
+        }
+      : scope === "Wishlist"
+        ? {
+            title: t("Your wishlist is empty."),
+            action: {
+              label: t("Browse the catalogue"),
+              onClick: () => openScope("Shop all"),
+            },
+          }
+        : {
+            title: t("No products found."),
+            action: {
+              label: t("Shop all"),
+              onClick: () => openScope("Shop all"),
+            },
+          };
+
   return (
     <section>
       <button className="text-link" onClick={() => openScope("Home")}>
@@ -62,54 +109,47 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
             <small>({screen.total})</small>
           )}
         </h1>
-        {products.length > 0 && !emptySearch && (
-        <select
-          aria-label={t("Sort by")}
-          value={sort}
-          onChange={(e) => setSort(e.target.value as (typeof sortOrders)[number])}
-        >
-          {sortOrders.map((option) => (
-            <option key={option} value={option}>
-              {t(option)}
-            </option>
-          ))}
-        </select>
+        {screen.status === "success" && !emptySearch && (
+          <select
+            aria-label={t("Sort by")}
+            value={sort}
+            onChange={(event) => setSort(event.target.value as SortOrder)}
+          >
+            {sortOrders.map((option) => (
+              <option key={option} value={option}>
+                {t(option)}
+              </option>
+            ))}
+          </select>
         )}
       </div>
-      {screen.status === "loading" && (
-        <p className="muted empty" role="status">
-          {t("Loading products…")}
-        </p>
-      )}
-      {screen.status === "error" && (
-        <p className="warning" role="alert">
-          {t("We could not load the products. Reload to try again.")}
-        </p>
-      )}
-      {screen.status === "success" && emptySearch && (
-        <p className="muted empty" role="status">
-          {t("Search for a product to see results.")}
-        </p>
-      )}
+      {!emptySearch && <CatalogFiltersSection showCategory={!category} />}
+      <ScreenState
+        screen={screen}
+        loading={
+          <SkeletonGroup label={t("Loading products…")}>
+            <SkeletonCards count={8} />
+          </SkeletonGroup>
+        }
+        empty={products.length === 0 ? empty : undefined}
+        errorTitle={t("We could not load the products.")}
+        onRetry={reload}
+        retryLabel={t("Retry")}
+      >
+        <ProductGridSection
+          products={products}
+          packages={scope === "Packages"}
+          offers={scope === "Offers"}
+        />
+      </ScreenState>
       {screen.status === "success" && !emptySearch && (
-        <>
-          <ProductGridSection
-            products={products}
-            packages={scope === "Packages"}
-            offers={scope === "Offers"}
-            empty={
-              scope === "Wishlist" ? t("Your wishlist is empty.") : undefined
-            }
-          />
-          <Pager page={page} pageSize={24} total={screen.total} onPage={setPage} />
-          {!products.length && (
-            <button className="primary" onClick={() => openScope("Shop all")}>
-              {scope === "Wishlist" ? t("Browse the catalogue") : t("Shop all")}
-            </button>
-          )}
-        </>
+        <Pager
+          page={page}
+          pageSize={pageSize}
+          total={screen.total}
+          onPage={setPage}
+        />
       )}
-      {collections.includes(scope as (typeof collections)[number]) ? null : null}
     </section>
   );
 }
