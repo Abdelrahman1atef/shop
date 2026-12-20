@@ -42,7 +42,7 @@ dialog .order-detail .purchase-panel {
 .history-grid .line > bdi {
   max-width: 32%;
 }
-.order .text-link {
+.history-grid .order .text-link {
   justify-content: space-between;
   min-height: 34px;
 }
