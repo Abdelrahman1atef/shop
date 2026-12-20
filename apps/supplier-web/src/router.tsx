@@ -5,7 +5,8 @@ import { productsRoutes } from "@shop/shared/features/products/router/products_r
 import { accountingRoutes } from "@shop/shared/features/accounting/router/accounting_routes";
 import { SupplierWorkspaceLayout } from "./layout/WorkspaceLayout";
 import { OverviewView } from "@shop/shared/features/products/presentation/views/OverviewView";
-import { ReviewsView } from "./views/ReviewsView";
+import { ReviewsView } from "@shop/shared/features/reviews/presentation/views/ReviewsView";
+import { ProductListSection } from "@shop/shared/features/products/presentation/sections/ProductListSection";
 import { SupplierCategoriesView } from "./views/SupplierCategoriesView";
 import { SupplierStorePagesView } from "./views/SupplierStorePagesView";
 
@@ -16,7 +17,23 @@ export const supplierRoutes: RouteObject[] = [
     children: [
       ...productsRoutes("supplier"),
       ...accountingRoutes("supplier"),
-      { path: routeNames.supplier.reviews, element: <ReviewsView role="supplier" /> },
+      {
+        path: routeNames.supplier.reviews,
+        element: (
+          <ReviewsView
+            role="supplier"
+            productsSection={
+              <ProductListSection
+                role="supplier"
+                paused={false}
+                fixedStatus="Pending"
+                onEdit={() => undefined}
+                onReject={() => undefined}
+              />
+            }
+          />
+        ),
+      },
       { path: routeNames.supplier.categories, element: <SupplierCategoriesView /> },
       { path: routeNames.supplier.storePages, element: <SupplierStorePagesView /> },
       { path: "*", element: <OverviewView role="supplier" /> },

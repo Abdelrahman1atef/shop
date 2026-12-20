@@ -5,12 +5,13 @@ import { productsRoutes } from "@shop/shared/features/products/router/products_r
 import { categoriesRoutes } from "@shop/shared/features/categories/router/categories_routes";
 import { accountingRoutes } from "@shop/shared/features/accounting/router/accounting_routes";
 import { deliveryZonesRoutes } from "./features/delivery-zones/router/delivery_zones_routes";
-import { storePagesAdminRoutes } from "@shop/shared/features/store-pages/router/store_pages_routes";
+import { storePagesAdminRoutes } from "@shop/shared/features/store-pages/router/store_pages_admin_routes";
 import { settingsRoutes } from "./features/settings/router/settings_routes";
 import { orderBoardRoutes } from "@shop/shared/features/orders/router/orders_routes";
 import { AdminWorkspaceLayout } from "./layout/WorkspaceLayout";
 import { OverviewView } from "@shop/shared/features/products/presentation/views/OverviewView";
-import { ReviewsView } from "./views/ReviewsView";
+import { ReviewsView } from "@shop/shared/features/reviews/presentation/views/ReviewsView";
+import { ProductListSection } from "@shop/shared/features/products/presentation/sections/ProductListSection";
 
 export const adminRoutes: RouteObject[] = [
   {
@@ -24,7 +25,23 @@ export const adminRoutes: RouteObject[] = [
       ...storePagesAdminRoutes("admin"),
       ...settingsRoutes,
       ...orderBoardRoutes,
-      { path: routeNames.admin.reviews, element: <ReviewsView role="admin" /> },
+      {
+        path: routeNames.admin.reviews,
+        element: (
+          <ReviewsView
+            role="admin"
+            productsSection={
+              <ProductListSection
+                role="admin"
+                paused={false}
+                fixedStatus="Pending"
+                onEdit={() => undefined}
+                onReject={() => undefined}
+              />
+            }
+          />
+        ),
+      },
       { path: "*", element: <OverviewView role="admin" /> },
     ],
   },

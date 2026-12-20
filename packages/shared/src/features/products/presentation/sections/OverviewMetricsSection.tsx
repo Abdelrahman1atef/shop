@@ -11,13 +11,24 @@ import {
 import { useLocale } from "@shop/core/i18n";
 import { useNavigate } from "react-router";
 import { useShop } from "../../../../state/use_shop";
+import { useProductsStore } from "../../state/products_store";
 import type { Role } from "../../../../domain/shop";
 
 export function OverviewMetricsSection({ role }: { role: Role }) {
   const { t } = useLocale();
   const { shop } = useShop();
   const navigate = useNavigate();
+  const setStatus = useProductsStore((state) => state.setStatus);
+  const setOwner = useProductsStore((state) => state.setOwner);
+  const setPreserveFilter = useProductsStore((state) => state.setPreserveFilter);
   const admin = role === "admin";
+  /** Same behaviour as before the split: a card opens the product list already filtered. */
+  const openProducts = (status: string) => {
+    setOwner(role);
+    setStatus(status);
+    setPreserveFilter(true);
+    navigate("/products");
+  };
   const products = shop.products.filter((p) => admin || p.owner === role);
   const count = (status: string) =>
     products.filter((p) => p.status === status).length;
@@ -27,25 +38,25 @@ export function OverviewMetricsSection({ role }: { role: Role }) {
       title: "Total products",
       amount: products.length,
       icon: Package,
-      go: () => navigate("/products"),
+      go: () => openProducts("All"),
     },
     {
       title: "Published",
       amount: count("Published"),
       icon: Store,
-      go: () => navigate("/products"),
+      go: () => openProducts("Published"),
     },
     {
       title: "Pending review",
       amount: count("Pending") + (admin ? pendingChanges : 0),
       icon: ClipboardCheck,
-      go: () => navigate(admin ? "/reviews" : "/products"),
+      go: () => (admin ? navigate("/reviews") : openProducts("Pending")),
     },
     {
       title: admin ? "Orders" : "Rejected",
       amount: admin ? shop.orders.length : count("Rejected"),
       icon: admin ? ShoppingBag : EyeOff,
-      go: () => navigate(admin ? "/orders" : "/products"),
+      go: () => (admin ? navigate("/orders") : openProducts("Rejected")),
     },
   ];
   void ChartNoAxesCombined;

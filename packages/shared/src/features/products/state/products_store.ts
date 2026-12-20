@@ -4,6 +4,9 @@ import type { ProductFilters, ProductsState } from "./products_states";
 
 type ProductsStore = ProductFilters & {
   screen: ProductsState;
+  /** Set by the overview metric cards so the products screen keeps the status they chose. */
+  preserveFilter: boolean;
+  setPreserveFilter: (preserve: boolean) => void;
   setOwner: (owner: Role | "all") => void;
   setStatus: (status: string) => void;
   setQuery: (query: string) => void;
@@ -15,6 +18,8 @@ export const useProductsStore = create<ProductsStore>()((set) => ({
   status: "All",
   query: "",
   screen: { status: "loading" },
+  preserveFilter: false,
+  setPreserveFilter: (preserveFilter) => set({ preserveFilter }),
   setOwner: (owner) => set({ owner }),
   setStatus: (status) => set({ status }),
   setQuery: (query) => set({ query }),

@@ -19,7 +19,7 @@ export function SupplierWorkspaceLayout() {
       (product) => product.owner === "supplier" && product.status === "Pending",
     ).length +
     shop.proposals.filter(
-      (proposal) => !proposal.rejection && !proposal.rejection,
+      (proposal) => !proposal.rejection,
     ).length;
   return (
     <WorkspaceShell

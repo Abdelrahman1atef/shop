@@ -8,7 +8,7 @@ import { productDetailsRoutes } from "./features/product-details/router/product_
 import { cartRoutes } from "./features/cart/router/cart_routes";
 import { checkoutRoutes } from "./features/checkout/router/checkout_routes";
 import { ordersRoutes } from "@shop/shared/features/orders/router/orders_routes";
-import { storePagesRoutes } from "@shop/shared/features/store-pages/router/store_pages_routes";
+import { storePagesRoutes } from "@shop/shared/features/store-pages/router/store_pages_public_routes";
 import { StoreLayout } from "./layout/StoreLayout";
 
 export const storefrontRoutes: RouteObject[] = [

@@ -12,15 +12,17 @@ import { ProductEditorView } from "./ProductEditorView";
 export function ProductsView({ role }: { role: Role }) {
   const { t } = useLocale();
   const { shop, clear, error } = useShop();
-  const { setOwner, setStatus, setQuery } = useProductsStore();
+  const { setOwner, setStatus, setQuery, preserveFilter, setPreserveFilter } =
+    useProductsStore();
   const [edit, open] = useState<Product | "new" | null>(null);
   const [reject, review] = useState<Product | null>(null);
   const paused = role !== "admin" && !shop.settings.submissions;
   useEffect(() => {
     setOwner(role);
-    setStatus("All");
+    if (!preserveFilter) setStatus("All");
+    else setPreserveFilter(false);
     setQuery("");
-  }, [role, setOwner, setStatus, setQuery]);
+  }, [role, setOwner, setStatus, setQuery, preserveFilter, setPreserveFilter]);
   const close = () => {
     open(null);
     review(null);

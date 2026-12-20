@@ -17,9 +17,16 @@ export function useProductDetails(id: string, packed: boolean): ProductDetailsSt
       : { status: "error", failure: answer.error };
   }, [repository, id, shop]);
   const pack = screen.status === "success" ? screen.details.product?.pack : undefined;
+  // The pack choice follows the product and the URL, not every store update: a cart change or
+  // a shop refresh used to reset the selection back to single units.
+  const packSize = pack?.size;
   useEffect(() => {
-    choosePack(packed && pack && (screen.status === "success" && screen.details.product!.stock >= pack.size) ? pack.size : undefined);
-  }, [packed, pack, choosePack, screen]);
+    choosePack(
+      packed && packSize && (screen.status === "success" && screen.details.product!.stock >= packSize)
+        ? packSize
+        : undefined,
+    );
+  }, [packed, packSize, choosePack, screen.status]);
   useEffect(() => {
     setScreen(screen);
   }, [screen, setScreen]);

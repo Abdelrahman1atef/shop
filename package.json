@@ -13,8 +13,10 @@
     "build": "npm run build --workspaces --if-present",
     "boundaries": "node scripts/check-boundaries.mjs",
     "bundle-check": "node scripts/check-app-bundles.mjs",
-    "verify": "npm run typecheck && npm run boundaries && npm test && npm run build && npm run bundle-check",
-    "preview": "npm run preview --workspace @shop/customer-web"
+    "verify": "npm run typecheck && npm run boundaries && npm test && npm run build && npm run bundle-check && npm run app-paths",
+    "preview": "node scripts/serve-all.mjs --preview",
+    "dev": "node scripts/serve-all.mjs",
+    "app-paths": "node scripts/check-app-paths.mjs"
   },
   "devDependencies": {
     "@types/node": "24.19.4",
