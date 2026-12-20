@@ -5,7 +5,8 @@ import { demoStats } from "@shop/shared/data/demo/index";
 import { migrate } from "@shop/shared/data/migration/migrate";
 import { categories, shopSchema } from "@shop/shared/domain/shop";
 import { offerId } from "@shop/shared/domain/offers";
-import { supplierIds } from "@shop/shared/domain/suppliers";
+import { defaultSuppliers, supplierIds } from "@shop/shared/domain/suppliers";
+import { demoSellerRoster } from "@shop/shared/data/demo/suppliers";
 
 const small = () => demoShop({ products: 400 });
 
@@ -110,5 +111,33 @@ describe("DEMO dataset", () => {
     const elapsed = performance.now() - started;
     expect(shop.products.length).toBe(5000);
     expect(elapsed).toBeLessThan(3000);
+  });
+});
+
+describe("DEMO supplier roster", () => {
+  it("DEMO names the suppliers the registry carries and keeps the core four as they are", () => {
+    const ids = [
+      "kelancare-supply",
+      "nile-supply",
+      "cairo-dental",
+      "delta-dental",
+      ...Array.from({ length: 96 }, (_, index) => `seller-${index + 1}`),
+    ];
+    const roster = demoSellerRoster(ids);
+    expect(roster.map((seller) => seller.id)).toEqual(ids);
+    const core = new Map<string, (typeof roster)[number]>(
+      defaultSuppliers().map((supplier) => [String(supplier.id), supplier]),
+    );
+    for (const seller of roster) {
+      const known = core.get(seller.id);
+      if (known) expect(seller).toEqual(known);
+      expect(seller.name.length).toBeGreaterThan(2);
+      expect(seller.ar.length).toBeGreaterThan(2);
+      expect(seller.initials.length).toBe(2);
+      expect(seller.prepDays).toBeGreaterThanOrEqual(1);
+      expect(seller.returnWindowDays).toBeGreaterThan(0);
+    }
+    expect(new Set(roster.map((seller) => seller.name)).size).toBe(ids.length);
+    expect(JSON.stringify(demoSellerRoster(ids))).toBe(JSON.stringify(roster));
   });
 });

@@ -8,11 +8,8 @@ import { sampleCategories } from "../seed";
 import { blueprint, categoryShare, specsFor, type Family } from "./blueprint";
 import { chance, createRng, int, pick, pricePoint, shuffle, weighted, type Rng } from "./rng";
 
-/** The one seed the demo marketplace is built from. Change it and the whole store changes. */
-export const DEMO_SEED = 20261218;
-/** The day the demo store pretends to be today, so the sample never drifts with the clock. */
-export const DEMO_TODAY = "2026-12-18";
-export const DEMO_PRODUCTS = 5000;
+import { DEMO_PRODUCTS, DEMO_SEED, DEMO_TODAY } from "./seed_value";
+export { DEMO_PRODUCTS, DEMO_SEED, DEMO_TODAY };
 
 export type DemoOptions = { products?: number; seed?: number; today?: string };
 
