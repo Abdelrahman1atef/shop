@@ -152,14 +152,19 @@ export function SettingsView() {
                 "Replace all local products, orders, pages, settings and cart changes with the original samples?",
               )}
             </p>
-            <button
-              className="primary"
-              onClick={() => {
-                if (send("reset")) close();
-              }}
-            >
-              {t("Reset all three apps")}
-            </button>
+            <div className="dialog-actions">
+              <button className="secondary" data-autofocus onClick={close}>
+                {t("Cancel")}
+              </button>
+              <button
+                className="danger"
+                onClick={() => {
+                  if (send("reset")) close();
+                }}
+              >
+                {t("Reset all three apps")}
+              </button>
+            </div>
           </Dialog>
         )}
       </div>

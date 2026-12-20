@@ -147,7 +147,8 @@ small {
   background: var(--accent-soft);
 }
 .primary,
-.secondary {
+.secondary,
+.danger {
   border-radius: var(--radius-sm);
   min-height: 44px;
   padding: var(--space-2) var(--space-4);
@@ -169,6 +170,23 @@ small {
 .secondary:enabled:hover {
   background: var(--accent-soft);
 }
+/* The destructive action reads as destructive: it never borrows the primary colour,
+   and a dialog always offers a plain cancel beside it. */
+.danger {
+  background: var(--red);
+  border: 1px solid var(--red);
+  color: var(--surface);
+}
+.danger:enabled:hover {
+  color: var(--surface);
+  filter: brightness(0.93);
+}
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: flex-end;
+}
 .text-link {
   color: var(--accent-text);
   font-size: 14px;
@@ -177,6 +195,43 @@ small {
 }
 .text-link:enabled:hover {
   text-decoration: underline;
+}
+/* Hit areas. Nothing interactive is smaller than 24px in either direction, so a
+   link, an icon button and a row action are all reachable; the icon inside keeps its
+   own size because the extra room is padding, not scale. */
+a,
+button,
+[role="button"],
+summary,
+label:has(> input[type="checkbox"]),
+label:has(> input[type="radio"]) {
+  min-block-size: var(--space-5);
+}
+/* The width floor belongs to the icon-only controls. On a text control it would replace
+   the automatic min-width with 24px, and a flex row that is short of room would then
+   squeeze the label until it painted over its neighbour. */
+.icon,
+button[aria-label],
+a[aria-label],
+.dots button,
+.stepper button,
+.pagination-pages button {
+  min-inline-size: var(--space-5);
+}
+/* The controls a thumb hits on a phone clear 44px. Everything else keeps the 24px
+   floor, because 44px rows would stretch the dense tables the owner approved. */
+@media (max-width: 768px) {
+  .icon,
+  .primary,
+  .secondary,
+  .danger,
+  .dots button,
+  .arrows .icon,
+  .stepper button,
+  .pagination-pages button {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
 }
 .apps {
   flex-wrap: wrap;
