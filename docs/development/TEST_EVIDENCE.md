@@ -36,6 +36,13 @@ pages, the supplier terms and the upload-only photo rule land here.
   action, `Field` for every labelled input, `Checkbox` for the pickers, `Chip` for the row state
   and the picked products, and `ChipToggle` for the page and language tabs. Their own stylesheets
   keep only the local layout, with every spacing value on a token.
+- `scripts/check-app-bundles.mjs` used "Shop by category" as a customer-screen marker. The admin
+  composer names that row too, so the guard failed on a legitimate bundle. The marker is now
+  "Previous slide", the hero carousel's own control, which only the storefront ships. Proof it
+  still bites: with the old marker the guard failed on "Shop by category" in the admin and
+  supplier bundles; with the new marker it passed; planting a real customer import (the
+  storefront's `HeroSection`) in the admin router made it fail on "Previous slide" and "Featured
+  collections"; removing the plant and rebuilding made it pass again.
 - The row's state chip kept its own line at 360 after the review: the header now wraps before the
   chip does, so "ظاهر" is never split across two lines. Captured at 360, 390 and 1440 in Arabic.
 - Two i18n keys were still missing Arabic before the rebase onto `c6f8c55`: "Applied filters" and "Search and filter
