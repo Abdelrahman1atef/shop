@@ -88,24 +88,29 @@ export function shipmentsBySupplier(shipments: Shipment[]) {
  * the order all read this same function, so the total shown is the total written.
  */
 export function cartDeliveryFee(
-  lines: { id: string; offerId?: string }[],
+  lines: { id: string; offerId?: string; bundleId?: string }[],
   products: { id: string; offers?: Offer[] }[],
   suppliers: Supplier[],
   zoneFee: number,
+  bundles: { id: string; supplier: string }[] = [],
 ): { fee: number; shipments: { supplier: SupplierId; fee: number; source: "supplier" | "zone" }[] } {
   const byId = new Map(products.map((product) => [product.id, product]));
   const owners = new Map<SupplierId, { fee: number; source: "supplier" | "zone" }>();
   for (const line of lines) {
-    const product = byId.get(line.id);
-    const offer =
-      product?.offers?.find((candidate) => candidate.id === line.offerId) ??
-      product?.offers?.[0];
-    if (!offer) continue;
-    if (!owners.has(offer.supplier)) {
+    // A bundle line belongs to the bundle's supplier; a product line to its offer's.
+    const supplier =
+      (line.bundleId
+        ? bundles.find((bundle) => bundle.id === line.bundleId)?.supplier
+        : undefined) ??
+      byId.get(line.id)?.offers?.find((candidate) => candidate.id === line.offerId)
+        ?.supplier ??
+      byId.get(line.id)?.offers?.[0]?.supplier;
+    if (!supplier) continue;
+    if (!owners.has(supplier)) {
       owners.set(
-        offer.supplier,
+        supplier,
         deliveryFee(
-          suppliers.find((candidate) => candidate.id === offer.supplier),
+          suppliers.find((candidate) => candidate.id === supplier),
           zoneFee,
         ),
       );

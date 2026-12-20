@@ -19,7 +19,12 @@ export function useProductsScreen(
       status: options.status ?? status,
       query,
       limit: options.limit,
-      offset: options.limit ? 0 : (options.page ?? page) * (options.pageSize ?? 24),
+      // The overview and the review queue show their own short lists, not a page of the
+      // products screen, so they always start at the first row.
+      offset:
+        options.limit || options.status
+          ? 0
+          : (options.page ?? page) * (options.pageSize ?? 24),
     });
     if (answer instanceof Promise) return { status: "loading" };
     return answer.isOk()

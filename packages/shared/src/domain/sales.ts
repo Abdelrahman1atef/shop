@@ -119,7 +119,6 @@ export function supplierReport(shop: Shop, supplier: SupplierId, filters: Filter
       stage,
       items,
       shipments: shipments.length ? shipments : undefined,
-      delivery: undefined,
     });
     const value = total(items);
     amounts[stage] += value;

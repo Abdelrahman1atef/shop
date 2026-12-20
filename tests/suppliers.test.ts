@@ -16,7 +16,7 @@ function deliveredOrder(): { shop: Shop; orderId: string; offerIds: string[] } {
     ...base,
     cart: [
       { id: "D101", quantity: 2, offerId: "D101@kelancare-supply" },
-      { id: "D102", quantity: 1, offerId: "D102@nile-supply" },
+      { id: "D102", quantity: 2, offerId: "D102@nile-supply" },
     ],
   };
   const placed = apply(shop, {
@@ -79,18 +79,21 @@ describe("SUPPLIER isolation", () => {
     const nileLine = (shop.orders[0].shipments ?? []).find(
       (shipment) => shipment.supplier === "nile-supply",
     )!.items[0];
+    // The workspace identity decides, not the caller's claim: Nile Supply cannot return a line
+    // that belongs to Kelancare Supply, whatever it puts in the action.
     expect(() =>
       apply(shop, {
         type: "return",
         role: "supplier",
         supplier: "kelancare-supply",
         orderId,
-        offerId: nileLine.offerId,
+        offerId: "D101@kelancare-supply",
         quantity: 1,
         reason: "Wrong item",
         date: "2026-12-05T10:00:00.000Z",
       } as never),
     ).toThrow(/another supplier/);
+    expect(nileLine.offerId).toBe("D102@nile-supply");
   });
 
   it("SUPPLIER keeps every offer owned by exactly one of the four suppliers", () => {
@@ -108,15 +111,15 @@ describe("SUPPLIER returns", () => {
     const next = apply(shop, {
       type: "return",
       role: "supplier",
-      supplier: "kelancare-supply",
+      supplier: "nile-supply",
       orderId,
-      offerId: "D101@kelancare-supply",
+      offerId: "D102@nile-supply",
       quantity: 1,
       reason: "Damaged pack",
       date: "2026-12-06T10:00:00.000Z",
     } as never);
     const shipment = (next.orders[0].shipments ?? []).find(
-      (candidate) => candidate.supplier === "kelancare-supply",
+      (candidate) => candidate.supplier === "nile-supply",
     )!;
     expect(shipment.returns).toHaveLength(1);
     expect(shipment.returns[0]).toMatchObject({
@@ -126,10 +129,10 @@ describe("SUPPLIER returns", () => {
     });
     // The other supplier's shipment is untouched.
     const other = (next.orders[0].shipments ?? []).find(
-      (candidate) => candidate.supplier === "nile-supply",
+      (candidate) => candidate.supplier === "kelancare-supply",
     )!;
     expect(other.returns).toEqual([]);
-    expect(offerIds).toContain(shipment.returns[0].sku.includes("D101") ? "D101@kelancare-supply" : "");
+    expect(offerIds).toContain("D102@nile-supply");
   });
 
   it("RETURN refuses a return after the supplier's window closes", () => {
@@ -139,9 +142,9 @@ describe("SUPPLIER returns", () => {
       apply(shop, {
         type: "return",
         role: "supplier",
-        supplier: "kelancare-supply",
+        supplier: "nile-supply",
         orderId,
-        offerId: "D101@kelancare-supply",
+        offerId: "D102@nile-supply",
         quantity: 1,
         reason: "Damaged pack",
         date: "2026-12-23T10:00:00.000Z",
@@ -154,9 +157,9 @@ describe("SUPPLIER returns", () => {
     const once = apply(shop, {
       type: "return",
       role: "supplier",
-      supplier: "kelancare-supply",
+      supplier: "nile-supply",
       orderId,
-      offerId: "D101@kelancare-supply",
+      offerId: "D102@nile-supply",
       quantity: 2,
       reason: "Damaged pack",
       date: "2026-12-06T10:00:00.000Z",
@@ -165,9 +168,9 @@ describe("SUPPLIER returns", () => {
       apply(once, {
         type: "return",
         role: "supplier",
-        supplier: "kelancare-supply",
+        supplier: "nile-supply",
         orderId,
-        offerId: "D101@kelancare-supply",
+        offerId: "D102@nile-supply",
         quantity: 1,
         reason: "Damaged pack",
         date: "2026-12-07T10:00:00.000Z",
@@ -191,9 +194,9 @@ describe("SUPPLIER returns", () => {
       apply(early, {
         type: "return",
         role: "supplier",
-        supplier: "kelancare-supply",
+        supplier: "nile-supply",
         orderId,
-        offerId: "D101@kelancare-supply",
+        offerId: "D102@nile-supply",
         quantity: 1,
         reason: "Damaged pack",
         date: "2026-12-06T10:00:00.000Z",
@@ -233,9 +236,9 @@ describe("SUPPLIER return lifecycle", () => {
       apply(shop, {
         type: "return",
         role: "supplier",
-        supplier: "kelancare-supply",
+        supplier: "nile-supply",
         orderId,
-        offerId: "D101@kelancare-supply",
+        offerId: "D102@nile-supply",
         quantity: 1,
         reason: "Damaged pack",
         date: "2026-11-30T10:00:00.000Z",
@@ -248,22 +251,22 @@ describe("SUPPLIER return lifecycle", () => {
     const requested = apply(shop, {
       type: "return",
       role: "supplier",
-      supplier: "kelancare-supply",
+      supplier: "nile-supply",
       orderId,
-      offerId: "D101@kelancare-supply",
+      offerId: "D102@nile-supply",
       quantity: 2,
       reason: "Damaged pack",
       date: "2026-12-06T10:00:00.000Z",
     } as never);
     const entry = requested.orders[0].shipments!.find(
-      (shipment) => shipment.supplier === "kelancare-supply",
+      (shipment) => shipment.supplier === "nile-supply",
     )!.returns[0];
     const rejected = apply(requested, {
       type: "returnStatus",
       role: "supplier",
-      supplier: "kelancare-supply",
+      supplier: "nile-supply",
       orderId,
-      offerId: "D101@kelancare-supply",
+      offerId: "D102@nile-supply",
       sku: entry.sku,
       at: entry.at,
       status: "Rejected",
@@ -271,19 +274,19 @@ describe("SUPPLIER return lifecycle", () => {
     const again = apply(rejected, {
       type: "return",
       role: "supplier",
-      supplier: "kelancare-supply",
+      supplier: "nile-supply",
       orderId,
-      offerId: "D101@kelancare-supply",
+      offerId: "D102@nile-supply",
       quantity: 2,
       reason: "Second attempt",
       date: "2026-12-07T10:00:00.000Z",
     } as never);
     const shipment = again.orders[0].shipments!.find(
-      (candidate) => candidate.supplier === "kelancare-supply",
+      (candidate) => candidate.supplier === "nile-supply",
     )!;
     expect(shipment.returns.filter((row) => row.status !== "Rejected")).toHaveLength(1);
     // The rejected request no longer counts against the allowance.
-    expect(supplierReport(again, "kelancare-supply").returnedUnits).toBe(2);
+    expect(supplierReport(again, "nile-supply").returnedUnits).toBe(2);
   });
 
   it("RETURN status only moves forward", () => {
@@ -291,21 +294,23 @@ describe("SUPPLIER return lifecycle", () => {
     const requested = apply(shop, {
       type: "return",
       role: "supplier",
-      supplier: "kelancare-supply",
+      supplier: "nile-supply",
       orderId,
-      offerId: "D101@kelancare-supply",
+      offerId: "D102@nile-supply",
       quantity: 1,
       reason: "Damaged pack",
       date: "2026-12-06T10:00:00.000Z",
     } as never);
-    const entry = requested.orders[0].shipments![0].returns[0];
+    const entry = requested.orders[0].shipments!.find(
+      (shipment) => shipment.supplier === "nile-supply",
+    )!.returns[0];
     expect(() =>
       apply(requested, {
         type: "returnStatus",
         role: "supplier",
-        supplier: "kelancare-supply",
+        supplier: "nile-supply",
         orderId,
-        offerId: "D101@kelancare-supply",
+        offerId: "D102@nile-supply",
         sku: entry.sku,
         at: entry.at,
         status: "Received",

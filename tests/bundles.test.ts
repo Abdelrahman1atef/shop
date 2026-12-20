@@ -234,7 +234,7 @@ describe("BUNDLE in the cart, checkout and returns", () => {
     )!;
     const returned = apply(delivered, {
       type: "return",
-      role: "supplier",
+      role: "admin",
       supplier: kit.supplier,
       orderId: delivered.orders[0].id,
       offerId: item.offerId,

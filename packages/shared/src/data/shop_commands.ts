@@ -1,5 +1,5 @@
 import { quote, zoneSchema, zonesSchema, type Zone } from "../domain/delivery";
-import { bundleById, bundleStock } from "../domain/bundles";
+import { bundleAvailable, bundleById, bundleStock } from "../domain/bundles";
 import { offerId } from "../domain/offers";
 import { deliveryFee } from "../domain/shipments";
 import { activeSupplierId, defaultSuppliers, type SupplierId } from "../domain/suppliers";
@@ -494,7 +494,10 @@ export function apply(current: Shop, action: Action): Shop {
             })),
           ),
         };
-        check(kit && kit.status === "Published", "This bundle is not available.");
+        check(
+          kit && bundleAvailable(kit, index),
+          "This bundle is not available.",
+        );
         const room = bundleStock(kit!, index);
         const inCart = cart
           .filter((item) => item.bundleId === action.bundleId)
@@ -511,8 +514,10 @@ export function apply(current: Shop, action: Action): Shop {
             (item) =>
               item.bundleId !== action.bundleId &&
               (bundleById(state.bundles ?? [], item.bundleId ?? "")?.supplier ??
-                products.find((candidate) => candidate.id === item.id)?.offers?.[0]
-                  ?.supplier) !== kit!.supplier,
+                products
+                  .find((candidate) => candidate.id === item.id)
+                  ?.offers?.find((offer) => offer.id === item.offerId)?.supplier) !==
+                kit!.supplier,
           );
           check(!others.length, "Your cart can only hold items from one supplier.");
         }
@@ -622,7 +627,6 @@ export function apply(current: Shop, action: Action): Shop {
           const kit = (state.bundles ?? []).find(
             (candidate) => candidate.id === lineBundle,
           );
-          check(kit && kit.status === "Published", "This bundle is not available.");
           const index = {
             bundles: state.bundles ?? [],
             offers: products.flatMap((product) =>
@@ -634,6 +638,10 @@ export function apply(current: Shop, action: Action): Shop {
               })),
             ),
           };
+          check(
+            kit && bundleAvailable(kit, index),
+            "This bundle is not available.",
+          );
           check(
             bundleStock(kit!, index) >= quantity,
             "Check the available quantity.",
@@ -650,7 +658,11 @@ export function apply(current: Shop, action: Action): Shop {
                 offer.stock - component.quantity * quantity,
               );
               offer.version++;
-              product.stock = offer.stock;
+              // The product's legacy stock mirrors its own supplier's offer, never another's.
+              const primary = product.offers?.find(
+                (candidate) => candidate.supplier === supplierForOwner[product.owner],
+              );
+              if (primary) product.stock = primary.stock;
               product.version++;
             }
           }
@@ -748,6 +760,10 @@ export function apply(current: Shop, action: Action): Shop {
           returns: [],
         };
       });
+      check(
+        state.settings.multiSupplierCart || shipments.length <= 1,
+        "Your cart can only hold items from one supplier.",
+      );
       const charged = shipments.reduce((sum, shipment) => sum + shipment.deliveryFee, 0);
       check(
         action.expectedFee === undefined || charged === action.expectedFee,
@@ -796,7 +812,7 @@ export function apply(current: Shop, action: Action): Shop {
       check(shipment, "This line is not on the order.");
       // A supplier only ever touches its own shipment.
       check(
-        action.role === "admin" || shipment.supplier === action.supplier,
+        action.role === "admin" || shipment.supplier === activeSupplierId,
         "This shipment belongs to another supplier.",
       );
       check(shipment.stage === "Delivered", "Returns open after delivery.");
@@ -849,7 +865,7 @@ export function apply(current: Shop, action: Action): Shop {
       );
       check(shipment, "This line is not on the order.");
       check(
-        action.role === "admin" || shipment.supplier === action.supplier,
+        action.role === "admin" || shipment.supplier === activeSupplierId,
         "This shipment belongs to another supplier.",
       );
       const entry = shipment.returns.find(

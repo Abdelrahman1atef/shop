@@ -94,9 +94,16 @@ export function validOptions(p: Product, options: Selection) {
     groups.every((g) => g.values.includes(options[g.name]))
   );
 }
-export function lineKey(id: string, options?: Selection, packSize?: number) {
+export function lineKey(
+  id: string,
+  options?: Selection,
+  packSize?: number,
+  offerId?: string,
+) {
+  // The offer is part of the key: the same product from two suppliers is two cart lines.
   return JSON.stringify([
     id,
+    offerId ?? "",
     packSize ?? 1,
     Object.entries(options ?? {}).sort(([a], [b]) => a.localeCompare(b)),
   ]);

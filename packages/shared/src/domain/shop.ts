@@ -221,7 +221,11 @@ export const shopSchema = z
           !b.target.startsWith("cat-") ||
           ids.has(b.target as CatalogCategory["id"]),
       ) &&
-      shop.cart.every((line) => shop.products.some((p) => p.id === line.id)) &&
+      shop.cart.every(
+        (line) =>
+          shop.products.some((p) => p.id === line.id) ||
+          (shop.bundles ?? []).some((bundle) => bundle.id === line.id),
+      ) &&
       shop.products.every((p) => ids.has(p.category)) &&
       (shop.bundles ?? []).every((bundle) => {
         const offers = shop.products.flatMap((product) =>
