@@ -2,9 +2,13 @@ import { useEffect, useRef } from "react";
 import { ChevronRight } from "lucide-react";
 import { useParams } from "react-router";
 import { useLocale } from "@shop/core/i18n";
+import { SkeletonGroup, SkeletonRows } from "@shop/core/ui";
 import { ProductGridSection } from "@shop/shared/presentation/widgets/product/ProductGridSection";
-import { useShop } from "@shop/shared/state/use_shop";
+import { ScreenState } from "@shop/shared/presentation/widgets/ScreenState";
+import { useShop, useShopReload } from "@shop/shared/state/use_shop";
 import { configuredName, defaults } from "@shop/shared/domain/options";
+import type { Product } from "@shop/shared/domain/shop";
+import type { ProductDetails } from "../../data/model/responses/product_details";
 import { useProductDetailsStore } from "../../state/product_details_store";
 import { useProductDetails } from "../../state/use_product_details";
 import { useStorefrontNavigation } from "@shop/shared/presentation/navigation/storefront_navigation";
@@ -14,14 +18,20 @@ import "../styles/details.css";
 
 export function ProductDetailsView() {
   const { id = "", format } = useParams();
-  return <ProductDetailsScreen key={id + "/" + (format ?? "")} id={id} packed={format === "pack"} />;
+  return (
+    <ProductDetailsScreen
+      key={id + "/" + (format ?? "")}
+      id={id}
+      packed={format === "pack"}
+    />
+  );
 }
 
 function ProductDetailsScreen({ id, packed }: { id: string; packed: boolean }) {
-  const { t, label } = useLocale();
-  const { shop } = useShop();
+  const { t } = useLocale();
   const { openScope } = useStorefrontNavigation();
   const screen = useProductDetails(id, packed);
+  const reload = useShopReload();
   const packSize = useProductDetailsStore((state) => state.packSize);
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -30,33 +40,53 @@ function ProductDetailsScreen({ id, packed }: { id: string; packed: boolean }) {
   const details = screen.status === "success" ? screen.details : undefined;
   const p = details?.product;
   const pack = p?.pack?.size === packSize ? p?.pack : undefined;
-  if (screen.status === "loading")
-    return (
-      <div className="stack empty" ref={root}>
-        <p className="muted" role="status">
-          {t("Loading product…")}
-        </p>
-      </div>
-    );
-  if (screen.status === "error")
-    return (
-      <div className="stack empty" ref={root}>
-        <p className="warning" role="alert">
-          {t("We could not load this product. Reload to try again.")}
-        </p>
-      </div>
-    );
-  if (!p)
-    return (
-      <div className="stack empty" ref={root}>
-        <h1 tabIndex={-1}>{t("Product unavailable")}</h1>
-        <button className="secondary" onClick={() => openScope("Shop all")}>
-          {t("Shop all")}
-        </button>
-      </div>
-    );
   return (
     <div className="product-page" ref={root}>
+      <ScreenState
+        screen={screen}
+        loading={
+          <SkeletonGroup label={t("Loading product…")}>
+            <SkeletonRows count={4} height={72} />
+          </SkeletonGroup>
+        }
+        empty={
+          p
+            ? undefined
+            : {
+                title: t("Product unavailable"),
+                detail: t("It may have been unpublished or removed."),
+                action: {
+                  label: t("Shop all"),
+                  onClick: () => openScope("Shop all"),
+                },
+              }
+        }
+        errorTitle={t("We could not load this product.")}
+        onRetry={reload}
+        retryLabel={t("Retry")}
+      >
+        {p && details && (
+          <ProductPage product={p} details={details} pack={pack} />
+        )}
+      </ScreenState>
+    </div>
+  );
+}
+
+function ProductPage({
+  product: p,
+  details,
+  pack,
+}: {
+  product: Product;
+  details: ProductDetails;
+  pack?: Product["pack"];
+}) {
+  const { t, label } = useLocale();
+  const { shop } = useShop();
+  const { openScope } = useStorefrontNavigation();
+  return (
+    <>
       <div className="crumbs inline">
         <button onClick={() => openScope("Home")}>{t("Home")}</button>
         <ChevronRight size={14} className="direction" />
@@ -70,12 +100,12 @@ function ProductDetailsScreen({ id, packed }: { id: string; packed: boolean }) {
         <ProductGallery p={p} packed={!!pack} />
         <PurchaseSection p={p} />
       </div>
-      {!!details?.related.length && (
+      {!!details.related.length && (
         <section className="related">
           <h2>{t("You may also like")}</h2>
           <ProductGridSection products={details.related} />
         </section>
       )}
-    </div>
+    </>
   );
 }

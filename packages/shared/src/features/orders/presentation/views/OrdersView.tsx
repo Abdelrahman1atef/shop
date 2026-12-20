@@ -1,4 +1,7 @@
 import { useLocale } from "@shop/core/i18n";
+import { SkeletonCards, SkeletonGroup } from "@shop/core/ui";
+import { ScreenState } from "@shop/shared/presentation/widgets/ScreenState";
+import { useShopReload } from "@shop/shared/state/use_shop";
 import { orderHistoryFilters } from "../../data/model/enums/order_scopes";
 import { useStorefrontNavigation } from "../../../../presentation/navigation/storefront_navigation";
 import { useOrdersScreen } from "../../state/use_orders_screen";
@@ -9,8 +12,9 @@ import "../styles/orders.css";
 export function OrdersView() {
   const { t } = useLocale();
   const screen = useOrdersScreen();
+  const reload = useShopReload();
   const { history, search, setHistory, setSearch } = useOrdersStore();
-  const { openOrder } = useStorefrontNavigation();
+  const { openOrder, openScope } = useStorefrontNavigation();
   const orders = screen.status === "success" ? screen.orders : [];
   const query = search.trim().replace(/^#/, "").toLowerCase();
   const visible = orders
@@ -27,6 +31,27 @@ export function OrdersView() {
         .toLowerCase()
         .includes(query),
     );
+  // A narrowed list that comes back empty is not the same as never having ordered.
+  const narrowed = Boolean(query) || history !== "All";
+  const empty = narrowed
+    ? {
+        title: t("No matching orders."),
+        detail: t("Try another search or show every order."),
+        action: {
+          label: t("Show every order"),
+          onClick: () => {
+            setSearch("");
+            setHistory("All");
+          },
+        },
+      }
+    : {
+        title: t("You have not placed an order yet."),
+        action: {
+          label: t("Continue shopping"),
+          onClick: () => openScope("Shop all"),
+        },
+      };
   return (
     <div className="shopping-flow stack">
       <h1>{t("My orders")}</h1>
@@ -51,15 +76,18 @@ export function OrdersView() {
           onChange={(e) => setSearch(e.target.value)}
         />
       </div>
-      {screen.status === "loading" ? (
-        <p className="muted empty" role="status">
-          {t("Loading orders…")}
-        </p>
-      ) : screen.status === "error" ? (
-        <p className="warning" role="alert">
-          {t("We could not load your orders. Reload to try again.")}
-        </p>
-      ) : visible.length ? (
+      <ScreenState
+        screen={screen}
+        loading={
+          <SkeletonGroup label={t("Loading orders…")}>
+            <SkeletonCards count={4} height={220} />
+          </SkeletonGroup>
+        }
+        empty={visible.length === 0 ? empty : undefined}
+        errorTitle={t("We could not load your orders.")}
+        onRetry={reload}
+        retryLabel={t("Retry")}
+      >
         <div className="history-grid">
           {visible.map((order) => (
             <OrderCard
@@ -69,9 +97,7 @@ export function OrdersView() {
             />
           ))}
         </div>
-      ) : (
-        <p className="purchase-panel muted">{t("No matching orders.")}</p>
-      )}
+      </ScreenState>
     </div>
   );
 }

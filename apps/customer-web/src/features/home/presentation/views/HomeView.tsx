@@ -1,6 +1,10 @@
 import { useLocale } from "@shop/core/i18n";
+import { SkeletonCards, SkeletonGroup } from "@shop/core/ui";
 import { useHomeScreen } from "../../state/use_home_screen";
 import { useHomeRouter } from "../../router/home_router";
+import { ScreenState } from "@shop/shared/presentation/widgets/ScreenState";
+import { useShopReload } from "@shop/shared/state/use_shop";
+import type { HomeHighlights } from "../../data/model/responses/home_highlights";
 import { HeroSection } from "../sections/HeroSection";
 import { CategoryStripSection } from "../sections/CategoryStripSection";
 import { BestSellersSection } from "../sections/BestSellersSection";
@@ -9,22 +13,44 @@ export function HomeView() {
   const { t } = useLocale();
   const screen = useHomeScreen();
   const { openScope } = useHomeRouter();
-  if (screen.status === "loading")
-    return (
-      <p className="muted empty" role="status">
-        {t("Loading…")}
-      </p>
-    );
-  if (screen.status === "error")
-    return (
-      <p className="warning" role="alert">
-        {t("We could not load the home page. Reload to try again.")}
-      </p>
-    );
-  const { banners, categories, bestSellers, pages } = screen.highlights;
+  const reload = useShopReload();
+  return (
+    <ScreenState
+      screen={screen}
+      loading={
+        <SkeletonGroup label={t("Loading the home page…")}>
+          <SkeletonCards count={1} height={360} />
+          <SkeletonCards count={8} />
+        </SkeletonGroup>
+      }
+      errorTitle={t("We could not load the home page.")}
+      onRetry={reload}
+      retryLabel={t("Retry")}
+    >
+      {screen.status === "success" && (
+        <HomeSections highlights={screen.highlights} openScope={openScope} />
+      )}
+    </ScreenState>
+  );
+}
+
+function HomeSections({
+  highlights,
+  openScope,
+}: {
+  highlights: HomeHighlights;
+  openScope: (target: string) => void;
+}) {
+  const { t } = useLocale();
+  const { banners, categories, bestSellers, pages } = highlights;
   return (
     <>
-      <HeroSection banners={banners} categories={categories} bestSellers={bestSellers} pages={pages} />
+      <HeroSection
+        banners={banners}
+        categories={categories}
+        bestSellers={bestSellers}
+        pages={pages}
+      />
       {categories.length > 0 && (
         <section>
           <div className="between heading">

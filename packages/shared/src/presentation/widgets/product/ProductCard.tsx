@@ -67,26 +67,30 @@ export function ProductCard({
           </span>
         </div>
       )}
-      <PriceTag product={listing} />
-      {pack && (
+      {/* The price block is pinned to the bottom of the card and every card reserves the unit
+          note line, so the prices themselves line up across a row. */}
+      <div className="product-price">
+        <PriceTag product={listing} />
         <small className="unit-note">
-          {t("Single unit")} · <bdi>{money(p.price)}</bdi>
-          {p.original && (
+          {pack && (
             <>
-              {" "}
-              <del>
-                <bdi>{money(p.original)}</bdi>
-              </del>
+              {t("Single unit")} · <bdi>{money(p.price)}</bdi>
+              {p.original && (
+                <>
+                  {" "}
+                  <del>
+                    <bdi>{money(p.original)}</bdi>
+                  </del>
+                </>
+              )}
             </>
           )}
         </small>
-      )}
+      </div>
       {(optionsFor(p).length || p.pack) && p.stock ? (
         <button
           className="primary add"
-          onClick={() =>
-            navigate(routeNames.customer.product(p.id, toPack))
-          }
+          onClick={() => navigate(routeNames.customer.product(p.id, toPack))}
         >
           {t(
             unavailable
