@@ -15,21 +15,25 @@ export function ReviewsView({
   productsSection,
 }: {
   role: Role;
-  productsSection: ReactNode;
+  /** Rendered with the pause rule already decided, so the section cannot get it wrong. */
+  productsSection: (paused: boolean) => ReactNode;
 }) {
   const { t } = useLocale();
   const { shop } = useShop();
-  const pending = shop.products.filter((product) => product.status === "Pending").length;
-  const changes = shop.proposals.filter((proposal) => !proposal.rejection).length;
+  const paused = role !== "admin" && !shop.settings.submissions;
+  const mine = (owner: string) => role === "admin" || owner === role;
+  const pending = shop.products.filter(
+    (product) => product.status === "Pending" && mine(product.owner),
+  ).length;
   return (
     <>
       <WorkspaceTitle title={t("Reviews")} />
       <ChangeQueueSection role={role} />
       <h2>{t("Product reviews")}</h2>
-      {pending === 0 && changes === 0 ? (
+      {pending === 0 ? (
         <p className="empty">{t("No products waiting for review.")}</p>
       ) : (
-        productsSection
+        productsSection(paused)
       )}
     </>
   );

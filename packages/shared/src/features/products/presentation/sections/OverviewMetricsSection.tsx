@@ -24,7 +24,7 @@ export function OverviewMetricsSection({ role }: { role: Role }) {
   const admin = role === "admin";
   /** Same behaviour as before the split: a card opens the product list already filtered. */
   const openProducts = (status: string) => {
-    setOwner(role);
+    setOwner(admin ? "all" : role);
     setStatus(status);
     setPreserveFilter(true);
     navigate("/products");

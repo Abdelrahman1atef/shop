@@ -149,14 +149,33 @@ describe("I18N-KEYS Arabic copy reaches every screen an app can show", () => {
     expect(leakedToCustomer, "staff-only keys reachable from the storefront").toEqual([]);
   });
 
-  it("I18N-KEYS the base bundle holds every key a shared feature uses", () => {
-    const shared = new Set<string>();
-    for (const file of reachableFiles(join(root, "packages/shared/src/di/shared_di.tsx"))) {
-      if (relative(root, file).startsWith("packages/shared")) {
-        for (const key of keysOf(file)) shared.add(key);
+  it("I18N-KEYS the base bundle holds every key the storefront and a staff app both reach", () => {
+    // The storefront and the staff apps register different app bundles, so a key both sides
+    // reach has to be in what core registers for all of them. A key only the two staff apps
+    // reach is fine in their shared bundle, and a key only one app reaches is fine in its own.
+    const reach = new Map<string, Set<string>>();
+    for (const app of apps) {
+      for (const file of reachableFiles(join(root, `apps/${app}-web/src/main.tsx`))) {
+        if (!relative(root, file).startsWith("packages/shared/src/features/")) continue;
+        for (const key of keysOf(file)) {
+          const owners = reach.get(key) ?? new Set<string>();
+          owners.add(app);
+          reach.set(key, owners);
+        }
       }
     }
-    const missing = [...shared].filter((key) => !(key in base)).sort();
-    expect(missing, "keys used by shared features but absent from ar.base.json").toEqual([]);
+    expect(reach.size).toBeGreaterThan(100);
+    // core registers both files for every app: ar.base.json plus the marketplace preview copy.
+    const registered = { ...market, ...base };
+    const missing = [...reach.entries()]
+      .filter(
+        ([key, owners]) =>
+          owners.has("customer") &&
+          (owners.has("admin") || owners.has("supplier")) &&
+          !(key in registered),
+      )
+      .map(([key]) => key)
+      .sort();
+    expect(missing, "keys the storefront and a staff app both reach but ar.base.json lacks").toEqual([]);
   });
 });

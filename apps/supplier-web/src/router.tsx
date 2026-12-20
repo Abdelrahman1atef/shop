@@ -22,15 +22,15 @@ export const supplierRoutes: RouteObject[] = [
         element: (
           <ReviewsView
             role="supplier"
-            productsSection={
+            productsSection={(paused) => (
               <ProductListSection
                 role="supplier"
-                paused={false}
+                paused={paused}
                 fixedStatus="Pending"
                 onEdit={() => undefined}
                 onReject={() => undefined}
               />
-            }
+            )}
           />
         ),
       },

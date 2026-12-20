@@ -73,14 +73,28 @@ any bundle, and `scripts/check-boundaries.mjs` documents that exemption.
 ## Commands
 
 ```bash
-npm ci              # install every workspace
-npm run dev --workspace @shop/customer-web
-npm run dev --workspace @shop/admin-web
-npm run dev --workspace @shop/supplier-web
-npm run typecheck   # every workspace plus the tests
-npm test            # full suite
-npm run build       # builds all three apps into their own dist/
-npm run verify      # typecheck + boundaries + tests + builds + bundle isolation
+npm ci            # install every workspace
+npm run dev       # all three apps on http://localhost:5170
+npm run build     # builds each app into its own dist/
+npm run preview   # serves the built apps on http://localhost:5170
+npm run typecheck # every workspace plus the tests
+npm test          # full suite
+npm run verify    # typecheck + boundaries + tests + builds + bundle isolation + app paths
+```
+
+One origin, three paths: `/` is the storefront, `/admin/` the super admin, `/supplier/` the
+supplier portal. Each app sets its own `base` in `vite.config.ts`, and `npm run dev` /
+`npm run preview` put all three behind `http://localhost:5170` (`scripts/app_servers.mjs`), so
+the app switcher in the header works in development and in a built deployment. `npm run
+app-paths` checks it: it loads each path, follows the first module the page loads, and fails
+unless that asset belongs to the app serving it.
+
+A single app can still run on its own, at its own path prefix:
+
+```bash
+npm run dev --workspace @shop/customer-web   # http://localhost:5173/
+npm run dev --workspace @shop/admin-web      # http://localhost:5174/admin/
+npm run dev --workspace @shop/supplier-web   # http://localhost:5175/supplier/
 ```
 
 ## Demo behaviour

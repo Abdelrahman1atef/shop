@@ -341,3 +341,49 @@ it("keeps the last saved catalog when photo storage is full", () => {
   ).toThrow("Storage is full");
   expect(store.snapshot()).toBe(shop);
 });
+
+it("filters the product list from an overview metric card, across owners", async () => {
+  mount(<Admin />);
+  const published = store
+    .snapshot()
+    .products.filter((product) => product.status === "Published").length;
+  const all = store.snapshot().products.length;
+  expect(published).toBeLessThan(all);
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: /^Published/ })).toBeTruthy(),
+  );
+  fireEvent.click(screen.getByRole("button", { name: /^Published/ }));
+  await waitFor(() =>
+    expect((screen.getByLabelText("Status") as HTMLSelectElement).value).toBe(
+      "Published",
+    ),
+  );
+  const rows = [...document.querySelectorAll(".record")].filter((row) =>
+    row.querySelector(".pill"),
+  );
+  expect(rows.length).toBe(published);
+  expect(
+    rows.every((row) => row.querySelector(".pill")?.textContent === "Published"),
+  ).toBe(true);
+});
+
+it("keeps a paused supplier's pending product read-only on the reviews screen", async () => {
+  mount(<Admin />);
+  click("Settings");
+  fireEvent.click(
+    screen.getByRole("switch", { name: "Allow supplier submissions" }),
+  );
+  const pending = store
+    .snapshot()
+    .products.find(
+      (product) => product.owner === "supplier" && product.status === "Pending",
+    );
+  expect(pending).toBeTruthy();
+  mount(<Supplier />);
+  click(/^Reviews/);
+  const row = await waitFor(
+    () => screen.getByText(pending!.id).closest(".record") as HTMLElement,
+  );
+  expect(within(row).queryByRole("button", { name: "Edit" })).toBeNull();
+  expect(row.textContent).toContain("—");
+});

@@ -30,15 +30,15 @@ export const adminRoutes: RouteObject[] = [
         element: (
           <ReviewsView
             role="admin"
-            productsSection={
+            productsSection={(paused) => (
               <ProductListSection
                 role="admin"
-                paused={false}
+                paused={paused}
                 fixedStatus="Pending"
                 onEdit={() => undefined}
                 onReject={() => undefined}
               />
-            }
+            )}
           />
         ),
       },

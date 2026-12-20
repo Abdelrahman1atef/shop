@@ -12,17 +12,22 @@ import { ProductEditorView } from "./ProductEditorView";
 export function ProductsView({ role }: { role: Role }) {
   const { t } = useLocale();
   const { shop, clear, error } = useShop();
-  const { setOwner, setStatus, setQuery, preserveFilter, setPreserveFilter } =
-    useProductsStore();
+  const { setOwner, setStatus, setQuery } = useProductsStore();
   const [edit, open] = useState<Product | "new" | null>(null);
   const [reject, review] = useState<Product | null>(null);
   const paused = role !== "admin" && !shop.settings.submissions;
+  // Read the flag once, outside the effect's dependencies: depending on it made the effect run
+  // again after clearing it, which took the reset branch and wiped the overview card's filter.
   useEffect(() => {
-    setOwner(role);
-    if (!preserveFilter) setStatus("All");
-    else setPreserveFilter(false);
-    setQuery("");
-  }, [role, setOwner, setStatus, setQuery, preserveFilter, setPreserveFilter]);
+    const state = useProductsStore.getState();
+    if (state.preserveFilter) {
+      state.setPreserveFilter(false);
+    } else {
+      state.setOwner(role);
+      state.setStatus("All");
+    }
+    state.setQuery("");
+  }, [role]);
   const close = () => {
     open(null);
     review(null);
