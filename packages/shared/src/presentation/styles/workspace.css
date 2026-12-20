@@ -197,6 +197,11 @@
   font-size: 13px;
   gap: var(--space-1);
 }
+/* The staff list's toolbar sits inside its panel, so it carries no card of its own. */
+.listings-toolbar {
+  padding: var(--space-4) var(--space-5) 0;
+  margin-block-end: 0;
+}
 /* A search field inside a toolbar: the icon and the field read as one control. */
 .search-field {
   display: flex;
