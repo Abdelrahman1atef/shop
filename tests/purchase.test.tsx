@@ -435,3 +435,19 @@ it("denies supplier layout changes, stale banner saves and invalid pack terms", 
     ).toThrow(ShopError);
   }
 });
+
+it("sends an out-of-stock pack card and its button to the same page", () => {
+  const product = store.snapshot().products.find((p) => p.id === "D103")!;
+  store.send(
+    { type: "save", role: "admin", existing: product, data: { ...product, stock: 1 } },
+    store.snapshot(),
+  );
+  mount(Storefront, "#/Packages");
+  const button = screen.getByRole("button", { name: "View single unit" });
+  const card = button.closest(".product") as HTMLElement;
+  expect(card).toBeTruthy();
+  const link = card.querySelector("a.product-main") as HTMLAnchorElement;
+  expect(link.getAttribute("href")).toMatch(/#\/product\/D103$/);
+  fireEvent.click(button);
+  expect(location.hash).toBe("#/product/D103");
+});

@@ -23,9 +23,12 @@ export function ProductCard({
   const listing = pack
     ? { ...p, price: pack.price, original: pack.original }
     : p;
-  const packedCard = packed && !!pack;
   const unavailable = !!pack && p.stock < pack.size;
-  const href = "/#" + routeNames.customer.product(p.id, packedCard);
+  /* One destination for the whole card: the pack page where the card shows the
+     pack, and the single unit whenever that pack cannot be bought. The link and
+     the button always agree. */
+  const toPack = packed && !!pack && !unavailable;
+  const href = "/#" + routeNames.customer.product(p.id, toPack);
   return (
     <article className="product">
       <a
@@ -68,19 +71,27 @@ export function ProductCard({
       {pack && (
         <small className="unit-note">
           {t("Single unit")} · <bdi>{money(p.price)}</bdi>
+          {p.original && (
+            <>
+              {" "}
+              <del>
+                <bdi>{money(p.original)}</bdi>
+              </del>
+            </>
+          )}
         </small>
       )}
       {(optionsFor(p).length || p.pack) && p.stock ? (
         <button
           className="primary add"
           onClick={() =>
-            navigate(routeNames.customer.product(p.id, !unavailable && packedCard))
+            navigate(routeNames.customer.product(p.id, toPack))
           }
         >
           {t(
             unavailable
               ? "View single unit"
-              : packedCard
+              : toPack
                 ? "Choose package"
                 : "Choose options",
           )}

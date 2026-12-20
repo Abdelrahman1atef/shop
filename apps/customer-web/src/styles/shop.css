@@ -776,6 +776,9 @@ nav {
   color: var(--muted);
   font-size: 12px;
 }
+.unit-note del {
+  color: var(--muted);
+}
 @media (min-width: 781px) and (max-width: 1250px) {
   .navigation,
   nav {

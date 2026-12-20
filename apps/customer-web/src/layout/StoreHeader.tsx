@@ -19,7 +19,7 @@ import { useUiStore } from "@shop/shared/state/ui_store";
 import { collections } from "../features/catalog/data/model/enums/collections";
 
 export function StoreHeader() {
-  const { t } = useLocale();
+  const { t, rtl } = useLocale();
   const { shop } = useShop();
   const navigate = useNavigate();
   const location = useLocation();
@@ -41,11 +41,14 @@ export function StoreHeader() {
         : new ResizeObserver(measure);
     observer?.observe(element);
     window.addEventListener("resize", measure);
+    /* A language switch or a webfont landing changes the children's widths
+       without changing the nav's box, so neither observer above fires. */
+    void document.fonts?.ready.then(measure);
     return () => {
       observer?.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, []);
+  }, [rtl]);
   useEffect(() => {
     if (onSearch) setText(params.get("q") ?? "");
   }, [onSearch, params]);
