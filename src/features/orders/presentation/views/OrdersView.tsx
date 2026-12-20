@@ -1,6 +1,6 @@
 import { useLocale } from "../../../../core/i18n";
 import { orderHistoryFilters } from "../../data/model/enums/order_scopes";
-import { useOrdersRouter } from "../../router/orders_router";
+import { useStorefrontNavigation } from "../../../../shared/presentation/navigation/storefront_navigation";
 import { useOrdersScreen } from "../../state/use_orders_screen";
 import { useOrdersStore } from "../../state/orders_store";
 import { OrderCard } from "../widgets/OrderCard";
@@ -9,7 +9,7 @@ export function OrdersView() {
   const { t } = useLocale();
   const screen = useOrdersScreen();
   const { history, search, setHistory, setSearch } = useOrdersStore();
-  const { openOrder } = useOrdersRouter();
+  const { openOrder } = useStorefrontNavigation();
   const orders = screen.status === "success" ? screen.orders : [];
   const query = search.trim().replace(/^#/, "").toLowerCase();
   const visible = orders

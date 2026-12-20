@@ -15,7 +15,7 @@ function luminance(hex: string) {
 
 it("keeps key surface, status and button text at 4.5:1 contrast in both themes and all three accents", () => {
   const style = document.createElement("style");
-  style.textContent = readFileSync("core/ui/tokens.css", "utf8");
+  style.textContent = readFileSync("src/core/theme/tokens.css", "utf8");
   document.head.append(style);
   const root = document.documentElement;
   try {

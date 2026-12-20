@@ -10,7 +10,6 @@ import { CartProvider } from "../../features/cart/di/cart_di";
 import { CheckoutProvider } from "../../features/checkout/di/checkout_di";
 import { OrdersProvider } from "../../features/orders/di/orders_di";
 import { StorePagesProvider } from "../../features/store-pages/di/store_pages_di";
-import { MarketPreviewProvider } from "../../features/market-preview/di/market_preview_di";
 
 /** Composition root for the storefront: one provider per feature, no DI library. */
 export function StorefrontProviders({ children }: { children: ReactNode }) {
@@ -24,10 +23,8 @@ export function StorefrontProviders({ children }: { children: ReactNode }) {
                 <CheckoutProvider>
                   <OrdersProvider>
                     <StorePagesProvider>
-                      <MarketPreviewProvider>
-                        {children}
-                        <ShopToastHost />
-                      </MarketPreviewProvider>
+                      {children}
+                      <ShopToastHost />
                     </StorePagesProvider>
                   </OrdersProvider>
                 </CheckoutProvider>

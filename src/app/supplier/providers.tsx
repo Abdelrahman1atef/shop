@@ -3,7 +3,6 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "../../core/query/query_client";
 import { SharedProvider } from "../../shared/di/shared_di";
 import { ShopToastHost } from "../../shared/presentation/widgets/ShopToastHost";
-import { MarketPreviewProvider } from "../../features/market-preview/di/market_preview_di";
 import { ProductsProvider } from "../../features/products/di/products_di";
 import { CategoriesProvider } from "../../features/categories/di/categories_di";
 import { ReviewsProvider } from "../../features/reviews/di/reviews_di";
@@ -20,10 +19,8 @@ export function SupplierProviders({ children }: { children: ReactNode }) {
             <ReviewsProvider>
               <AccountingProvider>
                 <StorePagesProvider>
-                  <MarketPreviewProvider>
-                    {children}
-                    <ShopToastHost />
-                  </MarketPreviewProvider>
+                  {children}
+                  <ShopToastHost />
                 </StorePagesProvider>
               </AccountingProvider>
             </ReviewsProvider>

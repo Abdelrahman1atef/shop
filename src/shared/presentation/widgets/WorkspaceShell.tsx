@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { NavLink } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { ArrowUpRight, Store, type LucideIcon } from "lucide-react";
 import { useLocale } from "../../../core/i18n";
 import { LanguageSwitch, Logo } from "../../../core/ui";
@@ -25,6 +25,8 @@ export function WorkspaceShell({
   children: ReactNode;
 }) {
   const { t } = useLocale();
+  const navigate = useNavigate();
+  const location = useLocation();
   const admin = role === "admin";
   return (
     <div className="workspace">
@@ -43,11 +45,15 @@ export function WorkspaceShell({
         </a>
         <div className="tabs">
           {tabs.map(({ path, label, icon: Icon, badge }) => (
-            <NavLink key={path} to={path} end>
+            <button
+              key={path}
+              aria-current={location.pathname === path ? "page" : undefined}
+              onClick={() => navigate(path)}
+            >
               <Icon size={19} />
               {t(label)}
               {!!badge && <b>{badge}</b>}
-            </NavLink>
+            </button>
           ))}
         </div>
         <div className="switcher">

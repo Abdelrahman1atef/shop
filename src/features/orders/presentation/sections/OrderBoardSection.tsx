@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Dialog } from "../../../../shared/presentation/widgets/AppDialog";
 import { useLocale } from "../../../../core/i18n";
 import { useShop } from "../../../../shared/state/use_shop";
@@ -26,7 +26,10 @@ export function OrderBoardSection() {
         .includes(query),
     )
     .filter((order) => stage === "All" || order.stage === stage);
-  const active = shop.orders.find((order) => order.id === open);
+  const active = visible.find((order) => order.id === open);
+  useEffect(() => {
+    if (!active && open) setOpen("");
+  }, [active, open]);
   return (
     <div className="order-board stack">
       <input

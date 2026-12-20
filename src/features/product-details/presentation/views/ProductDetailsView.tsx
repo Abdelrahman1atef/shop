@@ -7,7 +7,7 @@ import { useShop } from "../../../../shared/state/use_shop";
 import { configuredName, defaults } from "../../../../shared/domain/options";
 import { useProductDetailsStore } from "../../state/product_details_store";
 import { useProductDetails } from "../../state/use_product_details";
-import { useCatalogRouter } from "../../../catalog/router/catalog_router";
+import { useStorefrontNavigation } from "../../../../shared/presentation/navigation/storefront_navigation";
 import { PurchaseSection } from "../sections/PurchaseSection";
 import { ProductGallery } from "../widgets/ProductGallery";
 import "../styles/details.css";
@@ -20,7 +20,7 @@ export function ProductDetailsView() {
 function ProductDetailsScreen({ id, packed }: { id: string; packed: boolean }) {
   const { t, label } = useLocale();
   const { shop } = useShop();
-  const { openScope } = useCatalogRouter();
+  const { openScope } = useStorefrontNavigation();
   const screen = useProductDetails(id, packed);
   const packSize = useProductDetailsStore((state) => state.packSize);
   const root = useRef<HTMLDivElement>(null);

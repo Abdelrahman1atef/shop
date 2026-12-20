@@ -10,6 +10,7 @@ import {
   Check,
 } from "lucide-react";
 import { deliverySchema, type Delivery } from "../../../../shared/domain/shop";
+import type { LocationState } from "../../state/checkout_states";
 import { Dialog } from "../../../../shared/presentation/widgets/AppDialog";
 import { useLocale } from "../../../../core/i18n/index";
 import { useShop } from "../../../../shared/state/use_shop";
@@ -35,7 +36,6 @@ const sample: Delivery = {
   address: "12 Nile Street",
   notes: "",
 };
-export type LocationState = "idle" | "pending" | "failed";
 export function DeliveryFields({
   place,
   rateChanged,

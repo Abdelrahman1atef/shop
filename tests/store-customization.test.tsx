@@ -237,7 +237,7 @@ it("positions discounts using the page direction and isolates only the percentag
   check("rtl");
   click("English");
   check("ltr");
-  const css = readFileSync("customer-web/features/shop.css", "utf8");
+  const css = readFileSync("src/app/customer/styles/shop.css", "utf8");
   expect(css).toMatch(/\.sale\s*\{[^}]*inset-inline-start/);
   expect(css).toMatch(/\.favorite\s*\{[^}]*inset-inline-end/);
 });

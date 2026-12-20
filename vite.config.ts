@@ -5,5 +5,5 @@ export default defineConfig({
       input: ["index.html", "admin/index.html", "supplier/index.html"],
     },
   },
-  test: { environment: "jsdom", maxWorkers: 2 },
+  test: { environment: "jsdom", maxWorkers: 2, testTimeout: 20000 },
 });

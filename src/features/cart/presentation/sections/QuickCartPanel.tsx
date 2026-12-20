@@ -4,7 +4,7 @@ import { CartLinesList } from "../../../../shared/presentation/widgets/cart/Cart
 import { CartTotals } from "../../../../shared/presentation/widgets/cart/CartTotals";
 import { cartInvalid } from "../../../../shared/domain/cart";
 import { useUiStore } from "../../../../shared/state/ui_store";
-import { useCartRouter } from "../../router/cart_router";
+import { useStorefrontNavigation } from "../../../../shared/presentation/navigation/storefront_navigation";
 import { useCartScreen } from "../../state/use_cart_screen";
 
 /** The quick cart that opens after adding an item. */
@@ -12,7 +12,7 @@ export function QuickCartPanel() {
   const { t } = useLocale();
   const screen = useCartScreen();
   const close = useUiStore((state) => state.close);
-  const { openCart, openCheckout } = useCartRouter();
+  const { openCart, openCheckout } = useStorefrontNavigation();
   const lines = screen.status === "success" ? screen.lines : [];
   if (!lines.length) return null;
   return (

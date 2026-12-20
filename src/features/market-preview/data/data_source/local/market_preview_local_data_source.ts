@@ -3,12 +3,11 @@ import {
   samplePreview,
   type Preview,
 } from "../../model/responses/market_preview";
+import { previewStorageKey } from "../../model/enums/preview_storage";
 import type {
   MarketPreviewDataSource,
   PreviewSnapshot,
 } from "../market_preview_data_source";
-
-export const previewStorageKey = "kelancare.market.preview.1";
 
 /** The preview keeps its own local sample data, separate from the demo store. */
 export class MarketPreviewLocalDataSource implements MarketPreviewDataSource {
@@ -31,7 +30,7 @@ export class MarketPreviewLocalDataSource implements MarketPreviewDataSource {
 
   save(next: Preview, force: boolean, raw: string | null): PreviewSnapshot {
     if (!force && localStorage.getItem(previewStorageKey) !== raw) {
-      return { ...this.read(), warning: "Preview changed. Review the latest details." };
+      throw new Error("Preview changed. Review the latest details.");
     }
     const serialized = JSON.stringify(previewSchema.parse(next));
     localStorage.setItem(previewStorageKey, serialized);

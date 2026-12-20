@@ -8,20 +8,17 @@ import {
   cartSignature,
 } from "../../../../shared/domain/cart";
 import { nextOrderId, type Delivery } from "../../../../shared/domain/shop";
-import { useCartScreen } from "../../../cart/state/use_cart_screen";
+import { useCartLines } from "../../../../shared/state/use_cart_lines";
 import { useShop } from "../../../../shared/state/use_shop";
 import { useCheckoutStore } from "../../state/checkout_store";
 import { useCheckoutRouter } from "../../router/checkout_router";
-import {
-  DeliveryFields,
-  type LocationState,
-} from "../sections/DeliveryFieldsSection";
+import { DeliveryFields } from "../sections/DeliveryFieldsSection";
+import type { LocationState } from "../../state/checkout_states";
 
 export function CheckoutView() {
   const { t } = useLocale();
   const { shop, send } = useShop();
-  const screen = useCartScreen();
-  const lines = screen.status === "success" ? screen.lines : [];
+  const lines = useCartLines();
   const { gps, fee, setGps, setFee } = useCheckoutStore();
   const { openCart, openOrder } = useCheckoutRouter();
   const signature = cartSignature(shop, lines);

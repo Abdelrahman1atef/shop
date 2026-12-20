@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { LocationState } from "../presentation/sections/DeliveryFieldsSection";
+import type { LocationState } from "./checkout_states";
 
 type CheckoutStore = {
   gps: LocationState;

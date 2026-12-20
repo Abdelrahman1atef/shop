@@ -2,7 +2,7 @@ import { ArrowRight, Banknote } from "lucide-react";
 import { useLocale } from "../../../../core/i18n";
 import { CartTotals } from "../../../../shared/presentation/widgets/cart/CartTotals";
 import { cartInvalid } from "../../../../shared/domain/cart";
-import { useCartRouter } from "../../router/cart_router";
+import { useStorefrontNavigation } from "../../../../shared/presentation/navigation/storefront_navigation";
 import { useCartScreen } from "../../state/use_cart_screen";
 import { CartLinesPanel } from "../sections/CartLinesPanel";
 import "../styles/checkout.css";
@@ -10,7 +10,7 @@ import "../styles/checkout.css";
 export function CartView() {
   const { t } = useLocale();
   const screen = useCartScreen();
-  const { openCheckout, openCollection } = useCartRouter();
+  const { openCheckout, openScope } = useStorefrontNavigation();
   const lines = screen.status === "success" ? screen.lines : [];
   const invalid = cartInvalid(lines);
   if (!lines.length)
@@ -48,7 +48,7 @@ export function CartView() {
           </button>
           <button
             className="text-link"
-            onClick={() => openCollection("Shop all")}
+            onClick={() => openScope("Shop all")}
           >
             {t("Continue shopping")}
           </button>

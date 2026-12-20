@@ -325,7 +325,7 @@ it("lets the admin publish, reorder, hide and restore homepage banners with thei
   click("Next slide");
   expect(document.querySelector(".hero img")?.getAttribute("src")).toBe(data);
   click("Shop now");
-  expect(location.hash).toBe("#Offers");
+  expect(location.hash).toBe("#/Offers");
   mount(Admin);
   click("Home banners");
   click("Main banner");

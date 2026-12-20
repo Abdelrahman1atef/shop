@@ -12,6 +12,9 @@ export function ShopToastHost() {
   const notice = useShopNotice();
   const clear = useShopStore((state) => state.clear);
   useEffect(() => {
+    clear();
+  }, [clear]);
+  useEffect(() => {
     if (!notice.text || notice.failed) return;
     const timer = setTimeout(clear, 2600);
     return () => clearTimeout(timer);

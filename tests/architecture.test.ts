@@ -4,28 +4,66 @@ import ts from "typescript";
 import { relative, resolve } from "node:path";
 import { readFileSync, readdirSync } from "node:fs";
 
-const roots = [
-  "customer-web",
-  "admin-web",
-  "supplier-web",
-  "management",
-  "core",
-];
-function allowed(from: string, to: string) {
-  const [a, layer] = from.split("/");
-  const [b, target] = to.split("/");
-  if (a === "core") {
-    if (b !== "core") return false;
-    if (layer === "domain") return target === "domain";
-    if (layer === "application")
-      return ["domain", "application"].includes(target);
-    if (layer === "data") return target !== "ui";
+/**
+ * ARCH-WEB for the feature-first tree:
+ * app -> features -> shared -> core, features never import each other,
+ * apps never import each other, core imports nothing above itself.
+ */
+type Zone =
+  | { kind: "core" }
+  | { kind: "shared"; layer: string }
+  | { kind: "feature"; feature: string; layer: string }
+  | { kind: "app"; app: string };
+
+function zone(path: string): Zone {
+  const parts = path.split("/");
+  if (path.startsWith("src/core/")) return { kind: "core" };
+  if (path.startsWith("src/shared/"))
+    return { kind: "shared", layer: parts[2] ?? "" };
+  if (path.startsWith("src/features/"))
+    return { kind: "feature", feature: parts[2] ?? "", layer: parts[3] ?? "" };
+  if (path.startsWith("src/app/")) return { kind: "app", app: parts[2] ?? "" };
+  throw Error("ARCH-WEB unknown root " + path);
+}
+
+const FEATURE_LAYERS: Record<string, string[]> = {
+  presentation: ["state", "router", "di"],
+  // A screen-state hook resolves its repository from the feature composition root.
+  state: ["data", "di"],
+  di: ["data", "state"],
+  router: ["presentation", "state"],
+  data: [],
+};
+
+export function allowed(from: string, to: string): boolean {
+  const a = zone(from);
+  const b = zone(to);
+  if (a.kind === "core") return b.kind === "core";
+  if (a.kind === "shared") {
+    if (b.kind === "core") return true;
+    if (b.kind === "shared") return true;
+    return false;
+  }
+  if (a.kind === "feature") {
+    if (b.kind === "core" || b.kind === "shared") return true;
+    if (b.kind === "app") return false;
+    if (b.kind === "feature") {
+      if (b.feature !== a.feature) return false;
+      // Model types are shared vocabulary; datasources and repositories are not.
+      if (b.layer === "data" && to.includes("/data/model/")) return true;
+      if (b.layer === a.layer || b.layer === "") return true;
+      const allowedLayers = FEATURE_LAYERS[a.layer];
+      if (!allowedLayers) return false;
+      return allowedLayers.includes(b.layer);
+    }
+  }
+  if (a.kind === "app") {
+    if (b.kind === "app") return a.app === b.app;
     return true;
   }
-  if (b === "core") return ["domain", "ui"].includes(target);
-  if (b === "management") return a !== "customer-web";
-  return a === b && (layer === "app" || target === "features");
+  return false;
 }
+
 function cycles(graph: Map<string, string[]>) {
   const done = new Set<string>();
   function visit(node: string, path: string[]) {
@@ -37,17 +75,16 @@ function cycles(graph: Map<string, string[]>) {
   }
   for (const node of graph.keys()) visit(node, []);
 }
-it("ARCH-WEB allows inward dependencies and denies cross-app and reverse imports", () => {
-  expect(
-    allowed("supplier-web/app/main.tsx", "supplier-web/features/Supplier.tsx"),
-  ).toBe(true);
-  expect(
-    allowed("admin-web/features/Admin.tsx", "customer-web/features/Cart.tsx"),
-  ).toBe(false);
-  expect(allowed("core/domain/shop.ts", "core/ui/locale.ts")).toBe(false);
-  expect(allowed("management/features/a.ts", "admin-web/app/index.ts")).toBe(
-    false,
-  );
+
+it("ARCH-WEB allows inward dependencies and denies cross-feature and cross-app imports", () => {
+  expect(allowed("src/app/customer/App.tsx", "src/features/cart/di/cart_di.tsx")).toBe(true);
+  expect(allowed("src/features/cart/di/cart_di.tsx", "src/shared/state/use_shop.ts")).toBe(true);
+  expect(allowed("src/shared/state/use_shop.ts", "src/core/result/result.ts")).toBe(true);
+  expect(allowed("src/core/ui/AppModal.tsx", "src/shared/state/use_shop.ts")).toBe(false);
+  expect(allowed("src/features/cart/state/cart_store.ts", "src/features/orders/di/orders_di.tsx")).toBe(false);
+  expect(allowed("src/features/cart/presentation/views/CartView.tsx", "src/features/cart/data/repo/cart_repository.ts")).toBe(false);
+  expect(allowed("src/app/admin/App.tsx", "src/app/customer/App.tsx")).toBe(false);
+  expect(allowed("src/features/catalog/presentation/views/CatalogView.tsx", "src/features/catalog/state/catalog_store.ts")).toBe(true);
   expect(() =>
     cycles(
       new Map([
@@ -57,17 +94,14 @@ it("ARCH-WEB allows inward dependencies and denies cross-app and reverse imports
     ),
   ).toThrow(/cycle/);
 });
-it("ARCH-WEB checks production imports, re-exports and cycles in every app", () => {
+
+it("ARCH-WEB checks production imports, re-exports and cycles in the source tree", () => {
   const graph = new Map<string, string[]>();
-  for (const root of roots) {
-    const names = readdirSync(root, {
-      recursive: true,
-      encoding: "utf8",
-    }).filter((p) => /\.tsx?$/.test(p));
-    expect(names.length).toBeGreaterThan(0);
-    for (const file of names)
-      graph.set(root + "/" + file.replaceAll("\\", "/"), []);
-  }
+  const files = readdirSync("src", { recursive: true, encoding: "utf8" })
+    .filter((path) => /\.tsx?$/.test(path))
+    .map((path) => "src/" + path.replaceAll("\\", "/"));
+  expect(files.length).toBeGreaterThan(100);
+  for (const file of files) graph.set(file, []);
   const options = ts.getParsedCommandLineOfConfigFile(
     "tsconfig.json",
     {},
@@ -115,8 +149,7 @@ it("ARCH-WEB checks production imports, re-exports and cycles in every app", () 
             "\\",
             "/",
           );
-          if (!allowed(file, child))
-            throw Error(at + " illegal import " + child);
+          if (!allowed(file, child)) throw Error(at + " illegal import " + child);
           if (!graph.has(child) && !child.endsWith(".json"))
             throw Error(at + " missing " + child);
           edges.push(child);
@@ -125,14 +158,17 @@ it("ARCH-WEB checks production imports, re-exports and cycles in every app", () 
       if (
         ts.isCallExpression(node) &&
         ts.isIdentifier(node.expression) &&
-        ["fetch", "XMLHttpRequest"].includes(node.expression.text)
+        ["fetch", "XMLHttpRequest"].includes(node.expression.text) &&
+        !file.startsWith("src/core/http/")
       )
-        throw Error(at + " direct network call");
+        throw Error(at + " direct network call outside core/http");
       ts.forEachChild(node, visit);
     }
     visit(source);
   }
-  for (const root of roots.slice(0, 3))
-    expect(graph.get(root + "/app/main.tsx")?.length).toBeGreaterThan(0);
+  for (const app of ["customer", "admin", "supplier"])
+    expect(
+      graph.get("src/app/" + app + "/App.tsx")?.length ?? 0,
+    ).toBeGreaterThan(0);
   cycles(graph);
 });

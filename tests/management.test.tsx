@@ -16,7 +16,7 @@ import { salesReport } from "../src/shared/domain/sales";
 import { seed } from "../src/shared/data/seed";
 import { apply } from "../src/shared/data/shop_commands";
 import { defaults } from "../src/shared/domain/options";
-import { preparePhoto } from "../src/features/products/presentation/widgets/ImagePicker";
+import { preparePhoto } from "../src/shared/presentation/widgets/ImagePicker";
 import type { ReactNode } from "react";
 
 beforeEach(() => {
@@ -35,8 +35,14 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
+function mountAt(hash: string, app: ReactNode) {
+  cleanup();
+  history.replaceState(null, "", hash);
+  render(app);
+}
 function mount(app: ReactNode) {
   cleanup();
+  history.replaceState(null, "", "/");
   render(app);
 }
 const click = (name: string | RegExp) =>
@@ -68,8 +74,7 @@ it("configures a supplier option through review, storefront and checkout", async
     .closest(".record") as HTMLElement;
   expect(row.textContent).toContain("S / M / XL");
   fireEvent.click(within(row).getByText("Approve"));
-  history.replaceState(null, "", "/#/product/" + product.id);
-  mount(<Storefront />);
+  mountAt("/#/product/" + product.id, <Storefront />);
   expect(screen.getByRole("radio", { name: "XL", checked: true })).toBeTruthy();
   expect(screen.queryByRole("radio", { name: "L" })).toBeNull();
   fireEvent.click(
@@ -178,8 +183,7 @@ it("accepts a dropped image, saves its preview and uses it on the product page",
     JSON.parse(localStorage.getItem("dentora.demo.v1")!),
   ).products[0];
   expect(product.image).toBe(data);
-  history.replaceState(null, "", "/#/product/" + product.id);
-  mount(<Storefront />);
+  mountAt("/#/product/" + product.id, <Storefront />);
   expect(document.querySelector(".gallery img")?.getAttribute("src")).toBe(
     data,
   );
@@ -314,8 +318,7 @@ it("prefers the selected color to a sample product specification", () => {
     },
     store.snapshot(),
   );
-  history.replaceState(null, "", "/#/product/D103");
-  mount(<Storefront />);
+  mountAt("/#/product/D103", <Storefront />);
   fireEvent.click(screen.getByRole("radio", { name: "Pink" }));
   const specs = screen.getByText("Specifications").closest("section")!;
   expect(within(specs).getByText("Pink")).toBeTruthy();

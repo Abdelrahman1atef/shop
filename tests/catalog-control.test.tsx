@@ -89,6 +89,7 @@ it("approves supplier categories before use in both editors, storefront search, 
     version: 1,
   });
   for (const App of [Supplier, Admin]) {
+    history.replaceState(null, "", "/");
     mount(App);
     click("Add product");
     choose("Category", created.id);
@@ -102,7 +103,7 @@ it("approves supplier categories before use in both editors, storefront search, 
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   mount(Storefront);
   click("Rotary care");
-  expect(location.hash).toBe("#" + created.id);
+  expect(location.hash).toBe("#/" + created.id);
   mount(Storefront);
   expect(screen.getByRole("heading", { level: 1 }).textContent).toContain(
     "Rotary care",
@@ -136,7 +137,7 @@ it("renames, reorders and removes a category from navigation without unpublishin
     "Manual tools",
   );
   click("Manual tools");
-  expect(location.hash).toBe("#Instruments");
+  expect(location.hash).toBe("#/Instruments");
   expect(screen.getByText("Mirror & Probe Set")).toBeTruthy();
   mount(Admin);
   click("Categories");
@@ -314,8 +315,8 @@ it("recovers the storefront when an open custom category is removed by a reset",
   store.send({ type: "category", role: "admin", item }, current);
   mount(Storefront);
   click("Cosmetic");
-  expect(location.hash).toBe("#" + item.id);
+  expect(location.hash).toBe("#/" + item.id);
   act(() => store.send("reset", store.snapshot()));
-  expect(location.hash).toBe("");
+  expect(location.hash).toBe("#/");
   expect(screen.getByText("Shop by category")).toBeTruthy();
 });

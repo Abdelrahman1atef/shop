@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { NewBanner, BannerControls } from "../../../banners/presentation/sections/BannerControlsSection";
+import { NewBanner, BannerControls } from "../sections/BannerControlsSection";
 import { Plus, ArrowUpRight, Eye, PenLine } from "lucide-react";
 import {
   pageIds,

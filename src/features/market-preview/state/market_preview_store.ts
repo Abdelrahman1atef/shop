@@ -42,7 +42,12 @@ export function createMarketPreviewStore(
       const answer = repository.save(next, force, get().raw);
       if (answer instanceof Promise) return false;
       if (answer.isErr()) {
-        set({ warning: "Unable to save preview. Check browser storage." });
+        const stale = answer.error.message.startsWith("Preview changed");
+        set({
+          warning: stale ? "" : "Unable to save preview. Check browser storage.",
+          notice: stale ? answer.error.message : "",
+        });
+        if (stale) get().reload();
         return false;
       }
       const snapshot = answer.value;

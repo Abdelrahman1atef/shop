@@ -100,8 +100,10 @@ it("uses category-specific controls, restores search on back and hides pending l
   await waitFor(() =>
     expect(screen.getByRole("searchbox").getAttribute("value")).toBe("nitrile"),
   );
-  expect(screen.getByRole("heading", { level: 1 }).textContent).toContain(
-    "Search results",
+  await waitFor(() =>
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain(
+      "Search results",
+    ),
   );
   cleanup();
   openProduct("D113");

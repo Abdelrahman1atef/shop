@@ -2,11 +2,12 @@ import type { RouteObject } from "react-router";
 import { createAppRouter } from "../../core/router/app_router";
 import { routeNames } from "../../core/router/route_names";
 import { productsRoutes } from "../../features/products/router/products_routes";
-import { categoriesRoutes } from "../../features/categories/router/categories_routes";
 import { accountingRoutes } from "../../features/accounting/router/accounting_routes";
-import { storePagesAdminRoutes } from "../../features/store-pages/router/store_pages_routes";
 import { SupplierWorkspaceLayout } from "./layout/WorkspaceLayout";
-import { ReviewsView } from "../admin/views/ReviewsView";
+import { OverviewView } from "../../features/products/presentation/views/OverviewView";
+import { ReviewsView } from "./views/ReviewsView";
+import { SupplierCategoriesView } from "./views/SupplierCategoriesView";
+import { SupplierStorePagesView } from "./views/SupplierStorePagesView";
 
 export const supplierRoutes: RouteObject[] = [
   {
@@ -14,12 +15,16 @@ export const supplierRoutes: RouteObject[] = [
     element: <SupplierWorkspaceLayout />,
     children: [
       ...productsRoutes("supplier"),
-      ...categoriesRoutes("supplier"),
       ...accountingRoutes("supplier"),
-      ...storePagesAdminRoutes("supplier"),
       { path: routeNames.supplier.reviews, element: <ReviewsView role="supplier" /> },
+      { path: routeNames.supplier.categories, element: <SupplierCategoriesView /> },
+      { path: routeNames.supplier.storePages, element: <SupplierStorePagesView /> },
+      { path: "*", element: <OverviewView role="supplier" /> },
     ],
   },
 ];
 
-export const supplierRouter = createAppRouter(supplierRoutes);
+export function createSupplierRouter() {
+  return createAppRouter(supplierRoutes);
+  }
+

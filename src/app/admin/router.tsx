@@ -9,6 +9,7 @@ import { storePagesAdminRoutes } from "../../features/store-pages/router/store_p
 import { settingsRoutes } from "../../features/settings/router/settings_routes";
 import { orderBoardRoutes } from "../../features/orders/router/orders_routes";
 import { AdminWorkspaceLayout } from "./layout/WorkspaceLayout";
+import { OverviewView } from "../../features/products/presentation/views/OverviewView";
 import { ReviewsView } from "./views/ReviewsView";
 
 export const adminRoutes: RouteObject[] = [
@@ -24,8 +25,12 @@ export const adminRoutes: RouteObject[] = [
       ...settingsRoutes,
       ...orderBoardRoutes,
       { path: routeNames.admin.reviews, element: <ReviewsView role="admin" /> },
+      { path: "*", element: <OverviewView role="admin" /> },
     ],
   },
 ];
 
-export const adminRouter = createAppRouter(adminRoutes);
+export function createAdminRouter() {
+  return createAppRouter(adminRoutes);
+  }
+

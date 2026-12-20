@@ -2,7 +2,7 @@ import { ShoppingBag } from "lucide-react";
 import { useLocale } from "../../../../core/i18n";
 import { CartLinesList } from "../../../../shared/presentation/widgets/cart/CartLinesList";
 import type { CartLine } from "../../../../shared/domain/cart";
-import { useCartRouter } from "../../router/cart_router";
+import { useStorefrontNavigation } from "../../../../shared/presentation/navigation/storefront_navigation";
 
 export function CartLinesPanel({
   lines,
@@ -12,13 +12,13 @@ export function CartLinesPanel({
   editable?: boolean;
 }) {
   const { t } = useLocale();
-  const { openCollection } = useCartRouter();
+  const { openScope } = useStorefrontNavigation();
   if (!lines.length)
     return (
       <section className="stack purchase-panel cart-empty">
         <ShoppingBag size={40} />
         <h1>{t("Your cart is empty.")}</h1>
-        <button className="primary" onClick={() => openCollection("Shop all")}>
+        <button className="primary" onClick={() => openScope("Shop all")}>
           {t("Continue shopping")}
         </button>
       </section>

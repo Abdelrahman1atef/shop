@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ImagePicker } from "../widgets/ImagePicker";
+import { ImagePicker } from "../../../../shared/presentation/widgets/ImagePicker";
 import { OptionEditor, draft, parseDraft, type Draft } from "../widgets/OptionEditor";
 import { optionsFor } from "../../../../shared/domain/options";
 import { useForm } from "react-hook-form";

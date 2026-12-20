@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { useParams, useSearchParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useLocale } from "../../../../core/i18n";
 import { useShop } from "../../../../shared/state/use_shop";
 import {
@@ -11,9 +11,9 @@ import {
 import { useCatalogStore } from "../../state/catalog_store";
 import { useCatalogScreen } from "../../state/use_catalog_screen";
 import { ProductGridSection } from "../../../../shared/presentation/widgets/product/ProductGridSection";
-import { useCatalogRouter } from "../../router/catalog_router";
+import { useStorefrontNavigation } from "../../../../shared/presentation/navigation/storefront_navigation";
 
-function useScope(fixed?: CatalogScope): CatalogScope {
+function useKnownScope(fixed?: CatalogScope): CatalogScope | undefined {
   const { collection } = useParams();
   const { shop } = useShop();
   return useMemo(() => {
@@ -21,7 +21,7 @@ function useScope(fixed?: CatalogScope): CatalogScope {
     const name = decodeURIComponent(collection ?? "");
     if (shop.categories.some((c) => c.id === name)) return name as CatalogScope;
     if (isCollection(name) || name === "Wishlist") return name as CatalogScope;
-    return "Home";
+    return undefined;
   }, [fixed, collection, shop.categories]);
 }
 
@@ -29,12 +29,18 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
   const { t, label } = useLocale();
   const { shop } = useShop();
   const [params] = useSearchParams();
-  const scope = useScope(fixed);
+  const scope = useKnownScope(fixed);
   const search = scope === "Search results" ? (params.get("q") ?? "") : "";
   const sort = useCatalogStore((state) => state.sort);
   const setSort = useCatalogStore((state) => state.setSort);
-  const screen = useCatalogScreen(scope, search, sort);
-  const { openScope } = useCatalogRouter();
+  const screen = useCatalogScreen(scope ?? "Home", search, sort);
+  const { openScope } = useStorefrontNavigation();
+  const navigate = useNavigate();
+  const { collection: segment } = useParams();
+  const custom = (segment ?? "").startsWith("cat-");
+  useEffect(() => {
+    if (!scope && custom) navigate("/", { replace: true });
+  }, [scope, custom, navigate]);
   useEffect(() => {
     setSort("Featured");
   }, [scope, search, setSort]);
@@ -47,7 +53,7 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
       </button>
       <div className="between heading catalog-heading">
         <h1>
-          {category ? label(category) : t(scope)}{" "}
+          {category ? label(category) : t(scope ?? "Home")}{" "}
           <small>({products.length})</small>
         </h1>
         <select

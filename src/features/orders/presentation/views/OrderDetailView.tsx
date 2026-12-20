@@ -2,17 +2,15 @@ import { useLocation, useParams } from "react-router";
 import { CheckCircle2 } from "lucide-react";
 import { useLocale } from "../../../../core/i18n";
 import { useOrdersRepository } from "../../di/orders_di";
-import { useOrdersRouter } from "../../router/orders_router";
 import { OrderDetailsSection } from "../sections/OrderDetailsSection";
-import { useCatalogRouter } from "../../../catalog/router/catalog_router";
+import { useStorefrontNavigation } from "../../../../shared/presentation/navigation/storefront_navigation";
 import { useShop } from "../../../../shared/state/use_shop";
 
 export function OrderDetailView() {
   const { t } = useLocale();
   const { id = "" } = useParams();
   const repository = useOrdersRepository();
-  const { openOrders } = useOrdersRouter();
-  const { openScope } = useCatalogRouter();
+  const { openScope, openOrders } = useStorefrontNavigation();
   const { shop } = useShop();
   const location = useLocation();
   const answer = repository.order(id);

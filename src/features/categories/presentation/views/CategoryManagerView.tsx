@@ -12,7 +12,7 @@ import { useShop } from "../../../../shared/state/use_shop";
 import { useLocale } from "../../../../core/i18n/index";
 import { Photo } from "../../../../core/ui";
 import { Dialog } from "../../../../shared/presentation/widgets/AppDialog";
-import { ImagePicker } from "../../../products/presentation/widgets/ImagePicker";
+import { ImagePicker } from "../../../../shared/presentation/widgets/ImagePicker";
 import "../styles/categories.css";
 
 function CategoryEditor({

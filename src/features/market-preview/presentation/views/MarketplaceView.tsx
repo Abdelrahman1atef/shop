@@ -8,8 +8,12 @@ import {
 import { FlaskConical, RotateCcw } from "lucide-react";
 import { useLocale } from "../../../../core/i18n";
 import { Dialog } from "../../../../shared/presentation/widgets/AppDialog";
-import { useMarketPreviewRepository } from "../../di/market_preview_di";
+import {
+  MarketPreviewProvider,
+  useMarketPreviewRepository,
+} from "../../di/market_preview_di";
 import { samplePreview } from "../../data/model/responses/market_preview";
+import { previewStorageKey } from "../../data/model/enums/preview_storage";
 import {
   createMarketPreviewStore,
   market,
@@ -38,9 +42,11 @@ export function Marketplace({
   const hash = useSyncExternalStore(subscribe, () => location.hash);
   if (hash !== market && !hash.startsWith(market + "/")) return children;
   return (
-    <MarketPreviewShell route={hash.slice(market.length + 1)} app={app}>
-      {preview}
-    </MarketPreviewShell>
+    <MarketPreviewProvider>
+      <MarketPreviewShell route={hash.slice(market.length + 1)} app={app}>
+        {preview}
+      </MarketPreviewShell>
+    </MarketPreviewProvider>
   );
 }
 
@@ -75,7 +81,7 @@ function MarketPreviewShell({
   }, [route, t, store]);
   useEffect(() => {
     function sync(event: StorageEvent) {
-      if (!event.key) store.getState().reload();
+      if (!event.key || event.key === previewStorageKey) store.getState().reload();
     }
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);

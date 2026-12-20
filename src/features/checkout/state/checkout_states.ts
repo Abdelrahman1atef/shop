@@ -1,4 +1,6 @@
+export type LocationState = "idle" | "pending" | "failed";
+
 export type CheckoutState = {
-  gps: "idle" | "pending" | "failed";
+  gps: LocationState;
   fee?: number;
 };
