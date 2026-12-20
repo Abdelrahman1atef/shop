@@ -14,7 +14,7 @@ import {
 } from "@shop/shared/state/use_shop";
 
 export function SettingsView() {
-  const { t } = useLocale();
+  const { t, number } = useLocale();
   const { send, clear } = useShop();
   const reload = useShopReload();
   const screen = useSettingsScreen();
@@ -105,7 +105,7 @@ export function SettingsView() {
         {migration && migration.conflicts.length > 0 && (
           <div className="stack setting">
             <strong>
-              {t("Migration review")} ({migration.conflicts.length})
+              {t("Migration review")} ({number(migration.conflicts.length)})
             </strong>
             <p className="muted">
               {t(

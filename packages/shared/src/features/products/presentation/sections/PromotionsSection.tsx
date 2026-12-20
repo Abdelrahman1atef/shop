@@ -85,10 +85,10 @@ export function PromotionsSection({
               {t(choice)}{" "}
               <span>
                 {choice === "Packages"
-                  ? counts.packages
+                  ? number(counts.packages)
                   : choice === "Offers"
-                    ? counts.offers
-                    : counts.all}
+                    ? number(counts.offers)
+                    : number(counts.all)}
               </span>
             </button>
           ))}

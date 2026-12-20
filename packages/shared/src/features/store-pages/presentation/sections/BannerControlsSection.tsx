@@ -22,7 +22,7 @@ export function BannerControls({
   banner: Banner;
   index: number;
 }) {
-  const { t, label } = useLocale();
+  const { t, label, number } = useLocale();
   const { shop, send } = useShop();
   const [busy, setBusy] = useState(false);
   const {
@@ -53,7 +53,7 @@ export function BannerControls({
         </label>
         <div className="inline">
           <small>
-            {t("Position")} {index + 1} / {shop.banners.length}
+            {t("Position")} {number(index + 1)} / {number(shop.banners.length)}
           </small>
           {([-1, 1] as const).map((step) => {
             const Icon = step === 1 ? ArrowDown : ArrowUp;
