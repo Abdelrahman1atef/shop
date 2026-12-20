@@ -780,6 +780,9 @@ nav {
   display: block;
   color: var(--muted);
   font-size: 12px;
+  line-height: 1.4;
+  /* Reserved on every card, so a pack card's price sits where a plain card's does. */
+  min-height: 1.4em;
 }
 .unit-note del {
   color: var(--muted);

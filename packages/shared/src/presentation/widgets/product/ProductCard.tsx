@@ -67,23 +67,25 @@ export function ProductCard({
           </span>
         </div>
       )}
-      {/* The price and its unit note sit in one block, pinned to the bottom of the card, so the
-          price row lines up across a row whether or not a card carries a unit note. */}
+      {/* The price block is pinned to the bottom of the card and every card reserves the unit
+          note line, so the prices themselves line up across a row. */}
       <div className="product-price">
         <PriceTag product={listing} />
-        {pack && (
-          <small className="unit-note">
-            {t("Single unit")} · <bdi>{money(p.price)}</bdi>
-            {p.original && (
-              <>
-                {" "}
-                <del>
-                  <bdi>{money(p.original)}</bdi>
-                </del>
-              </>
-            )}
-          </small>
-        )}
+        <small className="unit-note">
+          {pack && (
+            <>
+              {t("Single unit")} · <bdi>{money(p.price)}</bdi>
+              {p.original && (
+                <>
+                  {" "}
+                  <del>
+                    <bdi>{money(p.original)}</bdi>
+                  </del>
+                </>
+              )}
+            </>
+          )}
+        </small>
       </div>
       {(optionsFor(p).length || p.pack) && p.stock ? (
         <button

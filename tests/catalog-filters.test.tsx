@@ -1,5 +1,6 @@
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -94,10 +95,13 @@ it("CATALOG-UI keeps the price fields and the store in step", () => {
 });
 
 it("CATALOG-UI lands on the last page that exists instead of an empty one", () => {
-  // A page that a shorter result set no longer has: 12 products fit one page.
-  useCatalogStore.setState({ page: 5 });
   render(<Storefront />);
+  expect(cards()).toBe(12);
+  // The page goes stale while the screen is mounted, so the mount effect cannot be what fixes
+  // it: only the clamp puts the shopper back on a page that exists.
+  act(() => useCatalogStore.setState({ page: 5 }));
   expect(screen.queryByText("No products found.")).toBeNull();
+  expect(screen.queryByText("No products match these filters.")).toBeNull();
   expect(heading()).toContain("(12)");
   expect(cards()).toBe(12);
   expect(useCatalogStore.getState().page).toBe(0);
