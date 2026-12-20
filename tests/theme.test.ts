@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { accents } from "../src/shared/domain/content";
+import { accents } from "@shop/shared/domain/content";
 
 function luminance(hex: string) {
   const rgb = hex.slice(1).match(hex.length === 4 ? /./g : /../g)!;
@@ -15,7 +15,7 @@ function luminance(hex: string) {
 
 it("keeps key surface, status and button text at 4.5:1 contrast in both themes and all three accents", () => {
   const style = document.createElement("style");
-  style.textContent = readFileSync("src/core/theme/tokens.css", "utf8");
+  style.textContent = readFileSync("packages/core/src/theme/tokens.css", "utf8");
   document.head.append(style);
   const root = document.documentElement;
   try {

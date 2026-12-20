@@ -7,10 +7,10 @@ import {
   within,
   waitFor,
 } from "@testing-library/react";
-import { Admin } from "../src/app/admin/App";
-import { Supplier } from "../src/app/supplier/App";
-import { Storefront } from "../src/app/customer/App";
-import { store } from "../src/shared/data/shop_storage";
+import { Admin } from "../apps/admin-web/src/App";
+import { Supplier } from "../apps/supplier-web/src/App";
+import { Storefront } from "../apps/customer-web/src/App";
+import { store } from "@shop/shared/data/shop_storage";
 import type { ReactNode } from "react";
 
 function mount(app: ReactNode) {

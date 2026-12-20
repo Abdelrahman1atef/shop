@@ -7,13 +7,13 @@ import {
   within,
   waitFor,
 } from "@testing-library/react";
-import { store } from "../src/shared/data/shop_storage";
-import { seed } from "../src/shared/data/seed";
-import { shopSchema } from "../src/shared/domain/shop";
-import { apply, ShopError } from "../src/shared/data/shop_commands";
-import { defaults, optionsFor } from "../src/shared/domain/options";
-import { Storefront } from "../src/app/customer/App";
-import { productInfo } from "../src/features/product-details/data/model/responses/product_info";
+import { store } from "@shop/shared/data/shop_storage";
+import { seed } from "@shop/shared/data/seed";
+import { shopSchema } from "@shop/shared/domain/shop";
+import { apply, ShopError } from "@shop/shared/data/shop_commands";
+import { defaults, optionsFor } from "@shop/shared/domain/options";
+import { Storefront } from "../apps/customer-web/src/App";
+import { productInfo } from "../apps/customer-web/src/features/product-details/data/model/responses/product_info";
 
 beforeEach(() => {
   history.replaceState(null, "", "/");

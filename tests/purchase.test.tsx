@@ -8,15 +8,15 @@ import {
   waitFor,
   act,
 } from "@testing-library/react";
-import { Storefront } from "../src/app/customer/App";
-import { Admin } from "../src/app/admin/App";
-import { Supplier } from "../src/app/supplier/App";
-import { store } from "../src/shared/data/shop_storage";
-import { seed } from "../src/shared/data/seed";
-import { apply, ShopError } from "../src/shared/data/shop_commands";
-import { shopSchema, total } from "../src/shared/domain/shop";
-import { salesReport } from "../src/shared/domain/sales";
-import { cartCount } from "../src/shared/domain/options";
+import { Storefront } from "../apps/customer-web/src/App";
+import { Admin } from "../apps/admin-web/src/App";
+import { Supplier } from "../apps/supplier-web/src/App";
+import { store } from "@shop/shared/data/shop_storage";
+import { seed } from "@shop/shared/data/seed";
+import { apply, ShopError } from "@shop/shared/data/shop_commands";
+import { shopSchema, total } from "@shop/shared/domain/shop";
+import { salesReport } from "@shop/shared/domain/sales";
+import { cartCount } from "@shop/shared/domain/options";
 
 const delivery = {
   recipient: "Test",

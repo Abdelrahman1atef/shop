@@ -17,12 +17,21 @@ type Zone =
 
 function zone(path: string): Zone {
   const parts = path.split("/");
-  if (path.startsWith("src/core/")) return { kind: "core" };
-  if (path.startsWith("src/shared/"))
-    return { kind: "shared", layer: parts[2] ?? "" };
-  if (path.startsWith("src/features/"))
-    return { kind: "feature", feature: parts[2] ?? "", layer: parts[3] ?? "" };
-  if (path.startsWith("src/app/")) return { kind: "app", app: parts[2] ?? "" };
+  if (path.startsWith("packages/core/")) return { kind: "core" };
+  if (path.startsWith("packages/shared/src/features/"))
+    return {
+      kind: "feature",
+      feature: parts[4] ?? "",
+      layer: parts[5] ?? "",
+    };
+  if (path.startsWith("packages/shared/"))
+    return { kind: "shared", layer: parts[3] ?? "" };
+  if (path.startsWith("apps/"))
+    return {
+      kind: "feature",
+      feature: parts[1] ?? "",
+      layer: parts[4] ?? "",
+    };
   throw Error("ARCH-WEB unknown root " + path);
 }
 
@@ -97,9 +106,12 @@ it("ARCH-WEB allows inward dependencies and denies cross-feature and cross-app i
 
 it("ARCH-WEB checks production imports, re-exports and cycles in the source tree", () => {
   const graph = new Map<string, string[]>();
-  const files = readdirSync("src", { recursive: true, encoding: "utf8" })
-    .filter((path) => /\.tsx?$/.test(path))
-    .map((path) => "src/" + path.replaceAll("\\", "/"));
+  const roots = ["packages/core/src", "packages/shared/src", "apps/customer-web/src", "apps/admin-web/src", "apps/supplier-web/src"];
+  const files = roots.flatMap((root) =>
+    readdirSync(root, { recursive: true, encoding: "utf8" })
+      .filter((path) => /\.tsx?$/.test(path))
+      .map((path) => root + "/" + path.replaceAll("\\", "/")),
+  );
   expect(files.length).toBeGreaterThan(100);
   for (const file of files) graph.set(file, []);
   const options = ts.getParsedCommandLineOfConfigFile(

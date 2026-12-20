@@ -7,11 +7,11 @@ import {
   within,
   waitFor,
 } from "@testing-library/react";
-import { market } from "../src/features/market-preview/presentation/widgets/market";
-import { Marketplace } from "../src/features/market-preview/presentation/views/MarketplaceView";
-import { MarketStoreView } from "../src/features/market-preview/presentation/views/MarketStoreView";
-import { MarketAdminView } from "../src/features/market-preview/presentation/views/MarketAdminView";
-import { SupplierPortalView } from "../src/features/market-preview/presentation/views/SupplierPortalView";
+import { market } from "@shop/shared/features/market-preview/presentation/widgets/market";
+import { Marketplace } from "@shop/shared/features/market-preview/presentation/views/MarketplaceView";
+import { MarketStoreView } from "@shop/shared/features/market-preview/presentation/views/MarketStoreView";
+import { MarketAdminView } from "@shop/shared/features/market-preview/presentation/views/MarketAdminView";
+import { SupplierPortalView } from "@shop/shared/features/market-preview/presentation/views/SupplierPortalView";
 import {
   catalog,
   defaultChoice,
@@ -21,8 +21,8 @@ import {
   quote,
   samplePreview,
   subtotal,
-} from "../src/features/market-preview/data/model/responses/market_preview";
-import { store } from "../src/shared/data/shop_storage";
+} from "@shop/shared/features/market-preview/data/model/responses/market_preview";
+import { store } from "@shop/shared/data/shop_storage";
 
 const key = "kelancare.market.preview.1";
 function mount(app: "store" | "supplier" | "admin", page = "") {

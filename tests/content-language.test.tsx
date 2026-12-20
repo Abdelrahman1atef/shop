@@ -4,7 +4,7 @@ import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 it("opens an Arabic preview from the English dashboard without overwriting the saved language", async () => {
   localStorage.setItem("dentora.language", "en");
   history.replaceState(null, "", "/?lang=ar#/privacy");
-  const { Storefront } = await import("../src/app/customer/App");
+  const { Storefront } = await import("../apps/customer-web/src/App");
   render(
       <Storefront />
   );

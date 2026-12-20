@@ -7,16 +7,16 @@ import {
   within,
   waitFor,
 } from "@testing-library/react";
-import { Admin } from "../src/app/admin/App";
-import { Supplier } from "../src/app/supplier/App";
-import { Storefront } from "../src/app/customer/App";
-import { store } from "../src/shared/data/shop_storage";
-import { shopSchema, optionGroupsSchema } from "../src/shared/domain/shop";
-import { salesReport } from "../src/shared/domain/sales";
-import { seed } from "../src/shared/data/seed";
-import { apply } from "../src/shared/data/shop_commands";
-import { defaults } from "../src/shared/domain/options";
-import { preparePhoto } from "../src/shared/presentation/widgets/ImagePicker";
+import { Admin } from "../apps/admin-web/src/App";
+import { Supplier } from "../apps/supplier-web/src/App";
+import { Storefront } from "../apps/customer-web/src/App";
+import { store } from "@shop/shared/data/shop_storage";
+import { shopSchema, optionGroupsSchema } from "@shop/shared/domain/shop";
+import { salesReport } from "@shop/shared/domain/sales";
+import { seed } from "@shop/shared/data/seed";
+import { apply } from "@shop/shared/data/shop_commands";
+import { defaults } from "@shop/shared/domain/options";
+import { preparePhoto } from "@shop/shared/presentation/widgets/ImagePicker";
 import type { ReactNode } from "react";
 
 beforeEach(() => {

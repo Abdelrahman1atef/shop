@@ -7,13 +7,13 @@ import {
   fireEvent,
   waitFor,
 } from "@testing-library/react";
-import { Admin } from "../src/app/admin/App";
-import { Storefront } from "../src/app/customer/App";
-import { Supplier } from "../src/app/supplier/App";
-import { store } from "../src/shared/data/shop_storage";
-import { templates } from "../src/shared/domain/options";
-import { apply } from "../src/shared/data/shop_commands";
-import { shopSchema } from "../src/shared/domain/shop";
+import { Admin } from "../apps/admin-web/src/App";
+import { Storefront } from "../apps/customer-web/src/App";
+import { Supplier } from "../apps/supplier-web/src/App";
+import { store } from "@shop/shared/data/shop_storage";
+import { templates } from "@shop/shared/domain/options";
+import { apply } from "@shop/shared/data/shop_commands";
+import { shopSchema } from "@shop/shared/domain/shop";
 import { readFileSync } from "node:fs";
 
 function mount(App: typeof Admin) {
@@ -237,7 +237,7 @@ it("positions discounts using the page direction and isolates only the percentag
   check("rtl");
   click("English");
   check("ltr");
-  const css = readFileSync("src/app/customer/styles/shop.css", "utf8");
+  const css = readFileSync("apps/customer-web/src/styles/shop.css", "utf8");
   expect(css).toMatch(/\.sale\s*\{[^}]*inset-inline-start/);
   expect(css).toMatch(/\.favorite\s*\{[^}]*inset-inline-end/);
 });
