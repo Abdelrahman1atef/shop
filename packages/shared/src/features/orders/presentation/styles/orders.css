@@ -147,7 +147,11 @@ dialog .order-detail .purchase-panel {
     inset-block-start: -28px;
     height: 52px;
   }
-  .order-detail .line > bdi {
+  /* The order summary's line is a name and a price in one narrow column, so the price is held to
+     a share of it rather than allowed to push the name out. The shipment rows are wider than
+     that and carry a price, a status and a return action, so they keep their own width: capping
+     them here wrapped a price to one character per row at 360. */
+  .order-detail .receipt-columns .line > bdi {
     max-width: 28%;
   }
 }
@@ -173,6 +177,17 @@ dialog .order-detail .purchase-panel {
 .shipments-panel .shipment:first-of-type {
   padding-block-start: 0;
   border-block-start: 0;
+}
+/* A shipment line carries a name, its SKU, a return action and the price, so the price sizes to
+   its own text and the name takes the room that is left. The order summary's line is a different
+   shape (a photo, a name and a price), and its own rule caps the price there. */
+.shipments-panel .line > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.shipments-panel .line > bdi {
+  flex: none;
+  white-space: nowrap;
 }
 .return-policy {
   padding: var(--space-2) var(--space-3);
