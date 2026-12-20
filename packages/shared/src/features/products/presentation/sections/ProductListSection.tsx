@@ -5,6 +5,7 @@ import { statuses, type Product, type Role } from "../../../../domain/shop";
 import { useProductsStore } from "../../state/products_store";
 import { useProductsScreen } from "../../state/use_products_screen";
 import { ProductRow } from "../widgets/ProductRow";
+import { Pager } from "../../../../presentation/widgets/Pager";
 
 export function ProductListSection({
   role,
@@ -27,7 +28,7 @@ export function ProductListSection({
   const { t } = useLocale();
   const { shop } = useShop();
   const admin = role === "admin";
-  const { owner, status, query, setOwner, setStatus, setQuery } = useProductsStore();
+  const { owner, status, query, page, setOwner, setStatus, setQuery, setPage } = useProductsStore();
   const screen = useProductsScreen(role, { allOwners, limit, status: fixedStatus });
   const products = screen.status === "success" ? screen.products : [];
   const all = shop.products.filter((p) => admin || p.owner === role);
@@ -101,6 +102,14 @@ export function ProductListSection({
         />
       ))}
       {!products.length && <p className="muted">{t("No products found.")}</p>}
+      {!limit && !fixedStatus && screen.status === "success" && (
+        <Pager
+          page={page}
+          pageSize={24}
+          total={screen.total}
+          onPage={setPage}
+        />
+      )}
     </div>
   );
 }

@@ -7,11 +7,11 @@ import { useProductsStore } from "./products_store";
 
 export function useProductsScreen(
   role: Role,
-  options: { allOwners?: boolean; limit?: number; status?: string } = {},
+  options: { allOwners?: boolean; limit?: number; status?: string; page?: number; pageSize?: number } = {},
 ): ProductsState {
   const repository = useProductsRepository();
   const { shop } = useShop();
-  const { owner, status, query, setScreen } = useProductsStore();
+  const { owner, status, query, page, setScreen } = useProductsStore();
   const screen = useMemo<ProductsState>(() => {
     const answer = repository.list({
       role,
@@ -19,6 +19,7 @@ export function useProductsScreen(
       status: options.status ?? status,
       query,
       limit: options.limit,
+      offset: options.limit ? 0 : (options.page ?? page) * (options.pageSize ?? 24),
     });
     if (answer instanceof Promise) return { status: "loading" };
     return answer.isOk()
@@ -28,7 +29,7 @@ export function useProductsScreen(
           total: answer.value.total,
         }
       : { status: "error", failure: answer.error };
-  }, [repository, shop, role, owner, status, query, options.allOwners, options.limit, options.status]);
+  }, [repository, shop, role, owner, status, query, page, options.allOwners, options.limit, options.status, options.page, options.pageSize]);
   useEffect(() => {
     setScreen(screen);
   }, [screen, setScreen]);

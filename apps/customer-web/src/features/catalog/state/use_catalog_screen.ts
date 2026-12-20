@@ -14,16 +14,18 @@ export function useCatalogScreen(
   scope: CatalogScope,
   search: string,
   sort: SortOrder,
+  page = 0,
+  pageSize = 24,
 ): CatalogState {
   const repository = useCatalogRepository();
   const { shop } = useShop();
   const setScreen = useCatalogStore((state) => state.setScreen);
   const screen = useMemo<CatalogState>(() => {
-    const answer = repository.list({ scope, search, sort });
+    const answer = repository.list({ scope, search, sort, page, pageSize });
     return answer instanceof Promise
       ? { status: "loading" }
       : toCatalogState(answer);
-  }, [repository, scope, search, sort, shop]);
+  }, [repository, scope, search, sort, page, pageSize, shop]);
   useEffect(() => {
     setScreen(screen);
   }, [screen, setScreen]);

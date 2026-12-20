@@ -6,6 +6,8 @@ export type ProductScope = {
   status: string;
   query: string;
   limit?: number;
+  /** Where the page starts. Without it the caller gets the first `limit` rows. */
+  offset?: number;
 };
 
 export type ProductList = {
