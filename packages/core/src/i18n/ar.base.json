@@ -352,5 +352,7 @@
   "Pink": "وردي",
   "Blue": "أزرق",
   "White": "أبيض",
-  "Dates are day/month/year.": "التواريخ بصيغة يوم/شهر/سنة."
+  "Dates are day/month/year.": "التواريخ بصيغة يوم/شهر/سنة.",
+  "Year {{year}}": "السنة {{year}}",
+  "products": "منتجات"
 }
