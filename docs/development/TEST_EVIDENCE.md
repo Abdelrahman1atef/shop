@@ -196,10 +196,10 @@ left in the cancel window.
 - `npm run typecheck` (every workspace and the root) exited 0 on the rebased head.
 - `npm test` on the rebased head, run in three shards because one run exceeds the command limit:
   119 + 142 + 75 = 336 tests in 49 files, no failures.
-- `npm run boundaries`, `npm run build` (three apps), `npm run bundle-check`, `npm run app-paths` and
-  `npm run dev:dependency-scan` were run on the pre-rebase head `17d1c9a` + this branch and passed.
-  They were not re-run after the rebase onto `c6f8c55`; the rebase touched `base.css` and the
-  Arabic bundles.
+- On the rebased head `c6f8c55` + this branch: `npm run boundaries` ("Workspace boundaries OK: 3
+  apps, 2 packages"), `npm run build` (all three apps built), `npm run bundle-check` ("Bundle
+  isolation OK"), `npm run app-paths` ("App paths OK: / -> customer-web, /admin/ -> admin-web,
+  /supplier/ -> supplier-web") and `npm run dev:dependency-scan` (all three apps passed).
 - New tests. `tests/order-lifecycle.test.ts` (15) drives the commands: cancel inside and outside the
   window, cancel after shipping, a second cancel, the stock coming back, the sales report dropping a
   cancelled order, a cancelled order refusing to advance, a return request recorded with its case, a
