@@ -28,16 +28,16 @@
   font-size: 13px;
   color: var(--muted);
   flex-wrap: wrap;
-  gap: 5px 10px;
+  gap: var(--space-1) var(--space-2);
 }
 .category-presets span + span {
   border-inline-start: 1px solid var(--border);
-  padding-inline-start: 10px;
+  padding-inline-start: var(--space-2);
 }
 .category-actions {
   margin-block-start: auto;
   border-block-start: 1px solid var(--border);
-  padding-block-start: 12px;
+  padding-block-start: var(--space-3);
 }
 .category-actions .icon {
   width: 34px;
@@ -46,7 +46,7 @@
 }
 .category-editor label:not(.inline) {
   display: grid;
-  gap: 6px;
+  gap: var(--space-1);
   min-width: 0;
 }
 .category-editor fieldset {
@@ -57,7 +57,7 @@
 }
 .category-editor legend {
   padding: 0;
-  margin-block-end: 10px;
+  margin-block-end: var(--space-2);
 }
 .category-editor label,
 .category-editor legend {
@@ -70,11 +70,11 @@
   accent-color: var(--action);
 }
 .template-example {
-  margin-block-start: -8px;
+  margin-block-start: calc(-1 * var(--space-2));
 }
 .template-example .inline {
   flex-wrap: wrap;
-  margin-block-end: 6px;
+  margin-block-end: var(--space-1);
 }
 .template-example .pill {
   color: var(--accent-text);

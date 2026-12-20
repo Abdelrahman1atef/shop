@@ -33,11 +33,11 @@ dialog .order-detail .purchase-panel {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  gap: 15px;
-  padding: 20px;
+  gap: var(--space-4);
+  padding: var(--space-4);
 }
 .history-grid .order > small {
-  margin-block-start: -10px;
+  margin-block-start: calc(-1 * var(--space-2));
 }
 .history-grid .line > bdi {
   max-width: 32%;
@@ -53,19 +53,19 @@ dialog .order-detail .purchase-panel {
 }
 .address-copy {
   display: grid;
-  gap: 4px;
+  gap: var(--space-1);
 }
 .address-copy p {
-  padding: 12px;
+  padding: var(--space-3);
   border-radius: var(--radius-sm);
   background: var(--soft);
-  margin-block-start: 8px;
+  margin-block-start: var(--space-2);
 }
 .journey {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   padding: 0;
-  margin: 8px 0;
+  margin: var(--space-2) 0;
   list-style: none;
 }
 .journey li {
@@ -74,7 +74,7 @@ dialog .order-detail .purchase-panel {
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 6px;
+  gap: var(--space-1);
   color: var(--muted);
   font-size: 14px;
 }
@@ -121,13 +121,13 @@ dialog .order-detail .purchase-panel {
   }
   .journey {
     grid-template-columns: 1fr;
-    gap: 18px;
+    gap: var(--space-4);
   }
   .journey li {
     display: grid;
     text-align: start;
     grid-template-columns: auto 1fr;
-    gap: 0 14px;
+    gap: 0 var(--space-3);
     min-height: 40px;
   }
   .journey li > span {

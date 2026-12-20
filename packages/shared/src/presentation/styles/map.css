@@ -48,7 +48,7 @@ dialog:has(.geo-frame) {
   inset-block-end: 0;
   background: var(--surface);
   font: 12px/1.6 var(--font-body);
-  padding: 1px 6px;
+  padding: 1px var(--space-1);
   border-end-end-radius: var(--radius);
   text-decoration: underline;
 }

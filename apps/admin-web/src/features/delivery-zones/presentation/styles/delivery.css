@@ -2,7 +2,7 @@
   grid-template-columns: minmax(0, 1fr);
 }
 .zone-note {
-  gap: 18px;
+  gap: var(--space-4);
 }
 .zone-note svg,
 .zone-list h2 svg {
@@ -11,16 +11,16 @@
 .zone-note p {
   font-size: 14px;
   color: var(--muted);
-  margin-block-start: 5px;
+  margin-block-start: var(--space-1);
 }
 .zone-columns {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  gap: var(--space-4);
   align-items: start;
 }
 .zone-list.panel {
-  padding: 16px;
+  padding: var(--space-4);
   min-width: 0;
 }
 .zone-list h2 {
@@ -31,15 +31,15 @@
   margin-inline-start: auto;
 }
 .zone-list > .text-link {
-  margin-block: 12px;
+  margin-block: var(--space-3);
   min-height: 36px;
 }
 .zone-row {
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
-  gap: 4px;
-  padding-inline: 10px 5px;
-  margin-block: 4px;
+  gap: var(--space-1);
+  padding-inline: var(--space-2) var(--space-1);
+  margin-block: var(--space-1);
 }
 .zone-row.selected {
   border-color: var(--accent-border);
@@ -49,17 +49,17 @@
 .zone-row > .between {
   flex: 1;
   min-width: 0;
-  padding-block: 12px;
+  padding-block: var(--space-3);
   text-align: start;
   font-size: 14px;
   overflow-wrap: anywhere;
 }
 .zone-row small {
   display: block;
-  margin-block-start: 3px;
+  margin-block-start: var(--space-1);
 }
 .zone-row strong svg {
-  margin-inline-start: 6px;
+  margin-inline-start: var(--space-1);
   color: var(--amber);
 }
 .zone-row .icon {
@@ -67,7 +67,7 @@
 }
 .zone-form label:not(.inline) {
   display: grid;
-  gap: 6px;
+  gap: var(--space-1);
   font-weight: 600;
   font-size: 14px;
 }
@@ -77,17 +77,17 @@
   accent-color: var(--action);
 }
 .zone-center {
-  padding: 14px;
+  padding: var(--space-3);
   background: var(--soft);
   border-radius: var(--radius-sm);
-  gap: 6px;
+  gap: var(--space-1);
 }
 @media (max-width: 1150px) {
   .zone-columns {
-    gap: 8px;
+    gap: var(--space-2);
   }
   .zone-list.panel {
-    padding: 10px;
+    padding: var(--space-2);
   }
 }
 @media (max-width: 810px) {
@@ -95,10 +95,10 @@
     grid-template-columns: 1fr;
   }
   .zone-list.panel {
-    padding: 16px;
+    padding: var(--space-4);
   }
   .zone-row > .between {
-    padding-block: 8px;
+    padding-block: var(--space-2);
   }
 }
 @media (max-width: 480px) {
