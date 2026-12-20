@@ -16,7 +16,7 @@ export function ProductCard({
   product: Product;
   packed?: boolean;
 }) {
-  const { t, label, money } = useLocale();
+  const { t, label, money, number } = useLocale();
   const navigate = useNavigate();
   const pack = p.pack;
   /* A pack product shows its pack price on every card, not only in the pack scopes. */
@@ -63,7 +63,7 @@ export function ProductCard({
       {p.pack && (
         <div className="package-note">
           <span>
-            {t("Pack of")} {p.pack.size}
+            {t("Pack of")} {number(p.pack.size)}
           </span>
         </div>
       )}

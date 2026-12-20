@@ -4,15 +4,18 @@ import ar from "./ar.base.json";
 import marketAr from "./market-ar.json";
 import { formatMoney } from "../utils/money";
 import { formatDate } from "../utils/dates";
+import { formatNumber } from "../utils/number";
 import { appConfig } from "../config/app";
 
 function language() {
   const override = new URLSearchParams(window.location.search).get("lang");
   if (override === "ar" || override === "en") return override;
+  // Arabic is the primary language of the marketplace, so it is the default a first visit
+  // gets. English is what a person chooses, not what they fall into.
   try {
-    return localStorage.getItem("dentora.language") === "ar" ? "ar" : "en";
+    return localStorage.getItem("dentora.language") === "en" ? "en" : "ar";
   } catch {
-    return "en";
+    return "ar";
   }
 }
 i18n.on("languageChanged", (lang) => {
@@ -58,6 +61,7 @@ export function useLocale() {
     toggle: () => switchLanguage(rtl ? "en" : "ar"),
     label: (p: { name: string; ar?: string }) => (rtl && p.ar ? p.ar : p.name),
     money: (cents: number) => formatMoney(cents, locale),
+    number: (value: number) => formatNumber(value, locale),
     date: (value: string) => formatDate(value, locale),
   };
 }

@@ -10,7 +10,7 @@ export function OrderItems({
   order: Order;
   detail?: boolean;
 }) {
-  const { t, label, money } = useLocale();
+  const { t, label, money, number } = useLocale();
   return (
     <>
       {order.items.map((item) => (
@@ -20,7 +20,7 @@ export function OrderItems({
         >
           <Photo image={item.image} />
           <span>
-            <bdi>{label(item)}</bdi> × {item.quantity}
+            <bdi>{label(item)}</bdi> × {number(item.quantity)}
             <LineOptions options={item.options} packSize={item.packSize} />
             {detail && (
               <small>

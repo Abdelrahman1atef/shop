@@ -8,5 +8,10 @@ export default defineConfig({
       "@shop/shared": fileURLToPath(new URL("./packages/shared/src", import.meta.url)),
     },
   },
-  test: { environment: "jsdom", maxWorkers: 2, testTimeout: 20000 },
+  test: {
+    environment: "jsdom",
+    maxWorkers: 2,
+    testTimeout: 20000,
+    setupFiles: ["tests/setup.ts"],
+  },
 });

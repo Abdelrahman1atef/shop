@@ -18,7 +18,7 @@ export function ProductRow({
   onEdit: () => void;
   onReject: () => void;
 }) {
-  const { t, label, money } = useLocale();
+  const { t, label, money, number } = useLocale();
   const { shop, send } = useShop();
   const admin = role === "admin";
   const pending = admin && p.status === "Pending";
@@ -54,7 +54,7 @@ export function ProductRow({
           </small>
           {p.pack && (
             <small>
-              {t("Pack of")} {p.pack.size} ·{" "}
+              {t("Pack of")} {number(p.pack.size)} ·{" "}
               {t("Unit price")} <bdi>{money(p.price)}</bdi>
             </small>
           )}
@@ -78,7 +78,7 @@ export function ProductRow({
         {p.pack && <small className="muted">{t("Pack price")}</small>}
       </div>
       <span>
-        {p.stock}
+        {number(p.stock)}
         <span className="mobile"> {t("in stock")}</span>
       </span>
       <span className={"pill " + p.status}>{t(p.status)}</span>

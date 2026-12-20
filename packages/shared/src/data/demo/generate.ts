@@ -18,6 +18,7 @@ import {
 import { demoSellers } from "./suppliers";
 import { DEMO_PRODUCTS, DEMO_SEED, DEMO_TODAY } from "./seed_value";
 import { chance, createRng, int, pick, pricePoint, shuffle, weighted, type Rng } from "./rng";
+import { arabicOption } from "../../domain/option_arabic";
 
 export { DEMO_PRODUCTS, DEMO_SEED, DEMO_TODAY };
 
@@ -101,9 +102,22 @@ function poolFor(category: Category): Omit<Draft, "priceEgp" | "stock" | "status
               // The brand is part of the name, as it is on a real shelf, and it is what makes
               // two brands of the same line two listings rather than one.
               const name = [brand, qualifier, line.noun, variant, setting].filter(Boolean).join(" ");
-              const ar = [brand, qualifierAr, line.nounAr, variant, setting].filter(Boolean).join(" ");
+              // The Arabic name is composed from Arabic words only: the variant and the setting
+              // are option values, so they go through the same vocabulary the UI reads.
+              const ar = [
+                brand,
+                qualifierAr,
+                line.nounAr,
+                variant && arabicOption(variant),
+                setting && arabicOption(setting),
+              ]
+                .filter(Boolean)
+                .join(" ");
               const suffix = packed && !impliesPack ? ` • Pack of ${packSize}` : "";
-              const suffixAr = packed && !impliesPack ? ` • عبوة ${packSize}` : "";
+              const suffixAr =
+                packed && !impliesPack
+                  ? ` • عبوة ${new Intl.NumberFormat("ar-EG").format(packSize)}`
+                  : "";
               const full = `${name}${suffix}`;
               const fullAr = `${ar}${suffixAr}`;
               if (seen.has(full)) continue;

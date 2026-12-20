@@ -7,13 +7,13 @@ export function LineOptions({
   options?: Record<string, string>;
   packSize?: number;
 }) {
-  const { t } = useLocale();
+  const { t, number } = useLocale();
   if (!packSize && !Object.keys(options).length) return null;
   return (
     <small style={{ display: "block" }}>
       {packSize && (
         <strong>
-          {t("Pack of")} {packSize}
+          {t("Pack of")} {number(packSize)}
           {Object.keys(options).length ? " · " : ""}
         </strong>
       )}

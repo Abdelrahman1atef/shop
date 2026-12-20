@@ -136,7 +136,7 @@ export function CategoryManagerView({ role }: { role: Role }) {
   const { shop, send, clear, error } = useShop();
   const reload = useShopReload();
   const screen = useCategoriesScreen();
-  const { t, label, rtl } = useLocale();
+  const { t, label, rtl, number } = useLocale();
   const [editing, edit] = useState<CatalogCategory | null>(null);
   const [query, search] = useState("");
   const paused = role === "supplier" && !shop.settings.submissions;
@@ -233,7 +233,7 @@ export function CategoryManagerView({ role }: { role: Role }) {
                     {t(c.listed ? "In navigation" : "Hidden")}
                   </span>
                   <small>
-                    {t(role === "admin" ? "Products" : "My products")} · {count}
+                    {t(role === "admin" ? "Products" : "My products")} · {number(count)}
                   </small>
                 </div>
                 <div className="inline category-presets">

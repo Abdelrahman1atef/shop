@@ -12,7 +12,7 @@ export function CartLinesList({
   lines: CartLine[];
   editable?: boolean;
 }) {
-  const { t, label, money } = useLocale();
+  const { t, label, money, number } = useLocale();
   const { send } = useShop();
   const checkout = !editable;
   return (
@@ -44,7 +44,7 @@ export function CartLinesList({
             <div>
               <strong>
                 {configuredName(label(line), line.options)}{" "}
-                {checkout && "× " + line.quantity}
+                {checkout && "× " + number(line.quantity)}
               </strong>
               <LineOptions options={line.options} packSize={line.packSize} />
               <small>
@@ -66,7 +66,7 @@ export function CartLinesList({
                     >
                       <Minus size={15} />
                     </button>
-                    {line.quantity}
+                    {number(line.quantity)}
                     <button
                       disabled={line.quantity >= line.limit || bad}
                       aria-label={t("Increase quantity")}

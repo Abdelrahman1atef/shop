@@ -26,7 +26,7 @@ import { Choices } from "../widgets/Choices";
 
 export function PurchaseSection({ p }: { p: Product }) {
   const { shop, send } = useShop();
-  const { t, label, money } = useLocale();
+  const { t, label, money, number } = useLocale();
   const openCart = useUiStore((state) => state.open);
   const packSize = useProductDetailsStore((state) => state.packSize);
   const choosePack = useProductDetailsStore((state) => state.choosePack);
@@ -76,7 +76,7 @@ export function PurchaseSection({ p }: { p: Product }) {
             {p.stock ? (
               <>
                 <i />
-                {p.stock} {t("in stock")}
+                {number(p.stock)} {t("in stock")}
               </>
             ) : (
               t("Out of stock")
@@ -108,7 +108,7 @@ export function PurchaseSection({ p }: { p: Product }) {
                     <span>
                       <strong>
                         {choice
-                          ? t("Pack of") + " " + choice.size
+                          ? t("Pack of") + " " + number(choice.size)
                           : t("Single unit")}
                       </strong>
                       <bdi>{money(choice?.price ?? p.price)}</bdi>
@@ -153,7 +153,9 @@ export function PurchaseSection({ p }: { p: Product }) {
               >
                 <Minus size={18} />
               </button>
-              <output aria-label={t("Quantity")}>{quantity}</output>
+              <output aria-label={t("Quantity")}>
+                {number(quantity)}
+              </output>
               <button
                 aria-label={t("Increase quantity")}
                 disabled={quantity >= limit}
@@ -215,7 +217,7 @@ export function PurchaseSection({ p }: { p: Product }) {
           </h2>
           <p className="inline" aria-live="polite">
             <Check size={18} />
-            {pack && <bdi>{pack.size} × </bdi>}
+            {pack && <bdi>{number(pack.size)} × </bdi>}
             {t(info.contents)}
           </p>
           <small>
