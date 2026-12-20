@@ -64,7 +64,12 @@ export async function waitForDevApps(children, timeoutMs = 30_000) {
         );
       }
       if (entry.child.exitCode !== null) {
-        const tail = entry.output?.trim().split(/\r?\n/).slice(-5).join(" | ");
+        const tail = entry.output
+          ?.trim()
+          .split(/\r?\n/)
+          .filter((line) => line.startsWith("Error") || !/^\s/.test(line))
+          .slice(-5)
+          .join(" | ");
         throw new Error(
           `${name} exited before answering ${item.app.prefix} on port ${item.app.port} (code ${entry.child.exitCode})${tail ? `: ${tail}` : ""}`,
         );
