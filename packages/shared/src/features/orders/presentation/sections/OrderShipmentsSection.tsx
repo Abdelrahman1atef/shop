@@ -55,6 +55,19 @@ export function OrderShipmentsSection({
       ? t("Return window closed on {{date}}", { date: date(new Date(ends).toISOString()) })
       : t("Returns open until {{date}}", { date: date(new Date(ends).toISOString()) });
   };
+  const left = (shipment: Shipment, supplier: Supplier | undefined) => {
+    const ends = returnWindowEnds(shipment, supplier);
+    if (ends === undefined || !returnWindowOpen(shipment, supplier, now)) return "";
+    const days = Math.max(
+      0,
+      Math.ceil((ends - Date.parse(now)) / (24 * 60 * 60 * 1000)),
+    );
+    return days === 0
+      ? t("Last day to return")
+      : days === 1
+        ? t("1 day left to return")
+        : t("{{days}} days left to return", { days: number(days) });
+  };
   const returned = (shipment: Shipment, item: ShipmentItem) =>
     shipment.returns
       .filter((entry) => entry.sku === item.sku && entry.status !== "Rejected")
@@ -99,6 +112,7 @@ export function OrderShipmentsSection({
             </div>
             <small className="muted">
               {processing(supplier)} · {window(shipment, supplier)}
+              {left(shipment, supplier) && <> · {left(shipment, supplier)}</>}
               {supplier && (
                 <>
                   {" · "}

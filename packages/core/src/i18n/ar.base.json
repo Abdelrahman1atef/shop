@@ -401,5 +401,8 @@
   "This order was cancelled.": "تم إلغاء هذا الطلب.",
   "What went wrong?": "ما المشكلة؟",
   "{{count}} of this line can still be returned": "يمكن إرجاع {{count}} من هذا الصنف",
-  "{{days}}-day return window": "مدة الإرجاع {{days}} يوم"
+  "{{days}}-day return window": "مدة الإرجاع {{days}} يوم",
+  "1 day left to return": "باقي يوم واحد للإرجاع",
+  "Last day to return": "آخر يوم للإرجاع",
+  "{{days}} days left to return": "باقي {{days}} أيام للإرجاع"
 }
