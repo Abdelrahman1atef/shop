@@ -1,17 +1,36 @@
 import { shopSchema, type Shop } from "../domain/shop";
 import { apply, ShopError, type Action } from "./shop_commands";
+import { migrate, type MigrationReport } from "./migration/migrate";
 import { samplePages } from "./pages";
 import { seed, sampleCategories } from "./seed";
-const key = "dentora.demo.v1";
+import { previousShopStorageKey, previewStorageKey, shopStorageKey } from "./storage_keys";
+const key = shopStorageKey;
 const listeners = new Set<() => void>();
 let last: string | null = null;
-let current = seed();
+let current = migrate(seed()).shop;
 let warning = "";
+let report: MigrationReport | null = null;
+
+/** The preview's own snapshot, read as plain JSON so the store never imports that feature. */
+function previewSnapshot() {
+  try {
+    const raw = localStorage.getItem(previewStorageKey);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function migrated(snapshot: Shop): Shop {
+  const migration = migrate(snapshot, previewSnapshot());
+  report = migration.report;
+  return migration.shop;
+}
 function read() {
   try {
     const raw = localStorage.getItem(key);
     if (raw === last) return;
-    if (raw === null) current = seed();
+    if (raw === null) current = migrated(seed());
     else {
       const data = JSON.parse(raw);
       if (data.delivery && !data.delivery.id) data.delivery.id = "legacy";
@@ -50,13 +69,15 @@ function read() {
             about.intro = samples.pages.about[lang].intro;
         }
       }
-      current = shopSchema.parse({
-        categories: sampleCategories(),
-        proposals: [],
-        accent: "Ocean",
-        ...data,
-        pages: { ...samplePages(), ...data.pages },
-      });
+      current = migrated(
+        shopSchema.parse({
+          categories: sampleCategories(),
+          proposals: [],
+          accent: "Ocean",
+          ...data,
+          pages: { ...samplePages(), ...data.pages },
+        }),
+      );
     }
     last = raw;
     warning = "";
@@ -83,15 +104,22 @@ export const store = {
   },
   snapshot: () => current,
   warning: () => warning,
+  /** The last migration's report, including every conflict it flagged for review. */
+  migration: () => report,
   send(action: Action | "reset", expected: Shop) {
     read();
     if (action !== "reset" && expected !== current) {
       emit();
       throw new ShopError("This item changed. Please reopen it.");
     }
-    const next = action === "reset" ? seed() : apply(current, action);
+    // Reset returns to the post-migration baseline: the seed, then the migration on top of it.
+    const next =
+      action === "reset" ? migrated(seed()) : apply(current, action);
     try {
       const raw = JSON.stringify(next);
+      // Keep the snapshot being replaced, which is what makes a migration reversible.
+      if (typeof localStorage !== "undefined")
+        localStorage.setItem(previousShopStorageKey, JSON.stringify(current));
       localStorage.setItem(key, raw);
       last = raw;
       warning = "";

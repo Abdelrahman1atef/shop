@@ -12,6 +12,7 @@ import { Admin } from "../apps/admin-web/src/App";
 import { Supplier } from "../apps/supplier-web/src/App";
 import { Storefront } from "../apps/customer-web/src/App";
 import { store } from "@shop/shared/data/shop_storage";
+import { migrate } from "@shop/shared/data/migration/migrate";
 import { apply } from "@shop/shared/data/shop_commands";
 import { shopSchema } from "@shop/shared/domain/shop";
 import { seed } from "@shop/shared/data/seed";
@@ -271,7 +272,11 @@ it("migrates the previous demo with its edited pages, orders and saved products 
   old.pages.about.en.title = "Original changes";
   localStorage.setItem("dentora.demo.v1", JSON.stringify(old));
   window.dispatchEvent(new StorageEvent("storage", { key: "dentora.demo.v1" }));
-  expect(store.snapshot()).toEqual({ ...old, pages, categories, proposals });
+  // The store now migrates on load, so the expected snapshot is the migrated one; what this
+  // test protects is unchanged: the edited pages, the orders and the saved product survive.
+  expect(store.snapshot()).toEqual(
+    migrate({ ...old, pages, categories, proposals }).shop,
+  );
 });
 
 it("keeps older submissions in review when automatic publication is enabled", () => {
