@@ -1,5 +1,6 @@
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { AlertTriangle, Inbox, Loader } from "lucide-react";
+import { Announcement } from "./Announcement";
 import "../theme/state.css";
 
 export type StateTone = "loading" | "empty" | "error";
@@ -37,7 +38,7 @@ export function StatePanel({
   return (
     <>
       {tone !== "error" && (
-        <Announcement text={detail ? `${title}. ${detail}` : title} />
+        <Announcement text={detail ? `${title} ${detail}` : title} />
       )}
       <div
         className={"state-panel " + tone + (compact ? " compact" : "")}
@@ -56,19 +57,5 @@ export function StatePanel({
         )}
       </div>
     </>
-  );
-}
-
-/** A live region that exists before its message, so the message is announced. */
-function Announcement({ text }: { text: string }) {
-  const [announced, setAnnounced] = useState("");
-  useEffect(() => {
-    const timer = window.setTimeout(() => setAnnounced(text), 0);
-    return () => window.clearTimeout(timer);
-  }, [text]);
-  return (
-    <span className="sr-only" role="status" aria-atomic="true">
-      {announced}
-    </span>
   );
 }

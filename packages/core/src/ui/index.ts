@@ -1,3 +1,4 @@
+export { Announcement } from "./Announcement";
 export { AppButton } from "./AppButton";
 export { AppErrorBoundary } from "./AppErrorBoundary";
 export { AppModal } from "./AppModal";

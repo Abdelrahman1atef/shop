@@ -4,8 +4,8 @@
  *
  * These classes are the target of the spacing pass: screens move onto them as
  * each app is converted, and the numbers they replace go away with them. Every
- * value carries its own fallback, so the file still lays out correctly when it
- * is loaded without tokens.css.
+ * spacing value carries its own fallback, so the layout still holds when it is
+ * loaded without tokens.css.
  */
 .page {
   width: 100%;

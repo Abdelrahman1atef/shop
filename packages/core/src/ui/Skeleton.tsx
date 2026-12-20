@@ -1,15 +1,17 @@
 import type { ReactNode } from "react";
+import { Announcement } from "./Announcement";
 import "../theme/state.css";
 
 /**
  * Skeletons hold a screen's layout while it loads, so the page does not jump
  * when the data arrives.
  *
- * The label is real text inside the status region rather than an aria-label,
- * because a live region announces its text and not its accessible name. The
- * blocks themselves are hidden from assistive tech, so the label is all that is
- * read. The region is not marked aria-busy: busy defers the announcement until
- * it clears, and this region unmounts instead of clearing.
+ * The label is announced through the same region the state panel uses: it
+ * mounts empty and receives the text one tick later, because a region created
+ * with its text already inside it is not read out. The blocks themselves are
+ * hidden from assistive tech, so the label is all that is announced, and the
+ * region is not marked aria-busy, which would defer the announcement until it
+ * clears: this region unmounts instead of clearing.
  */
 export function SkeletonGroup({
   label,
@@ -22,9 +24,7 @@ export function SkeletonGroup({
 }) {
   return (
     <div className={"skeleton" + (className ? " " + className : "")}>
-      <span className="sr-only" role="status" aria-atomic="true">
-        {label}
-      </span>
+      <Announcement text={label} />
       {children}
     </div>
   );

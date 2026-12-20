@@ -136,6 +136,25 @@ describe("UI-STATES ScreenState", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("announces the loading case a screen actually uses, through its skeleton", async () => {
+    render(
+      <ScreenState
+        screen={loading}
+        loading={
+          <SkeletonGroup label="Loading products…">
+            <SkeletonCards count={2} />
+          </SkeletonGroup>
+        }
+        errorTitle="We could not load the products."
+      >
+        <p>rows</p>
+      </ScreenState>,
+    );
+    const region = screen.getByRole("status");
+    expect(region.textContent).toBe("");
+    await waitFor(() => expect(region.textContent).toBe("Loading products…"));
+  });
+
   it("accepts the state unions the features already build", () => {
     const catalog: CatalogState = { status: "success", products: [], total: 0 };
     const products: ProductsState = {
@@ -191,15 +210,16 @@ describe("UI-STATES StatePanel", () => {
 });
 
 describe("UI-STATES skeletons", () => {
-  it("reads its label as text inside a status region", () => {
+  it("announces its label through a region that receives the text after mounting", async () => {
     render(
       <SkeletonGroup label="Loading products…">
         <SkeletonText lines={2} />
       </SkeletonGroup>,
     );
     const region = screen.getByRole("status");
-    expect(region.textContent).toBe("Loading products…");
     expect(region.getAttribute("aria-busy")).toBeNull();
+    expect(region.textContent).toBe("");
+    await waitFor(() => expect(region.textContent).toBe("Loading products…"));
   });
 
   it("hides the blocks from assistive tech", () => {
