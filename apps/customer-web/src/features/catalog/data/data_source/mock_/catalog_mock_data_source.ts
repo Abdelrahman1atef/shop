@@ -5,6 +5,11 @@ import type { CatalogDataSource } from "../catalog_data_source";
 export function mockCatalog(products: Product[]): CatalogDataSource {
   return {
     list: () => ({ products, total: products.length }),
+    facets: () => ({
+      total: products.length,
+      brands: [],
+      categories: [],
+    }),
     product: (id) => products.find((p) => p.id === id),
     related: (product, limit) =>
       products.filter((p) => p.id !== product.id).slice(0, limit),

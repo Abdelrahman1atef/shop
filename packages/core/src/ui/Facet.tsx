@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
+import { useLocale } from "../i18n";
 
 /**
  * One collapsible group of the filter panel: a heading that opens and closes
@@ -20,6 +21,7 @@ export function Facet({
   children: ReactNode;
 }) {
   const id = useId();
+  const { number } = useLocale();
   const [open, setOpen] = useState(defaultOpen);
   return (
     <section className="facet">
@@ -32,7 +34,7 @@ export function Facet({
       >
         <span>
           {title}
-          {count !== undefined && <small> ({count})</small>}
+          {count !== undefined && <small> ({number(count)})</small>}
         </span>
         <ChevronDown size={16} aria-hidden />
       </button>

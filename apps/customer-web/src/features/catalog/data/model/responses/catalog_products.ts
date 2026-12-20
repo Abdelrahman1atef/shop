@@ -28,3 +28,17 @@ export type CatalogProducts = {
 };
 
 export type CatalogProduct = Product;
+
+/** One filter option and how many products choosing it would leave. */
+export type CatalogFacet = { value: string; count: number };
+
+/**
+ * The counts the filter panel prints. `total` is what the current filters
+ * leave; each list is counted with its own constraint lifted, so the panel
+ * never hides the options that are still reachable.
+ */
+export type CatalogFacets = {
+  total: number;
+  brands: CatalogFacet[];
+  categories: CatalogFacet[];
+};

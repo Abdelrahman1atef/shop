@@ -1,7 +1,8 @@
 import { useEffect, useMemo } from "react";
+import { ArrowUpDown } from "lucide-react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useLocale } from "@shop/core/i18n";
-import { SkeletonCards, SkeletonGroup } from "@shop/core/ui";
+import { Select, SkeletonCards, SkeletonGroup } from "@shop/core/ui";
 import { useShop, useShopReload } from "@shop/shared/state/use_shop";
 import { ScreenState } from "@shop/shared/presentation/widgets/ScreenState";
 import {
@@ -19,7 +20,7 @@ import {
 import { useCatalogScreen } from "../../state/use_catalog_screen";
 import { ProductGridSection } from "@shop/shared/presentation/widgets/product/ProductGridSection";
 import { useStorefrontNavigation } from "@shop/shared/presentation/navigation/storefront_navigation";
-import { CatalogFiltersSection } from "../sections/CatalogFiltersSection";
+import { CatalogToolbarSection } from "../sections/CatalogToolbarSection";
 import "../styles/catalog.css";
 
 
@@ -132,7 +133,7 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
       <button className="text-link" onClick={() => openScope("Home")}>
         {t("Home")}
       </button>
-      <div className="between heading catalog-heading">
+      <div className="catalog-heading catalog-head">
         <h1>
           {category ? label(category) : t(scope ?? "Home")}{" "}
           {screen.status === "success" && !emptySearch && (
@@ -140,20 +141,22 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
           )}
         </h1>
         {screen.status === "success" && !emptySearch && (
-          <select
-            aria-label={t("Sort by")}
-            value={sort}
-            onChange={(event) => setSort(event.target.value as SortOrder)}
-          >
-            {sortOrders.map((option) => (
-              <option key={option} value={option}>
-                {t(option)}
-              </option>
-            ))}
-          </select>
+          <div className="catalog-heading__sort">
+            <Select
+              label={t("Sort by")}
+              caption={t("Sort by")}
+              icon={<ArrowUpDown size={16} aria-hidden />}
+              value={sort}
+              onChange={(value) => setSort(value as SortOrder)}
+              options={sortOrders.map((option) => ({
+                value: option,
+                label: t(option),
+              }))}
+            />
+          </div>
         )}
       </div>
-      {!emptySearch && <CatalogFiltersSection showCategory={!category} />}
+      {!emptySearch && <CatalogToolbarSection showCategory={!category} />}
       <ScreenState
         screen={screen}
         loading={

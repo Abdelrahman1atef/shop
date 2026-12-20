@@ -1,0 +1,316 @@
+import { useEffect, useId, useState } from "react";
+import { SlidersHorizontal } from "lucide-react";
+import { useLocale } from "@shop/core/i18n";
+import {
+  Button,
+  Checkbox,
+  Chip,
+  Facet,
+  Toolbar,
+} from "@shop/core/ui";
+import { parsePrice } from "@shop/shared/domain/shop";
+import { useShop } from "@shop/shared/state/use_shop";
+import { filtersActive, useCatalogStore } from "../../state/catalog_store";
+import { useCatalogFacets } from "../../state/use_catalog_facets";
+
+/** Cents to the text a price field shows. */
+function text(cents?: number) {
+  return cents === undefined ? "" : String(cents / 100);
+}
+
+/**
+ * Field text to cents. Separators and currency marks are dropped before parsing, so a pasted
+ * "1,000" is a limit of 1,000 rather than a rejected field. An empty or unusable field means
+ * no limit.
+ */
+function cents(value: string) {
+  const cleaned = value.replace(/[^\d.]/g, "");
+  return /^\d{1,6}(\.\d{1,2})?$/.test(cleaned)
+    ? parsePrice(cleaned)
+    : undefined;
+}
+
+/** How many brands the panel shows before it offers the rest. */
+const brandsAtRest = 8;
+
+/**
+ * The catalogue's one control row: the filter panel's toggle, every applied
+ * filter as a chip you can remove, and one clear-all. It spans the content
+ * column and sits directly under the count and the sort, which is the row a
+ * shopper reads to know what they are looking at.
+ *
+ * The panel below it holds the facets: category, brand with the count each
+ * option would leave, the price range and availability. Each group opens and
+ * closes on its own, so a long brand list never becomes a wall of controls.
+ */
+export function CatalogToolbarSection({
+  showCategory,
+}: {
+  showCategory: boolean;
+}) {
+  const { t, label, number } = useLocale();
+  const { shop } = useShop();
+  const filters = useCatalogStore((state) => state.filters);
+  const setFilter = useCatalogStore((state) => state.setFilter);
+  const clearFilters = useCatalogStore((state) => state.clearFilters);
+  const [open, setOpen] = useState(false);
+  const [allBrands, setAllBrands] = useState(false);
+  const panelId = useId();
+  // The store is the source of truth for the price fields, so a clear from anywhere (this row,
+  // the empty panel, a new scope or a new search) puts the typed text back to what it holds.
+  const [minText, setMinText] = useState(text(filters.minPrice));
+  const [maxText, setMaxText] = useState(text(filters.maxPrice));
+  useEffect(() => setMinText(text(filters.minPrice)), [filters.minPrice]);
+  useEffect(() => setMaxText(text(filters.maxPrice)), [filters.maxPrice]);
+
+  const facets = useCatalogFacets(
+    useCatalogStore((state) => state.scope),
+    useCatalogStore((state) => state.search),
+    filters,
+  );
+
+  /** Commits a price field to the store, then shows what the store holds. */
+  const commit = (
+    key: "minPrice" | "maxPrice",
+    value: string,
+    show: (next: string) => void,
+  ) => {
+    const next = cents(value);
+    show(text(next));
+    if (next !== filters[key]) setFilter(key, next);
+  };
+
+  const categories = shop.categories.filter((category) => category.listed);
+  const brandCounts = new Map(
+    (facets?.brands ?? []).map((facet) => [facet.value, facet.count]),
+  );
+  const categoryCounts = new Map(
+    (facets?.categories ?? []).map((facet) => [facet.value, facet.count]),
+  );
+  const brands = facets
+    ? facets.brands.map((facet) => facet.value)
+    : [
+        ...new Set(
+          shop.products
+            .filter((product) => product.status === "Published")
+            .map((product) => product.brand),
+        ),
+      ].sort((a, b) => a.localeCompare(b));
+  const shownBrands = allBrands ? brands : brands.slice(0, brandsAtRest);
+  const active = filtersActive(filters);
+  const crossed =
+    filters.minPrice !== undefined &&
+    filters.maxPrice !== undefined &&
+    filters.minPrice > filters.maxPrice;
+  const activeCount = [
+    filters.category,
+    filters.brand,
+    filters.inStock || undefined,
+    filters.minPrice !== undefined || filters.maxPrice !== undefined
+      ? true
+      : undefined,
+  ].filter(Boolean).length;
+
+  const chosenCategory = categories.find((c) => c.id === filters.category);
+  const priceLabel = () => {
+    const min = filters.minPrice;
+    const max = filters.maxPrice;
+    if (min !== undefined && max !== undefined)
+      return `${number(min / 100)} – ${number(max / 100)}`;
+    if (min !== undefined) return t("From {{price}}", { price: number(min / 100) });
+    if (max !== undefined) return t("Up to {{price}}", { price: number(max / 100) });
+    return "";
+  };
+
+  return (
+    <>
+      <Toolbar label={t("Sort and filter products")} className="catalog-toolbar">
+        <Button
+          variant="secondary"
+          onClick={() => setOpen((state) => !state)}
+          aria-expanded={open}
+          aria-controls={panelId}
+        >
+          <SlidersHorizontal size={16} aria-hidden />
+          {t("Filters")}
+          {activeCount > 0 && (
+            <span className="toolbar__badge">{number(activeCount)}</span>
+          )}
+        </Button>
+        <div className="chips">
+          {chosenCategory && (
+            <Chip
+              label={t("Category")}
+              value={label(chosenCategory)}
+              removeLabel={t("Remove the {{filter}} filter", {
+                filter: t("Category"),
+              })}
+              onRemove={() => setFilter("category", undefined)}
+            />
+          )}
+          {filters.brand && (
+            <Chip
+              label={t("Brand")}
+              value={filters.brand}
+              removeLabel={t("Remove the {{filter}} filter", {
+                filter: t("Brand"),
+              })}
+              onRemove={() => setFilter("brand", undefined)}
+            />
+          )}
+          {(filters.minPrice !== undefined ||
+            filters.maxPrice !== undefined) && (
+            <Chip
+              label={t("Price")}
+              value={priceLabel()}
+              removeLabel={t("Remove the {{filter}} filter", {
+                filter: t("Price"),
+              })}
+              onRemove={() => {
+                setFilter("minPrice", undefined);
+                setFilter("maxPrice", undefined);
+              }}
+            />
+          )}
+          {filters.inStock && (
+            <Chip
+              label={t("In stock only")}
+              removeLabel={t("Remove the {{filter}} filter", {
+                filter: t("In stock only"),
+              })}
+              onRemove={() => setFilter("inStock", false)}
+            />
+          )}
+        </div>
+        {active && (
+          <Button variant="text" onClick={clearFilters}>
+            {t("Clear all")}
+          </Button>
+        )}
+      </Toolbar>
+      {open && (
+        <div className="facet-panel" id={panelId}>
+          {showCategory && (
+            <Facet title={t("Category")} count={categories.length}>
+              <div role="radiogroup" aria-label={t("Category")}>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={!filters.category}
+                  className="facet__option"
+                  onClick={() => setFilter("category", undefined)}
+                >
+                  <span>{t("All categories")}</span>
+                  {facets && <small>{number(facets.total)}</small>}
+                </button>
+                {categories.map((category) => (
+                  <button
+                    key={category.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={filters.category === category.id}
+                    className="facet__option"
+                    onClick={() => setFilter("category", category.id)}
+                  >
+                    <span>{label(category)}</span>
+                    {facets && (
+                      <small>{number(categoryCounts.get(category.id) ?? 0)}</small>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </Facet>
+          )}
+          <Facet title={t("Brand")} count={brands.length}>
+            <div role="radiogroup" aria-label={t("Brand")}>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={!filters.brand}
+                className="facet__option"
+                onClick={() => setFilter("brand", undefined)}
+              >
+                <span>{t("All brands")}</span>
+                {facets && <small>{number(facets.total)}</small>}
+              </button>
+              {shownBrands.map((brand) => (
+                <button
+                  key={brand}
+                  type="button"
+                  role="radio"
+                  aria-checked={filters.brand === brand}
+                  className="facet__option"
+                  onClick={() => setFilter("brand", brand)}
+                >
+                  <span>{brand}</span>
+                  {facets && <small>{number(brandCounts.get(brand) ?? 0)}</small>}
+                </button>
+              ))}
+              {brands.length > brandsAtRest && (
+                <button
+                  type="button"
+                  className="facet__more"
+                  aria-expanded={allBrands}
+                  onClick={() => setAllBrands((state) => !state)}
+                >
+                  {allBrands
+                    ? t("Show fewer brands")
+                    : t("Show all {{count}} brands", {
+                        count: number(brands.length),
+                      })}
+                </button>
+              )}
+            </div>
+          </Facet>
+          <Facet title={t("Price")}>
+            <div className="facet__price">
+              <label className="field">
+                <span className="field__label">{t("Min price")}</span>
+                <input
+                  inputMode="decimal"
+                  aria-label={t("Min price")}
+                  placeholder={t("0")}
+                  value={minText}
+                  onChange={(event) => setMinText(event.target.value)}
+                  onBlur={(event) =>
+                    commit("minPrice", event.target.value, setMinText)
+                  }
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") event.currentTarget.blur();
+                  }}
+                />
+              </label>
+              <label className="field">
+                <span className="field__label">{t("Max price")}</span>
+                <input
+                  inputMode="decimal"
+                  aria-label={t("Max price")}
+                  value={maxText}
+                  onChange={(event) => setMaxText(event.target.value)}
+                  onBlur={(event) =>
+                    commit("maxPrice", event.target.value, setMaxText)
+                  }
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") event.currentTarget.blur();
+                  }}
+                />
+              </label>
+            </div>
+            {crossed && (
+              <p className="warning" role="alert">
+                {t("The minimum price is above the maximum.")}
+              </p>
+            )}
+          </Facet>
+          <Facet title={t("Availability")}>
+            <Checkbox
+              label={t("In stock only")}
+              checked={filters.inStock}
+              onChange={(checked) => setFilter("inStock", checked)}
+            />
+          </Facet>
+        </div>
+      )}
+    </>
+  );
+}

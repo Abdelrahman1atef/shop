@@ -365,8 +365,15 @@ input::placeholder {
   display: grid;
   min-inline-size: 0;
 }
+/* A dropdown that carries a caption is one line taller, so the caption and the
+   value both fit inside the control instead of squeezing each other. */
+.select__trigger:has(.select__caption) {
+  block-size: var(--control-h-lg);
+  min-block-size: var(--control-h-lg);
+  padding-block: var(--space-1);
+}
 .select__caption {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
   color: var(--muted);
   line-height: 1.2;
