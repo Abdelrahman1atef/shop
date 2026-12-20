@@ -8,6 +8,10 @@ import {
   languages,
 } from "./content";
 import { coordinates, sampleZones, zonesSchema } from "./delivery";
+import { bundleProblems, bundleSchema } from "./bundles";
+import { offerSchema } from "./offers";
+import { shipmentSchema } from "./shipments";
+import { supplierSchema } from "./suppliers";
 import { z } from "zod";
 
 export const categories = [
@@ -21,7 +25,8 @@ export const categories = [
   "Handpieces",
 ] as const;
 export const statuses = ["Published", "Pending", "Rejected", "Hidden"] as const;
-export const stages = ["Processing", "Shipped", "Delivered"] as const;
+export { stages } from "./stages";
+import { stages } from "./stages";
 export type Role = "admin" | "supplier";
 export type Category = (typeof categories)[number];
 const text = z.string().trim().min(1).max(100);
@@ -130,6 +135,11 @@ export const detailsSchema = z.object({
 const product = detailsSchema.extend({
   id: text,
   version: z.int(),
+  /** When the listing was added, for "newest" ordering. Optional so stored rows still parse. */
+  addedAt: z.iso.datetime().optional(),
+  /** Catalogue facts the marketplace owns; the commercial numbers live in the offers. */
+  specs: z.array(z.string().trim().min(1).max(120)).optional(),
+  offers: z.array(offerSchema).optional(),
   owner: z.enum(["admin", "supplier"]),
   status: z.enum(statuses),
   note: z.string().max(300).optional(),
@@ -137,6 +147,10 @@ const product = detailsSchema.extend({
 });
 const line = z.object({
   packSize: packSize.optional(),
+  /** The offer a cart line is keyed by; `id` stays for older saved carts. */
+  offerId: text.optional(),
+  /** Set when the line is a bundle: the bundle is the purchasable unit. */
+  bundleId: text.optional(),
   id: text,
   options: z.record(text, text).optional(),
   quantity: z.int().positive().max(9999),
@@ -144,6 +158,8 @@ const line = z.object({
 const order = z.object({
   id: text,
   date: text,
+  /** Independent per-supplier shipments. `stage` and `items` remain the order-level view. */
+  shipments: z.array(shipmentSchema).optional(),
   stage: z.enum(stages),
   deliveryFee: z.int().nonnegative().optional(),
   delivery: deliverySchema.optional(),
@@ -162,7 +178,15 @@ const order = z.object({
     )
     .nonempty(),
 });
-const settings = z.object({ submissions: z.boolean(), review: z.boolean() });
+const settings = z.object({
+  submissions: z.boolean(),
+  review: z.boolean(),
+  /**
+   * Whether one cart may hold items from more than one supplier. On by default because the
+   * marketplace is built around four suppliers; the admin can turn it off.
+   */
+  multiSupplierCart: z.boolean().default(true),
+});
 export const shopSchema = z
   .object({
     banners: z
@@ -173,6 +197,7 @@ export const shopSchema = z
           bannerIds.every((id) => rows.some((b) => b.id === id)),
       )
       .default(defaultBanners),
+    suppliers: z.array(supplierSchema).optional(),
     zones: zonesSchema.default(sampleZones),
     addresses: z.array(deliverySchema).default([]),
     delivery: deliverySchema.optional(),
@@ -181,6 +206,8 @@ export const shopSchema = z
     pages: pagesSchema,
     accent: z.enum(accents),
     products: z.array(product),
+    /** Sellable sets of several products; see domain/bundles.ts. */
+    bundles: z.array(bundleSchema).optional(),
     orders: z.array(order),
     settings,
     cart: z.array(line),
@@ -196,8 +223,42 @@ export const shopSchema = z
           !b.target.startsWith("cat-") ||
           ids.has(b.target as CatalogCategory["id"]),
       ) &&
-      shop.cart.every((line) => shop.products.some((p) => p.id === line.id)) &&
-      shop.products.every((p) => ids.has(p.category))
+      shop.cart.every(
+        (line) =>
+          shop.products.some((p) => p.id === line.id) ||
+          (shop.bundles ?? []).some((bundle) => bundle.id === line.id),
+      ) &&
+      shop.products.every((p) => ids.has(p.category)) &&
+      (shop.bundles ?? []).every((bundle) => {
+        const offers = shop.products.flatMap((product) =>
+          (product.offers ?? []).map((offer) => ({
+            id: offer.id,
+            productId: offer.productId,
+            supplier: offer.supplier,
+            stock: offer.stock,
+            status: offer.status,
+          })),
+        );
+        return (
+          bundleProblems(bundle, { bundles: shop.bundles ?? [], offers }).length === 0
+        );
+      }) &&
+      (() => {
+        const registered = new Set(
+          (shop.suppliers ?? []).map((supplier) => supplier.id),
+        );
+        if (!registered.size) return true;
+        const offers = shop.products.flatMap((product) => product.offers ?? []);
+        const shipments = shop.orders.flatMap((order) => order.shipments ?? []);
+        return (
+          offers.every((offer) => registered.has(offer.supplier)) &&
+          shipments.every(
+            (shipment) =>
+              registered.has(shipment.supplier) &&
+              shipment.items.every((item) => registered.has(item.supplier)),
+          )
+        );
+      })()
     );
   });
 export type Shop = z.infer<typeof shopSchema>;
@@ -213,8 +274,15 @@ export function parsePrice(value: string) {
 export function deliveryBook(shop: Shop) {
   return shop.delivery ? [shop.delivery, ...shop.addresses] : shop.addresses;
 }
-export const nextOrderId = (shop: Shop) =>
-  String(Number(shop.orders[0]?.id ?? 1000) + 1);
+export const nextOrderId = (shop: Shop) => {
+  // Imported orders carry ids like K-2048, so the next number comes from the highest numeric
+  // id rather than from whatever happens to be first.
+  const highest = shop.orders.reduce((max, order) => {
+    const value = Number(order.id);
+    return Number.isFinite(value) && value > max ? value : max;
+  }, 1000);
+  return String(highest + 1);
+};
 export const total = (items: { price: number; quantity: number }[]) =>
   items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 export const available = (p: Product) =>

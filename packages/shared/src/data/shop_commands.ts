@@ -1,4 +1,9 @@
 import { quote, zoneSchema, zonesSchema, type Zone } from "../domain/delivery";
+import { bundleAvailable, bundleById, bundleStock } from "../domain/bundles";
+import { offerId } from "../domain/offers";
+import { aggregateStage, deliveryFee } from "../domain/shipments";
+import { activeSupplierId, defaultSuppliers, type SupplierId } from "../domain/suppliers";
+import { supplierForOwner } from "./migration/mappings";
 import {
   customBannerId,
   bannerCopy,
@@ -25,6 +30,7 @@ import {
   type Details,
   type Role,
   type Order,
+  type Product,
 } from "../domain/shop";
 import {
   cartCount,
@@ -55,6 +61,10 @@ export type Action =
   | { type: "banner"; role: "admin"; banner: Banner; step?: 1 | -1 }
   | {
       type: "quantity";
+      /** The offer the customer picked; without it the product's first offer is used. */
+      offerId?: string;
+      /** Set when the customer is adding a bundle rather than a single product. */
+      bundleId?: string;
       packSize?: number;
       id: string;
       value: number;
@@ -74,6 +84,36 @@ export type Action =
       makeDefault?: string;
     }
   | { type: "receive"; id: string; date: string }
+  | {
+      type: "returnStatus";
+      role: "admin" | "supplier";
+      supplier: SupplierId;
+      orderId: string;
+      offerId: string;
+      sku: string;
+      at: string;
+      status: "Accepted" | "Rejected" | "Received";
+    }
+  | {
+      type: "return";
+      role: "admin" | "supplier";
+      /** The supplier the acting workspace belongs to; admin acts on any shipment. */
+      supplier: SupplierId;
+      orderId: string;
+      offerId: string;
+      quantity: number;
+      reason: string;
+      date: string;
+    }
+  | {
+      /** Moves one supplier's shipment; the order stage follows its least advanced shipment. */
+      type: "advanceShipment";
+      role: "admin" | "supplier";
+      supplier: SupplierId;
+      date: string;
+      id: string;
+      stage: Order["stage"];
+    }
   | {
       type: "advance";
       role: "admin";
@@ -95,6 +135,23 @@ function validTime(date: string, previous: string) {
     new Date(date).toISOString() === date &&
     Date.parse(date) >= Date.parse(previous)
   );
+}
+/**
+ * The product's own fields are the catalogue's; the commercial numbers belong to the offer the
+ * acting supplier sells under. Keeping them in step in one place is what stops two truths.
+ */
+function syncPrimaryOffer(product: Product, actingSupplier?: SupplierId) {
+  const supplier = actingSupplier ?? supplierForOwner[product.owner];
+  const offer = (product.offers ?? []).find(
+    (candidate) => candidate.supplier === supplier,
+  );
+  if (!offer) return;
+  offer.price = product.price;
+  offer.original = product.original;
+  offer.stock = product.stock;
+  offer.packSize = product.pack?.size;
+  offer.status = product.status;
+  offer.version = product.version;
 }
 function find(shop: Shop, target: Version) {
   const p = shop.products.find((p) => p.id === target.id);
@@ -316,7 +373,13 @@ export function apply(current: Shop, action: Action): Shop {
     }
     case "save": {
       const p = action.existing ? find(state, action.existing) : undefined;
-      check(!p || action.role === "admin" || p.owner === "supplier");
+      // A supplier edits only its own listing: one that has an offer from it.
+      check(
+        !p ||
+          action.role === "admin" ||
+          (p.offers ?? []).some((offer) => offer.supplier === activeSupplierId),
+        "This listing belongs to another supplier.",
+      );
       const supplier = action.role === "supplier";
       check(
         !supplier || settings.submissions,
@@ -364,14 +427,36 @@ export function apply(current: Shop, action: Action): Shop {
           note: undefined,
           version: p.version + 1,
         });
+        syncPrimaryOffer(p, action.role === "supplier" ? activeSupplierId : undefined);
       } else {
         products.unshift({
           ...details,
           id: "D" + (101 + products.length),
           owner: action.role,
           version: 1,
+          addedAt: new Date().toISOString(),
           status,
           sales: 0,
+          specs: [],
+          // A new listing gets its supplier's offer straight away, so the cart and checkout
+          // agree on who sells it without waiting for the next migration.
+          offers: [
+            {
+              id: offerId(
+                "D" + (101 + products.length),
+                supplierForOwner[action.role],
+              ),
+              productId: "D" + (101 + products.length),
+              supplier: supplierForOwner[action.role],
+              price: details.price,
+              original: details.original,
+              stock: details.stock,
+              sku: `D${101 + products.length}-${supplierForOwner[action.role].split("-")[0].toUpperCase()}`,
+              packSize: details.pack?.size,
+              status,
+              version: 1,
+            },
+          ],
         });
       }
       break;
@@ -383,6 +468,7 @@ export function apply(current: Shop, action: Action): Shop {
       p.status = action.approve ? "Published" : "Rejected";
       p.note = action.approve ? undefined : action.note?.trim();
       p.version++;
+      syncPrimaryOffer(p);
       break;
     }
     case "visibility": {
@@ -391,6 +477,7 @@ export function apply(current: Shop, action: Action): Shop {
       check(p.status === "Hidden" || p.status === "Published");
       p.status = p.status === "Hidden" ? "Published" : "Hidden";
       p.version++;
+      syncPrimaryOffer(p);
       break;
     }
     case "favorite":
@@ -402,19 +489,89 @@ export function apply(current: Shop, action: Action): Shop {
         : [action.id, ...state.saved];
       break;
     case "quantity": {
+      if (action.bundleId) {
+        const kit = (state.bundles ?? []).find(
+          (candidate) => candidate.id === action.bundleId,
+        );
+        const index = {
+          bundles: state.bundles ?? [],
+          offers: products.flatMap((product) =>
+            (product.offers ?? []).map((offer) => ({
+              id: offer.id,
+              productId: offer.productId,
+              supplier: offer.supplier,
+              stock: offer.stock,
+              status: offer.status,
+            })),
+          ),
+        };
+        check(
+          kit && bundleAvailable(kit, index),
+          "This bundle is not available.",
+        );
+        const room = bundleStock(kit!, index);
+        const inCart = cart
+          .filter((item) => item.bundleId === action.bundleId)
+          .reduce((sum, item) => sum + item.quantity, 0);
+        check(
+          action.value === 0 ||
+            (Number.isInteger(action.value) &&
+              action.value > 0 &&
+              inCart + action.value <= room),
+          "Check the available quantity.",
+        );
+        if (action.value > 0 && !state.settings.multiSupplierCart) {
+          const others = cart.filter(
+            (item) =>
+              item.bundleId !== action.bundleId &&
+              (bundleById(state.bundles ?? [], item.bundleId ?? "")?.supplier ??
+                products
+                  .find((candidate) => candidate.id === item.id)
+                  ?.offers?.find((offer) => offer.id === item.offerId)?.supplier) !==
+                kit!.supplier,
+          );
+          check(!others.length, "Your cart can only hold items from one supplier.");
+        }
+        const existing = cart.find((item) => item.bundleId === action.bundleId);
+        if (action.value === 0)
+          state.cart = cart.filter((item) => item !== existing);
+        else if (existing) existing.quantity = action.value;
+        else
+          cart.push({
+            id: action.bundleId,
+            bundleId: action.bundleId,
+            quantity: action.value,
+          });
+        break;
+      }
       const p = products.find((p) => p.id === action.id);
       const value = action.value;
+      const offer =
+        p?.offers?.find((candidate) => candidate.id === action.offerId) ??
+        p?.offers?.[0];
       const options = action.options ?? (p ? defaults(p) : {});
       const size = action.packSize ?? 1;
-      const key = lineKey(action.id, options, action.packSize);
+      // When the caller names an offer the offer is part of the line key, so the same product
+      // from two suppliers is two lines. A caller that names none (the quick-add card, the cart
+      // row) keeps the product-only key it always used.
+      const key = action.offerId
+        ? lineKey(action.id, options, action.packSize, action.offerId)
+        : lineKey(action.id, options, action.packSize);
       const line = cart.find(
         (item) =>
           item.id === action.id &&
-          lineKey(
-            item.id,
-            item.options ?? (p ? defaults(p) : {}),
-            item.packSize,
-          ) === key,
+          (action.offerId
+            ? lineKey(
+                item.id,
+                item.options ?? (p ? defaults(p) : {}),
+                item.packSize,
+                item.offerId,
+              )
+            : lineKey(
+                item.id,
+                item.options ?? (p ? defaults(p) : {}),
+                item.packSize,
+              )) === key,
       );
       const used = cartCount(cart, action.id) - (line?.quantity ?? 0) * size;
       check(
@@ -426,17 +583,37 @@ export function apply(current: Shop, action: Action): Shop {
             validOptions(p, options) &&
             (action.packSize === undefined ||
               p.pack?.size === action.packSize) &&
-            used + value * size <= p.stock),
+            // Each offer carries its own stock; the product's is only the fallback.
+            used + value * size <= (offer?.stock ?? p.stock)),
         "Check the available quantity.",
       );
+      // One supplier per cart unless the admin allows mixing; refused, never silently merged.
+      if (value > 0 && offer && !state.settings.multiSupplierCart) {
+        const others = cart.filter(
+          (item) =>
+            item.id !== action.id &&
+            (products
+              .find((candidate) => candidate.id === item.id)
+              ?.offers?.find((candidate) => candidate.id === item.offerId)
+              ?.supplier ??
+              products.find((candidate) => candidate.id === item.id)?.offers?.[0]
+                ?.supplier) !== offer.supplier,
+        );
+        check(
+          !others.length,
+          "Your cart can only hold items from one supplier.",
+        );
+      }
       if (value === 0) state.cart = cart.filter((item) => item !== line);
-      else if (line) Object.assign(line, { quantity: value, options });
+      else if (line)
+        Object.assign(line, { quantity: value, options, offerId: offer?.id });
       else
         cart.push({
           id: action.id,
           quantity: value,
           options,
           packSize: action.packSize,
+          offerId: offer?.id,
         });
       break;
     }
@@ -466,13 +643,70 @@ export function apply(current: Shop, action: Action): Shop {
       const { country = "Egypt", city, district } = details.data;
       const { fee } = quote(state.zones, country, city, district);
       check(fee !== undefined, "Delivery is unavailable for this location.");
-      check(
-        action.expectedFee === undefined || fee === action.expectedFee,
-        "Delivery fee changed. Review the total.",
-      );
       if (action.remember) saveLocation(state, details.data);
       check(cart.length > 0, "Your cart is empty.");
-      const items = cart.map(({ id, quantity, options, packSize }) => {
+      const suppliers = state.suppliers?.length ? state.suppliers : defaultSuppliers();
+      const items = cart.map(({ id, offerId: lineOffer, bundleId: lineBundle, quantity, options, packSize }) => {
+        if (lineBundle) {
+          const kit = (state.bundles ?? []).find(
+            (candidate) => candidate.id === lineBundle,
+          );
+          const index = {
+            bundles: state.bundles ?? [],
+            offers: products.flatMap((product) =>
+              (product.offers ?? []).map((offer) => ({
+                id: offer.id,
+                productId: offer.productId,
+                supplier: offer.supplier,
+                stock: offer.stock,
+                status: offer.status,
+              })),
+            ),
+          };
+          check(
+            kit && bundleAvailable(kit, index),
+            "This bundle is not available.",
+          );
+          check(
+            bundleStock(kit!, index) >= quantity,
+            "Check the available quantity.",
+          );
+          // The components are what actually leaves the shelf.
+          for (const component of kit!.components) {
+            for (const product of products) {
+              const offer = product.offers?.find(
+                (candidate) => candidate.id === component.offerId,
+              );
+              if (!offer) continue;
+              offer.stock = Math.max(
+                0,
+                offer.stock - component.quantity * quantity,
+              );
+              offer.version++;
+              // The product's legacy stock mirrors its own supplier's offer, never another's.
+              const primary = product.offers?.find(
+                (candidate) => candidate.supplier === supplierForOwner[product.owner],
+              );
+              if (primary) product.stock = primary.stock;
+              product.version++;
+            }
+          }
+          return {
+            id: kit!.id,
+            bundleId: kit!.id,
+            components: kit!.components,
+            offerId: undefined,
+            supplier: kit!.supplier,
+            owner: "supplier" as const,
+            options: {},
+            name: kit!.name,
+            ar: kit!.ar,
+            image: kit!.image,
+            price: kit!.price,
+            packSize: undefined,
+            quantity,
+          };
+        }
         const units = quantity * (packSize ?? 1);
         const p = products.find((p) => p.id === id);
         check(
@@ -487,24 +721,86 @@ export function apply(current: Shop, action: Action): Shop {
         p.sales += units;
         p.version++;
         const selection = options ?? defaults(p);
+        const offer = p.offers?.find(
+          (candidate) => candidate.id === lineOffer,
+        ) ?? p.offers?.find((candidate) => candidate.supplier === supplierForOwner[p.owner]);
+        // The offer's own numbers win; the legacy fields stay the fallback for older carts.
+        const unitPrice = offer?.price ?? p.price;
+        const supplier = offer?.supplier ?? supplierForOwner[p.owner];
+        if (offer) {
+          offer.stock = Math.max(0, offer.stock - units);
+          offer.version++;
+        }
         return {
           id,
+          offerId: offer?.id,
+          supplier,
           owner: p.owner,
           options: selection,
           name: configuredName(p.name, selection),
           ar: p.ar && configuredName(p.ar, selection),
           image: p.image,
-          price: packSize ? p.pack!.price : p.price,
+          price: packSize ? (offer?.price ?? p.pack!.price) : unitPrice,
           packSize,
           quantity,
         };
       });
+      // One shipment per supplier, each with its own fee: the supplier's fee when it sets one,
+      // otherwise the zone fee. The order total is their sum, never the zone fee on top.
+      const groups = new Map<string, typeof items>();
+      for (const item of items) {
+        const supplier = (item as { supplier?: string }).supplier ?? "kelancare-supply";
+        groups.set(supplier, [...(groups.get(supplier) ?? []), item]);
+      }
+      const shipments = [...groups.entries()].map(([supplier, lines]) => {
+        const row = suppliers.find((candidate) => candidate.id === supplier);
+        const charge = deliveryFee(row, fee);
+        return {
+          supplier: supplier as (typeof suppliers)[number]["id"],
+          stage: "Processing" as const,
+          deliveryFee: charge.fee,
+          feeSource: charge.source,
+          items: lines.map((line) => ({
+            bundleId: (line as { bundleId?: string }).bundleId,
+            components: (line as { components?: { offerId: string; quantity: number }[] })
+              .components,
+            offerId: (line as { offerId?: string }).offerId ?? offerId(line.id, supplier),
+            productId: line.id,
+            supplier: supplier as (typeof suppliers)[number]["id"],
+            sku:
+              products
+                .find((candidate) => candidate.id === line.id)
+                ?.offers?.find(
+                  (candidate) =>
+                    candidate.id === (line as { offerId?: string }).offerId,
+                )?.sku ?? `${line.id}-${supplier.split("-")[0].toUpperCase()}`,
+            name: line.name,
+            ar: line.ar,
+            image: line.image,
+            price: line.price,
+            quantity: line.quantity,
+            options: line.options,
+            packSize: line.packSize,
+          })),
+          returns: [],
+        };
+      });
+      check(
+        state.settings.multiSupplierCart || shipments.length <= 1,
+        "Your cart can only hold items from one supplier.",
+      );
+      const charged = shipments.reduce((sum, shipment) => sum + shipment.deliveryFee, 0);
+      check(
+        action.expectedFee === undefined || charged === action.expectedFee,
+        "Delivery fee changed. Review the total.",
+      );
       state.orders.unshift({
         id: nextOrderId(state),
         stage: "Processing",
         date: action.date,
         delivery: details.data,
-        deliveryFee: fee,
+        deliveryFee: charged,
+        shipments,
         items,
       });
       state.cart = [];
@@ -523,6 +819,110 @@ export function apply(current: Shop, action: Action): Shop {
       order.stage = stage;
       if (stage === "Shipped") order.shippedAt = action.date;
       else order.deliveredAt = action.date;
+      // Every shipment moves with the order until a supplier advances its own.
+      for (const shipment of order.shipments ?? []) {
+        shipment.stage = stage;
+        if (stage === "Shipped") shipment.shippedAt = action.date;
+        else shipment.deliveredAt = action.date;
+      }
+      break;
+    }
+    case "return": {
+      const order = state.orders.find((candidate) => candidate.id === action.orderId);
+      check(order, "Order not found.");
+      const shipments = order.shipments ?? [];
+      const shipment = shipments.find((candidate) =>
+        candidate.items.some((item) => item.offerId === action.offerId),
+      );
+      check(shipment, "This line is not on the order.");
+      // A supplier only ever touches its own shipment.
+      check(
+        action.role === "admin" || shipment.supplier === activeSupplierId,
+        "This shipment belongs to another supplier.",
+      );
+      check(shipment.stage === "Delivered", "Returns open after delivery.");
+      const item = shipment.items.find(
+        (candidate) => candidate.offerId === action.offerId,
+      )!;
+      const supplier = (state.suppliers ?? defaultSuppliers()).find(
+        (candidate) => candidate.id === shipment.supplier,
+      );
+      const window = supplier?.returnWindowDays ?? 14;
+      const delivered = Date.parse(shipment.deliveredAt ?? order.date);
+      const at = Date.parse(action.date);
+      // The window opens at delivery and closes after the supplier's days; a return dated
+      // before delivery is refused rather than counted inside the window.
+      check(
+        at >= delivered,
+        "A return cannot be dated before the shipment was delivered.",
+      );
+      check(
+        at - delivered <= window * 24 * 60 * 60 * 1000,
+        "The return window for this shipment has closed.",
+      );
+      const already = shipment.returns
+        .filter((entry) => entry.sku === item.sku && entry.status !== "Rejected")
+        .reduce((sum, entry) => sum + entry.quantity, 0);
+      check(
+        Number.isInteger(action.quantity) &&
+          action.quantity > 0 &&
+          action.quantity <= item.quantity - already,
+        "Check the return quantity.",
+      );
+      check(action.reason.trim().length >= 3, "Add a reason for the return.");
+      shipment.returns = [
+        ...shipment.returns,
+        {
+          sku: item.sku,
+          quantity: action.quantity,
+          reason: action.reason.trim(),
+          status: "Requested",
+          at: action.date,
+        },
+      ];
+      break;
+    }
+    case "returnStatus": {
+      const order = state.orders.find((candidate) => candidate.id === action.orderId);
+      check(order, "Order not found.");
+      const shipment = (order.shipments ?? []).find((candidate) =>
+        candidate.items.some((item) => item.offerId === action.offerId),
+      );
+      check(shipment, "This line is not on the order.");
+      check(
+        action.role === "admin" || shipment.supplier === activeSupplierId,
+        "This shipment belongs to another supplier.",
+      );
+      const entry = shipment.returns.find(
+        (candidate) =>
+          candidate.sku === action.sku && candidate.at === action.at,
+      );
+      check(entry, "Return request not found.");
+      // Requested → Accepted or Rejected, Accepted → Received.
+      check(
+        (entry.status === "Requested" && action.status !== "Received") ||
+          (entry.status === "Accepted" && action.status === "Received"),
+        "That return decision does not follow the last one.",
+      );
+      entry.status = action.status;
+      break;
+    }
+    case "advanceShipment": {
+      const order = state.orders.find((candidate) => candidate.id === action.id);
+      check(order, "Order not found.");
+      const owner = action.role === "admin" ? action.supplier : activeSupplierId;
+      const shipment = (order.shipments ?? []).find(
+        (candidate) => candidate.supplier === owner,
+      );
+      check(shipment, "This order has no shipment for this supplier.");
+      const next = nextStage(action.stage);
+      check(shipment.stage === action.stage && next, "This shipment already moved.");
+      check(validTime(action.date, shipment.shippedAt ?? order.date));
+      shipment.stage = next;
+      if (next === "Shipped") shipment.shippedAt = action.date;
+      else shipment.deliveredAt = action.date;
+      // The order is only as advanced as its least advanced shipment.
+      order.stage = aggregateStage(order.shipments ?? []);
       break;
     }
     case "receive": {

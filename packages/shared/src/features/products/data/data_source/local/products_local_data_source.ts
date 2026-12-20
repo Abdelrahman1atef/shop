@@ -5,7 +5,7 @@ import type { ProductList, ProductScope } from "../../model/responses/products";
 export class ProductsLocalDataSource implements ProductsDataSource {
   constructor(private readonly shop: ShopRepository) {}
 
-  list({ role, owner, status, query, limit }: ProductScope): ProductList {
+  list({ role, owner, status, query, limit, offset = 0 }: ProductScope): ProductList {
     const result = this.shop.read();
     if (result.isErr()) throw new Error(result.error.message);
     const shop = result.value;
@@ -29,8 +29,10 @@ export class ProductsLocalDataSource implements ProductsDataSource {
           .toLowerCase()
           .includes(query.trim().toLowerCase()),
       );
+    // The total is the whole filtered set, so a pager can show honest page counts, and only
+    // the requested page is ever built.
     return {
-      products: limit ? visible.slice(0, limit) : visible,
+      products: limit ? visible.slice(offset, offset + limit) : visible,
       total: visible.length,
     };
   }

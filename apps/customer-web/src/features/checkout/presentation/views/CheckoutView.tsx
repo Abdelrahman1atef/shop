@@ -9,6 +9,7 @@ import {
   cartSignature,
 } from "@shop/shared/domain/cart";
 import { nextOrderId, type Delivery } from "@shop/shared/domain/shop";
+import { cartDeliveryFee } from "@shop/shared/domain/shipments";
 import { useCartLines } from "@shop/shared/state/use_cart_lines";
 import { useShop } from "@shop/shared/state/use_shop";
 import { useCheckoutStore } from "../../state/checkout_store";
@@ -22,13 +23,25 @@ export function CheckoutView() {
   const lines = useCartLines();
   const { gps, fee, setGps, setFee } = useCheckoutStore();
   const { openCart, openOrder } = useCheckoutRouter();
+  // One fee per supplier in the cart, exactly what checkout will write, so the total the
+  // customer reads here is the total on the order.
+  const charge =
+    fee === undefined
+      ? undefined
+      : cartDeliveryFee(
+          shop.cart,
+          shop.products,
+          shop.suppliers ?? [],
+          fee,
+          shop.bundles ?? [],
+        ).fee;
   const signature = cartSignature(shop, lines);
   const [reviewed, review] = useState(signature);
   const placed = useRef(false);
   const changed = reviewed !== signature;
   const invalid = cartInvalid(lines);
   const place = (delivery: Delivery, remember: boolean) => {
-    if (invalid || changed || fee === undefined) return;
+    if (invalid || changed || charge === undefined) return;
     const id = nextOrderId(shop);
     if (
       send({
@@ -36,7 +49,7 @@ export function CheckoutView() {
         date: new Date().toISOString(),
         delivery,
         remember,
-        expectedFee: fee,
+        expectedFee: charge,
       })
     ) {
       placed.current = true;
@@ -57,7 +70,7 @@ export function CheckoutView() {
         <aside className="purchase-panel stack order-summary">
           <h2>{t("Order summary")}</h2>
           <CartLinesList lines={lines} editable={false} />
-          <CartTotals lines={lines} checkout fee={fee} />
+          <CartTotals lines={lines} checkout fee={charge} />
           {changed && !invalid && (
             <div role="alert" className="warning stack">
               {t("Your cart changed. Check the updated items and prices.")}

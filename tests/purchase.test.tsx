@@ -12,6 +12,8 @@ import { Storefront } from "../apps/customer-web/src/App";
 import { Admin } from "../apps/admin-web/src/App";
 import { Supplier } from "../apps/supplier-web/src/App";
 import { store } from "@shop/shared/data/shop_storage";
+import { migrate } from "@shop/shared/data/migration/migrate";
+import { useCheckoutStore } from "../apps/customer-web/src/features/checkout/state/checkout_store";
 import { seed } from "@shop/shared/data/seed";
 import { apply, ShopError } from "@shop/shared/data/shop_commands";
 import { shopSchema, total } from "@shop/shared/domain/shop";
@@ -455,4 +457,62 @@ it("sends an out-of-stock pack card and its button to the same page", () => {
   mount(Storefront, "#/Packages");
   fireEvent.click(screen.getByRole("button", { name: "View single unit" }));
   expect(location.hash).toBe("#/product/D103");
+});
+
+it("charges a bundle cart the fee the order is written with, not the zone fee alone", () => {
+  // A bundle belongs to its own supplier, so the checkout screen has to resolve the bundle
+  // before it can quote the delivery fee. Without that, the screen quotes 0 and the order
+  // refuses every attempt with "Delivery fee changed."
+  const shop = migrate(seed()).shop;
+  const offer = shop.products
+    .flatMap((product) => product.offers ?? [])
+    .find(
+      (candidate) =>
+        candidate.supplier === "kelancare-supply" &&
+        candidate.status === "Published" &&
+        candidate.stock > 2,
+    )!;
+  const kit = {
+    id: "BND-CHECKOUT",
+    version: 1,
+    name: "Restorative starter kit",
+    supplier: "kelancare-supply" as const,
+    price: 500000,
+    image: 0,
+    status: "Published" as const,
+    components: [{ offerId: offer.id, quantity: 1 }],
+  };
+  const area = shop.zones.find(
+    (zone) => zone.parent && zone.enabled && zone.fee !== undefined,
+  )!;
+  const city = shop.zones.find((zone) => zone.id === area.parent)!;
+  const supplierFee = area.fee! + 500;
+  const withBundle = {
+    ...shop,
+    suppliers: shop.suppliers!.map((supplier) =>
+      supplier.id === "kelancare-supply"
+        ? { ...supplier, fee: supplierFee }
+        : { ...supplier, fee: undefined },
+    ),
+    bundles: [kit],
+    cart: [{ id: kit.id, bundleId: kit.id, quantity: 1 }],
+  };
+  localStorage.setItem("dentora.demo.v1", JSON.stringify(withBundle));
+  window.dispatchEvent(new StorageEvent("storage", { key: "dentora.demo.v1" }));
+  useCheckoutStore.setState({ gps: "idle", fee: undefined });
+  const placed = stored().orders.length;
+  mount(Storefront, "#/checkout");
+  fill("Recipient name", "Bundle buyer");
+  fill("Phone number", "01234567890");
+  fill("City", city.name);
+  fill("District", area.name);
+  fill("Street, building and apartment", "25 Sample Street");
+  click("Place demo order");
+  // The order is placed, not refused for a delivery fee the screen could not work out.
+  expect(stored().orders.length).toBe(placed + 1);
+  const order = stored().orders[0];
+  expect(order.shipments).toHaveLength(1);
+  expect(order.shipments![0].supplier).toBe("kelancare-supply");
+  expect(order.shipments![0].deliveryFee).toBe(supplierFee);
+  expect(order.items[0].id).toBe(kit.id);
 });

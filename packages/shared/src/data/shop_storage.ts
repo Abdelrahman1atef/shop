@@ -1,17 +1,50 @@
 import { shopSchema, type Shop } from "../domain/shop";
 import { apply, ShopError, type Action } from "./shop_commands";
+import { migrate, type MigrationReport } from "./migration/migrate";
 import { samplePages } from "./pages";
 import { seed, sampleCategories } from "./seed";
-const key = "dentora.demo.v1";
+import { previousShopStorageKey, previewStorageKey, shopStorageKey } from "./storage_keys";
+import {
+  brokenSnapshotKey,
+  hasIndexedDb,
+  previousSnapshotKey,
+  readSnapshot,
+  snapshotKey,
+  writeSnapshot,
+} from "./snapshot_db";
+const key = shopStorageKey;
+const idb = hasIndexedDb();
 const listeners = new Set<() => void>();
 let last: string | null = null;
-let current = seed();
+let current = migrate(seed()).shop;
+/** False until the IndexedDB snapshot has been read, so nothing writes over it unseen. */
+let ready = !idb;
 let warning = "";
+/** Set when a stored payload could not be read, so the admin can see the copy was kept. */
+let damaged: "kept" | "lost" | null = null;
+let report: MigrationReport | null = null;
+
+/** The preview's own snapshot, read as plain JSON so the store never imports that feature. */
+function previewSnapshot() {
+  try {
+    const raw = localStorage.getItem(previewStorageKey);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function migrated(snapshot: Shop): Shop {
+  const migration = migrate(snapshot, previewSnapshot());
+  report = migration.report;
+  return migration.shop;
+}
 function read() {
+  if (idb) return;
   try {
     const raw = localStorage.getItem(key);
     if (raw === last) return;
-    if (raw === null) current = seed();
+    if (raw === null) current = migrated(seed());
     else {
       const data = JSON.parse(raw);
       if (data.delivery && !data.delivery.id) data.delivery.id = "legacy";
@@ -50,13 +83,15 @@ function read() {
             about.intro = samples.pages.about[lang].intro;
         }
       }
-      current = shopSchema.parse({
-        categories: sampleCategories(),
-        proposals: [],
-        accent: "Ocean",
-        ...data,
-        pages: { ...samplePages(), ...data.pages },
-      });
+      current = migrated(
+        shopSchema.parse({
+          categories: sampleCategories(),
+          proposals: [],
+          accent: "Ocean",
+          ...data,
+          pages: { ...samplePages(), ...data.pages },
+        }),
+      );
     }
     last = raw;
     warning = "";
@@ -65,15 +100,97 @@ function read() {
   }
 }
 read();
+
+/** Loads the snapshot from IndexedDB, or carries an older localStorage one across. */
+async function hydrate() {
+  if (!idb) return;
+  try {
+    let raw = await readSnapshot(snapshotKey);
+    if (raw === null) {
+      // First load on the new store: take the localStorage snapshot, if there is one.
+      const legacy = localStorage.getItem(key);
+      if (legacy !== null) {
+        raw = legacy;
+        await writeSnapshot(snapshotKey, legacy);
+        // Removed once copied, so it cannot be carried across a second time.
+        localStorage.removeItem(key);
+      }
+    }
+    if (raw !== null) await loadRaw(raw);
+  } catch {
+    warning = "Saved data could not be read. Changes are temporary.";
+  } finally {
+    ready = true;
+    emit();
+  }
+}
+
+/**
+ * Takes a stored snapshot. A payload that cannot be parsed is kept under its own key and
+ * reported as damaged, so the data is not silently replaced by the samples.
+ */
+async function loadRaw(raw: string) {
+  if (raw === last) return;
+  // The snapshot as it was before the migration is what makes the migration reversible, so it
+  // is kept before anything is applied. Awaited, so a store that refuses the copy says so here
+  // instead of failing unseen.
+  try {
+    if (idb) await writeSnapshot(previousSnapshotKey, raw);
+    else localStorage.setItem(previousShopStorageKey, raw);
+  } catch {
+    /* keeping the previous copy is best effort */
+  }
+  try {
+    const data = JSON.parse(raw);
+    if (data.delivery && !data.delivery.id) data.delivery.id = "legacy";
+    current = migrated(
+      shopSchema.parse({
+        categories: sampleCategories(),
+        proposals: [],
+        accent: "Ocean",
+        ...data,
+        pages: { ...samplePages(), ...data.pages },
+      }),
+    );
+    last = raw;
+    warning = "";
+  } catch {
+    damaged = "lost";
+    try {
+      if (idb) await writeSnapshot(brokenSnapshotKey, raw);
+      else localStorage.setItem(`${key}.broken`, raw);
+      damaged = "kept";
+    } catch {
+      /* the copy is best effort; the admin still hears that a payload was unreadable */
+    }
+    warning = "Saved data is damaged. It was kept for recovery and the samples are showing.";
+  }
+  emit();
+}
+
+if (idb) void hydrate();
+
 function emit() {
   listeners.forEach((f) => f());
 }
 window.addEventListener("storage", (event) => {
+  if (idb) return;
   if (event.key === key || event.key === null) {
     read();
     emit();
   }
 });
+
+// IndexedDB fires no storage event, so another tab's write is picked up when this tab is
+// looked at again.
+if (idb && typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    void readSnapshot(snapshotKey).then((raw) => {
+      if (raw !== null) void loadRaw(raw);
+    });
+  });
+}
 export const store = {
   subscribe(fn: () => void) {
     listeners.add(fn);
@@ -82,17 +199,42 @@ export const store = {
     };
   },
   snapshot: () => current,
+  /** False until the stored snapshot has been read into memory. */
+  ready: () => ready,
   warning: () => warning,
+  /**
+   * "kept" when an unreadable payload was copied under the broken key, "lost" when even that
+   * copy failed, null when nothing was damaged. Recovery is manual either way.
+   */
+  damaged: () => damaged,
+  /** The last migration's report, including every conflict it flagged for review. */
+  migration: () => report,
   send(action: Action | "reset", expected: Shop) {
+    // Writing before the stored snapshot is in memory would replace it with the seed.
+    if (!ready) throw new ShopError("The shop is still loading. Try again in a moment.");
     read();
     if (action !== "reset" && expected !== current) {
       emit();
       throw new ShopError("This item changed. Please reopen it.");
     }
-    const next = action === "reset" ? seed() : apply(current, action);
+    // Reset returns to the post-migration baseline: the seed, then the migration on top of it.
+    const next =
+      action === "reset" ? migrated(seed()) : apply(current, action);
     try {
       const raw = JSON.stringify(next);
-      localStorage.setItem(key, raw);
+      // Keep the snapshot being replaced, which is what makes a migration reversible.
+      if (idb) {
+        const previous = JSON.stringify(current);
+        void writeSnapshot(previousSnapshotKey, previous).catch(() => {
+          warning = "Saved data could not be stored. Changes are temporary.";
+        });
+        void writeSnapshot(snapshotKey, raw).catch(() => {
+          warning = "Saved data could not be stored. Changes are temporary.";
+        });
+      } else {
+        localStorage.setItem(previousShopStorageKey, JSON.stringify(current));
+        localStorage.setItem(key, raw);
+      }
       last = raw;
       warning = "";
     } catch (error) {

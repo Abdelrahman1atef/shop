@@ -7,6 +7,9 @@ import {
   type Details,
 } from "@shop/shared/domain/shop";
 import { apply, ShopError } from "@shop/shared/data/shop_commands";
+import { migrate } from "@shop/shared/data/migration/migrate";
+import { cartDeliveryFee } from "@shop/shared/domain/shipments";
+import { quote } from "@shop/shared/domain/delivery";
 const data: Details = {
   name: "New mask",
   stock: 2,
@@ -179,5 +182,210 @@ describe("Demo orders", () => {
     const shipped = apply(seed(), action);
     expect(shipped.orders[0].stage).toBe("Shipped");
     expect(() => apply(shipped, action)).toThrow(ShopError);
+  });
+});
+
+describe("Marketplace checkout", () => {
+  const checkout = (shop: ReturnType<typeof migrate>["shop"], date: string) =>
+    apply(shop, {
+      type: "checkout",
+      date,
+      delivery: {
+        recipient: "Nour",
+        phone: "+201000000000",
+        city: "Cairo",
+        district: shop.zones[0].name,
+        address: "12 Nile Street",
+        notes: "",
+      },
+    } as never);
+
+  it("splits a two-supplier cart into one shipment per supplier, each with its own fee", () => {
+    const base = migrate(seed()).shop;
+    const zoneFee = base.zones[0].fee;
+    const shop = {
+      ...base,
+      suppliers: base.suppliers!.map((supplier) =>
+        supplier.id === "kelancare-supply" ? { ...supplier, fee: 1500 } : { ...supplier, fee: undefined },
+      ),
+      // One line from Kelancare's own listings and one from Nile's.
+      cart: [
+        { id: "D101", quantity: 1, offerId: "D101@kelancare-supply" },
+        { id: "D102", quantity: 1, offerId: "D102@nile-supply" },
+      ],
+    };
+    const order = checkout(shop, "2026-12-20T10:00:00.000Z").orders[0];
+    expect(order.shipments).toHaveLength(2);
+    const kelancare = order.shipments!.find((shipment) => shipment.supplier === "kelancare-supply")!;
+    const nile = order.shipments!.find((shipment) => shipment.supplier === "nile-supply")!;
+    expect(kelancare.deliveryFee).toBe(1500);
+    expect(kelancare.feeSource).toBe("supplier");
+    expect(nile.feeSource).toBe("zone");
+    expect(nile.deliveryFee).toBeGreaterThan(0);
+    expect(zoneFee).toBeGreaterThan(0);
+    // The order total is the sum of the shipments, never the zone fee charged again on top.
+    expect(order.deliveryFee).toBe(1500 + nile.deliveryFee);
+  });
+
+  it("freezes each shipment's prices and supplier on the order", () => {
+    const base = migrate(seed()).shop;
+    const order = checkout(base, "2026-12-20T10:00:00.000Z").orders[0];
+    const items = order.shipments!.flatMap((shipment) => shipment.items);
+    expect(items.length).toBe(base.cart.length);
+    for (const item of items) {
+      expect(item.offerId.endsWith(`@${item.supplier}`)).toBe(true);
+      expect(item.price).toBeGreaterThan(0);
+      expect(item.sku).toContain(item.productId);
+    }
+  });
+});
+
+describe("Multi-supplier cart setting", () => {
+  const addToCart = (shop: ReturnType<typeof migrate>["shop"], id: string, offerId: string) =>
+    apply(shop, { type: "quantity", id, value: 1, offerId } as never);
+
+  it("refuses a second supplier in the cart when the setting is off", () => {
+    const base = migrate(seed()).shop;
+    const single = {
+      ...base,
+      settings: { ...base.settings, multiSupplierCart: false },
+      cart: [{ id: "D101", quantity: 1, offerId: "D101@kelancare-supply" }],
+    };
+    expect(() => addToCart(single, "D102", "D102@nile-supply")).toThrow(
+      /one supplier/,
+    );
+    // The line that was already there is untouched.
+    expect(single.cart).toHaveLength(1);
+  });
+
+  it("allows a mixed cart and splits it into per-supplier shipments when on", () => {
+    const base = migrate(seed()).shop;
+    const mixed = {
+      ...base,
+      settings: { ...base.settings, multiSupplierCart: true },
+      cart: [{ id: "D101", quantity: 1, offerId: "D101@kelancare-supply" }],
+    };
+    const added = addToCart(mixed, "D102", "D102@nile-supply");
+    expect(added.cart).toHaveLength(2);
+    const order = apply(added, {
+      type: "checkout",
+      date: "2026-12-20T10:00:00.000Z",
+      delivery: {
+        recipient: "Nour",
+        phone: "+201000000000",
+        city: "Cairo",
+        district: added.zones[0].name,
+        address: "12 Nile Street",
+        notes: "",
+      },
+    } as never).orders[0];
+    expect(order.shipments).toHaveLength(2);
+    // The cart's total is the order's total.
+    // The same zone quote the checkout screen passes in.
+    const zone = quote(added.zones, "Egypt", "Cairo", added.zones[0].name).fee!;
+    const quoted = cartDeliveryFee(
+      added.cart,
+      added.products,
+      added.suppliers!,
+      zone,
+      added.bundles ?? [],
+    );
+    expect(order.deliveryFee).toBe(quoted.fee);
+  });
+});
+
+describe("Cart lines and shipments", () => {
+  it("keeps one line per offer when the same product comes from two suppliers", () => {
+    const base = migrate(seed()).shop;
+    const template = base.products.find(
+      (candidate) =>
+        (candidate.offers ?? []).length > 0 &&
+        candidate.status === "Published" &&
+        candidate.stock > 1,
+    )!;
+    // The same product sold by two suppliers: two offers under one master product.
+    const first = template.offers![0];
+    const second = {
+      ...first,
+      id: `${template.id}@delta-dental`,
+      supplier: "delta-dental" as const,
+      price: first.price + 100,
+    };
+    const product = { ...template, offers: [first, second] };
+    const shop = {
+      ...base,
+      products: base.products.map((candidate) =>
+        candidate.id === product.id ? product : candidate,
+      ),
+      cart: [],
+    };
+    const one = apply(shop, {
+      type: "quantity",
+      id: product.id,
+      value: 1,
+      offerId: first.id,
+    } as never);
+    const two = apply(one, {
+      type: "quantity",
+      id: product.id,
+      value: 1,
+      offerId: second.id,
+    } as never);
+    expect(two.cart).toHaveLength(2);
+    expect(two.cart.map((line) => line.offerId).sort()).toEqual(
+      [first.id, second.id].sort(),
+    );
+  });
+
+  it("advances one shipment at a time and keeps the order at the least advanced", () => {
+    const base = migrate(seed()).shop;
+    const shop = {
+      ...base,
+      cart: [
+        { id: "D101", quantity: 1, offerId: "D101@kelancare-supply" },
+        { id: "D102", quantity: 1, offerId: "D102@nile-supply" },
+      ],
+    };
+    const placed = apply(shop, {
+      type: "checkout",
+      date: "2026-12-20T10:00:00.000Z",
+      delivery: {
+        recipient: "Nour",
+        phone: "+201000000000",
+        city: "Cairo",
+        district: shop.zones[0].name,
+        address: "12 Nile Street",
+        notes: "",
+      },
+    } as never);
+    const moved = apply(placed, {
+      type: "advanceShipment",
+      role: "admin",
+      supplier: "nile-supply",
+      id: placed.orders[0].id,
+      stage: "Processing",
+      date: "2026-12-21T10:00:00.000Z",
+    } as never);
+    const shipments = moved.orders[0].shipments!;
+    expect(shipments.find((s) => s.supplier === "nile-supply")!.stage).toBe("Shipped");
+    expect(shipments.find((s) => s.supplier === "kelancare-supply")!.stage).toBe("Processing");
+    // The order is only as advanced as its least advanced shipment.
+    expect(moved.orders[0].stage).toBe("Processing");
+  });
+
+  it("stamps a new listing with the date it was added", () => {
+    const created = apply(seed(), {
+      type: "save",
+      role: "supplier",
+      data: {
+        name: "New mask",
+        stock: 2,
+        price: 12099,
+        brand: "Sample",
+        category: "Disposables",
+        image: 10,
+      },
+    } as never);
+    expect(created.products[0].addedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
   });
 });

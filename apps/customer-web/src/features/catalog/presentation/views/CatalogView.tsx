@@ -9,6 +9,7 @@ import {
   type CatalogScope,
 } from "../../data/model/enums/collections";
 import { useCatalogStore } from "../../state/catalog_store";
+import { Pager } from "@shop/shared/presentation/widgets/Pager";
 import { useCatalogScreen } from "../../state/use_catalog_screen";
 import { ProductGridSection } from "@shop/shared/presentation/widgets/product/ProductGridSection";
 import { useStorefrontNavigation } from "@shop/shared/presentation/navigation/storefront_navigation";
@@ -33,7 +34,9 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
   const search = scope === "Search results" ? (params.get("q") ?? "") : "";
   const sort = useCatalogStore((state) => state.sort);
   const setSort = useCatalogStore((state) => state.setSort);
-  const screen = useCatalogScreen(scope ?? "Home", search, sort);
+  const page = useCatalogStore((state) => state.page);
+  const setPage = useCatalogStore((state) => state.setPage);
+  const screen = useCatalogScreen(scope ?? "Home", search, sort, page);
   const { openScope } = useStorefrontNavigation();
   const navigate = useNavigate();
   const { collection: segment } = useParams();
@@ -56,7 +59,7 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
         <h1>
           {category ? label(category) : t(scope ?? "Home")}{" "}
           {screen.status === "success" && !emptySearch && (
-            <small>({products.length})</small>
+            <small>({screen.total})</small>
           )}
         </h1>
         {products.length > 0 && !emptySearch && (
@@ -98,6 +101,7 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
               scope === "Wishlist" ? t("Your wishlist is empty.") : undefined
             }
           />
+          <Pager page={page} pageSize={24} total={screen.total} onPage={setPage} />
           {!products.length && (
             <button className="primary" onClick={() => openScope("Shop all")}>
               {scope === "Wishlist" ? t("Browse the catalogue") : t("Shop all")}

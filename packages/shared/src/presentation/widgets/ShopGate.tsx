@@ -11,9 +11,9 @@ import { useShopScreen } from "../../state/use_shop";
  * Without this, a session that is not ready reaches `useShop()` and throws,
  * which is a white page because nothing catches it.
  *
- * The local storage session answers synchronously, so today the store never
- * reports loading or error and only the ready branch renders. The gate is here
- * for the asynchronous storage and API path, which does report both.
+ * The session reports loading until the stored snapshot is in memory, so a
+ * seeded store never flashes the samples before the real snapshot lands. A
+ * session with no stored snapshot answers synchronously and never loads.
  */
 export function ShopGate({ children }: { children: ReactNode }) {
   const { t } = useLocale();

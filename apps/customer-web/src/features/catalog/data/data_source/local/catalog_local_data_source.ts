@@ -13,7 +13,7 @@ export class CatalogLocalDataSource implements CatalogDataSource {
     return result.value;
   }
 
-  list({ scope, search, sort }: CatalogQuery) {
+  list({ scope, search, sort, page = 0, pageSize = 24 }: CatalogQuery) {
     const shop = this.snapshot();
     const category = shop.categories.find((c) => c.id === scope);
     const home = scope === "Home";
@@ -56,7 +56,12 @@ export class CatalogLocalDataSource implements CatalogDataSource {
     else if (home || scope === "Best sellers")
       products.sort((a, b) => b.sales - a.sales);
     if (home) products = products.slice(0, 8);
-    return { products, total: products.length };
+    const total = products.length;
+    // Only the page that is asked for is returned; the total stays the whole filtered set.
+    const paged = home || scope === "New arrivals"
+      ? products
+      : products.slice(page * pageSize, page * pageSize + pageSize);
+    return { products: paged, total };
   }
 
   product(id: string) {

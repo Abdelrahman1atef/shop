@@ -54,3 +54,16 @@ export function useShopWarning() {
 export function useShopNotice() {
   return useShopStore((state) => state.notice);
 }
+
+/** The migration's review queue: every record it could not decide on its own. */
+export function useMigrationConflicts() {
+  return useShopStore((state) => state.migration);
+}
+
+/**
+ * Whether a stored snapshot could not be read, and whether the damaged copy was kept. Recovery
+ * is manual, so the admin settings screen shows this next to the conflict queue.
+ */
+export function useDamagedSnapshot() {
+  return useShopStore((state) => state.damaged);
+}

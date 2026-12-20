@@ -17,6 +17,7 @@
   "Choose map center": "اختيار مركز الخريطة",
   "Cities": "المدن",
   "Countries": "الدول",
+  "Damaged saved data": "بيانات محفوظة تالفة",
   "Delivered value": "قيمة الطلبات المُسلَّمة",
   "Delivery enabled": "التوصيل متاح",
   "Delivery fee (EGP)": "رسوم التوصيل (جنيه مصري)",
@@ -84,6 +85,8 @@
   "Submitted for review": "تم الإرسال للمراجعة",
   "Supplier overview": "لوحة المورّد",
   "Supplier products": "منتجات المورّد",
+  "The saved store could not be read and could not be copied when this app opened, so the samples were loaded. There is no copy to restore.": "تعذرت قراءة المتجر المحفوظ وتعذر نسخه عند فتح التطبيق، لذلك تم تحميل البيانات التجريبية. لا توجد نسخة لاستعادتها.",
+  "The saved store could not be read when this app opened, so the samples were loaded. The damaged copy is kept under the shop.broken key in this browser's storage. Reading it back is a manual step; nothing here restores it.": "تعذرت قراءة المتجر المحفوظ عند فتح التطبيق، لذلك تم تحميل البيانات التجريبية. النسخة التالفة محفوظة تحت المفتاح shop.broken في تخزين هذا المتصفح. استعادتها خطوة يدوية؛ لا شيء هنا يعيدها.",
   "Total products": "إجمالي المنتجات",
   "Units ordered": "الوحدات المطلوبة",
   "Use a non-negative amount with up to two decimals.": "أدخل مبلغًا غير سالب بحد أقصى منزلتين عشريتين."

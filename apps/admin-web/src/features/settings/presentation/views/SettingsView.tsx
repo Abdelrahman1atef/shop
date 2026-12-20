@@ -4,12 +4,18 @@ import { AppSwitch } from "@shop/core/ui";
 import { Dialog } from "@shop/shared/presentation/widgets/AppDialog";
 import { WorkspaceTitle } from "@shop/shared/presentation/widgets/WorkspaceTitle";
 import { accents } from "@shop/shared/domain/content";
-import { useShop } from "@shop/shared/state/use_shop";
+import {
+  useDamagedSnapshot,
+  useMigrationConflicts,
+  useShop,
+} from "@shop/shared/state/use_shop";
 
 export function SettingsView() {
   const { t } = useLocale();
   const { shop, send, clear } = useShop();
   const [reset, confirm] = useState(false);
+  const migration = useMigrationConflicts();
+  const damaged = useDamagedSnapshot();
   const close = () => {
     confirm(false);
     clear();
@@ -34,11 +40,13 @@ export function SettingsView() {
             ))}
           </div>
         </div>
-        {(["submissions", "review"] as const).map((key) => {
+        {(["submissions", "review", "multiSupplierCart"] as const).map((key) => {
           const title = t(
             key === "submissions"
               ? "Allow supplier submissions"
-              : "Require admin approval",
+              : key === "review"
+                ? "Require admin approval"
+                : "Allow ordering from more than one supplier",
           );
           const enabled = shop.settings[key];
           return (
@@ -49,7 +57,9 @@ export function SettingsView() {
                   {t(
                     key === "submissions"
                       ? "Pausing blocks new submissions and supplier edits. Published products remain on sale."
-                      : "Applies to products, categories and store content. When off, new submissions publish immediately. Pending changes still need a decision.",
+                      : key === "review"
+                        ? "Applies to products, categories and store content. When off, new submissions publish immediately. Pending changes still need a decision."
+                        : "When off, a cart can hold items from one supplier only. When on, one order can carry several suppliers, each with its own delivery fee.",
                   )}
                 </p>
               </div>
@@ -66,6 +76,46 @@ export function SettingsView() {
             </div>
           );
         })}
+        {migration && migration.conflicts.length > 0 && (
+          <div className="stack setting">
+            <strong>
+              {t("Migration review")} ({migration.conflicts.length})
+            </strong>
+            <p className="muted">
+              {t(
+                "These records came from the previous data and the marketplace preview. Each one needs a decision before it is used.",
+              )}
+            </p>
+            {migration.conflicts.map((conflict, index) => (
+              <div className="panel stack" key={index}>
+                <small>
+                  <bdi>{conflict.source}</bdi> → <bdi>{conflict.target}</bdi>
+                </small>
+                <small className="muted">{conflict.note}</small>
+                <div className="between">
+                  <span>
+                    {t("Kept")}: <bdi>{conflict.existing || "—"}</bdi>
+                  </span>
+                  <span>
+                    {t("Imported")}: <bdi>{conflict.imported || "—"}</bdi>
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {damaged && (
+          <div className="stack setting">
+            <strong>{t("Damaged saved data")}</strong>
+            <p className="muted">
+              {t(
+                damaged === "kept"
+                  ? "The saved store could not be read when this app opened, so the samples were loaded. The damaged copy is kept under the shop.broken key in this browser's storage. Reading it back is a manual step; nothing here restores it."
+                  : "The saved store could not be read and could not be copied when this app opened, so the samples were loaded. There is no copy to restore.",
+              )}
+            </p>
+          </div>
+        )}
         <button className="secondary" onClick={() => confirm(true)}>
           {t("Reset demo data")}
         </button>

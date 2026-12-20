@@ -1,4 +1,7 @@
 import { type Shop, type Order, type Role, total, stages } from "./shop";
+import { aggregateStage } from "./shipments";
+import { supplierForOwner } from "../data/migration/mappings";
+import type { SupplierId } from "./suppliers";
 
 type Filters = { start?: string; end?: string; stage?: Order["stage"] | "All" };
 type SaleItem = Order["items"][number];
@@ -53,6 +56,99 @@ export function salesReport(shop: Shop, role: Role, filters: Filters = {}) {
     orders,
     units,
     gross,
+    amounts,
+    products: [...products.values()].sort((a, b) => b.value - a.value),
+    dates: [...dates].sort(([a], [b]) => a.localeCompare(b)),
+  };
+}
+
+/**
+ * Supplier-scoped accounting: only the lines that belong to this supplier, taken from the
+ * shipment items frozen on the order, with the legacy item owner as the fallback for orders
+ * that predate shipments. Amounts are never recalculated from today's catalogue.
+ */
+export function supplierReport(shop: Shop, supplier: SupplierId, filters: Filters = {}) {
+  const owner = new Map(shop.products.map((product) => [product.id, product.owner]));
+  const products = new Map<string, ProductSales>();
+  const dates = new Map<string, number>();
+  const amounts = { Processing: 0, Shipped: 0, Delivered: 0 };
+  const orders: Order[] = [];
+  let units = 0;
+  let fees = 0;
+  let returns = 0;
+  let returnedUnits = 0;
+  for (const order of shop.orders) {
+    const day = order.date.slice(0, 10);
+    if (
+      (filters.start && day < filters.start) ||
+      (filters.end && day > filters.end)
+    )
+      continue;
+    const shipments = (order.shipments ?? []).filter(
+      (shipment) => shipment.supplier === supplier,
+    );
+    const items: SaleItem[] = shipments.length
+      ? shipments.flatMap((shipment) =>
+          shipment.items.map((item) => ({
+            id: item.productId,
+            name: item.name,
+            ar: item.ar,
+            image: item.image,
+            price: item.price,
+            quantity: item.quantity,
+            packSize: item.packSize,
+            options: item.options,
+            owner: "supplier" as const,
+          })),
+        )
+      : order.items.filter(
+          (item) =>
+            supplierForOwner[item.owner ?? owner.get(item.id) ?? "supplier"] ===
+            supplier,
+        );
+    if (!items.length) continue;
+    const stage = shipments.length
+      ? aggregateStage(shipments)
+      : order.stage;
+    if (filters.stage && filters.stage !== "All" && stage !== filters.stage)
+      continue;
+    // A supplier's copy of the order carries only its own shipment: no other supplier's lines,
+    // prices or statuses, and no buyer delivery details beyond what it ships to.
+    orders.push({
+      ...order,
+      stage,
+      items,
+      shipments: shipments.length ? shipments : undefined,
+    });
+    const value = total(items);
+    amounts[stage] += value;
+    dates.set(day, (dates.get(day) ?? 0) + value);
+    fees += shipments.reduce((sum, shipment) => sum + shipment.deliveryFee, 0);
+    for (const shipment of shipments) {
+      for (const entry of shipment.returns) {
+        if (entry.status === "Rejected") continue;
+        returns += 1;
+        returnedUnits += entry.quantity;
+      }
+    }
+    for (const item of items) {
+      const entry = products.get(item.id) ?? { item, units: 0, value: 0 };
+      const count = item.quantity * (item.packSize ?? 1);
+      units += count;
+      entry.value += item.price * item.quantity;
+      entry.units += count;
+      products.set(item.id, entry);
+    }
+  }
+  const gross = stages.reduce((sum, s) => sum + amounts[s], 0);
+  return {
+    supplier,
+    orders,
+    units,
+    gross,
+    fees,
+    returns,
+    returnedUnits,
     amounts,
     products: [...products.values()].sort((a, b) => b.value - a.value),
     dates: [...dates].sort(([a], [b]) => a.localeCompare(b)),
