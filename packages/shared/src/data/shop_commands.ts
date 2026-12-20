@@ -1,4 +1,8 @@
 import { quote, zoneSchema, zonesSchema, type Zone } from "../domain/delivery";
+import { offerId } from "../domain/offers";
+import { deliveryFee } from "../domain/shipments";
+import { defaultSuppliers } from "../domain/suppliers";
+import { supplierForOwner } from "./migration/mappings";
 import {
   customBannerId,
   bannerCopy,
@@ -25,6 +29,7 @@ import {
   type Details,
   type Role,
   type Order,
+  type Product,
 } from "../domain/shop";
 import {
   cartCount,
@@ -95,6 +100,23 @@ function validTime(date: string, previous: string) {
     new Date(date).toISOString() === date &&
     Date.parse(date) >= Date.parse(previous)
   );
+}
+/**
+ * The product's own fields are the catalogue's; the commercial numbers belong to the offer the
+ * acting supplier sells under. Keeping them in step in one place is what stops two truths.
+ */
+function syncPrimaryOffer(product: Product) {
+  const supplier = supplierForOwner[product.owner];
+  const offer = (product.offers ?? []).find(
+    (candidate) => candidate.supplier === supplier,
+  );
+  if (!offer) return;
+  offer.price = product.price;
+  offer.original = product.original;
+  offer.stock = product.stock;
+  offer.packSize = product.pack?.size;
+  offer.status = product.status;
+  offer.version = product.version;
 }
 function find(shop: Shop, target: Version) {
   const p = shop.products.find((p) => p.id === target.id);
@@ -364,6 +386,7 @@ export function apply(current: Shop, action: Action): Shop {
           note: undefined,
           version: p.version + 1,
         });
+        syncPrimaryOffer(p);
       } else {
         products.unshift({
           ...details,
@@ -385,6 +408,7 @@ export function apply(current: Shop, action: Action): Shop {
       p.status = action.approve ? "Published" : "Rejected";
       p.note = action.approve ? undefined : action.note?.trim();
       p.version++;
+      syncPrimaryOffer(p);
       break;
     }
     case "visibility": {
@@ -393,6 +417,7 @@ export function apply(current: Shop, action: Action): Shop {
       check(p.status === "Hidden" || p.status === "Published");
       p.status = p.status === "Hidden" ? "Published" : "Hidden";
       p.version++;
+      syncPrimaryOffer(p);
       break;
     }
     case "favorite":
@@ -474,7 +499,8 @@ export function apply(current: Shop, action: Action): Shop {
       );
       if (action.remember) saveLocation(state, details.data);
       check(cart.length > 0, "Your cart is empty.");
-      const items = cart.map(({ id, quantity, options, packSize }) => {
+      const suppliers = state.suppliers?.length ? state.suppliers : defaultSuppliers();
+      const items = cart.map(({ id, offerId: lineOffer, quantity, options, packSize }) => {
         const units = quantity * (packSize ?? 1);
         const p = products.find((p) => p.id === id);
         check(
@@ -489,16 +515,59 @@ export function apply(current: Shop, action: Action): Shop {
         p.sales += units;
         p.version++;
         const selection = options ?? defaults(p);
+        const offer = p.offers?.find(
+          (candidate) => candidate.id === lineOffer,
+        ) ?? p.offers?.find((candidate) => candidate.supplier === supplierForOwner[p.owner]);
+        // The offer's own numbers win; the legacy fields stay the fallback for older carts.
+        const unitPrice = offer?.price ?? p.price;
+        const supplier = offer?.supplier ?? supplierForOwner[p.owner];
+        if (offer) {
+          offer.stock = Math.max(0, offer.stock - units);
+          offer.version++;
+        }
         return {
           id,
+          offerId: offer?.id,
+          supplier,
           owner: p.owner,
           options: selection,
           name: configuredName(p.name, selection),
           ar: p.ar && configuredName(p.ar, selection),
           image: p.image,
-          price: packSize ? p.pack!.price : p.price,
+          price: packSize ? p.pack!.price : unitPrice,
           packSize,
           quantity,
+        };
+      });
+      // One shipment per supplier, each with its own fee: the supplier's fee when it sets one,
+      // otherwise the zone fee. The order total is their sum, never the zone fee on top.
+      const groups = new Map<string, typeof items>();
+      for (const item of items) {
+        const supplier = (item as { supplier?: string }).supplier ?? "kelancare-supply";
+        groups.set(supplier, [...(groups.get(supplier) ?? []), item]);
+      }
+      const shipments = [...groups.entries()].map(([supplier, lines]) => {
+        const row = suppliers.find((candidate) => candidate.id === supplier);
+        const charge = deliveryFee(row, fee);
+        return {
+          supplier: supplier as (typeof suppliers)[number]["id"],
+          stage: "Processing" as const,
+          deliveryFee: charge.fee,
+          feeSource: charge.source,
+          items: lines.map((line) => ({
+            offerId: (line as { offerId?: string }).offerId ?? offerId(line.id, supplier),
+            productId: line.id,
+            supplier: supplier as (typeof suppliers)[number]["id"],
+            sku: `${line.id}-${supplier.split("-")[0].toUpperCase()}`,
+            name: line.name,
+            ar: line.ar,
+            image: line.image,
+            price: line.price,
+            quantity: line.quantity,
+            options: line.options,
+            packSize: line.packSize,
+          })),
+          returns: [],
         };
       });
       state.orders.unshift({
@@ -506,7 +575,8 @@ export function apply(current: Shop, action: Action): Shop {
         stage: "Processing",
         date: action.date,
         delivery: details.data,
-        deliveryFee: fee,
+        deliveryFee: shipments.reduce((sum, shipment) => sum + shipment.deliveryFee, 0),
+        shipments,
         items,
       });
       state.cart = [];
@@ -525,6 +595,12 @@ export function apply(current: Shop, action: Action): Shop {
       order.stage = stage;
       if (stage === "Shipped") order.shippedAt = action.date;
       else order.deliveredAt = action.date;
+      // Every shipment moves with the order until a supplier advances its own.
+      for (const shipment of order.shipments ?? []) {
+        shipment.stage = stage;
+        if (stage === "Shipped") shipment.shippedAt = action.date;
+        else shipment.deliveredAt = action.date;
+      }
       break;
     }
     case "receive": {
