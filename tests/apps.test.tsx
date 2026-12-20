@@ -12,6 +12,7 @@ import { Supplier } from "../apps/supplier-web/src/App";
 import { Storefront } from "../apps/customer-web/src/App";
 import { store } from "@shop/shared/data/shop_storage";
 import type { ReactNode } from "react";
+import { uploadPhoto } from "./photo";
 
 function mount(app: ReactNode) {
   cleanup();
@@ -65,7 +66,7 @@ it("connects the supplier form, admin approval and storefront search", async () 
   fill("Product name", "Clinic gloves");
   fill("Brand", "Care");
   fill("Price (EGP)", "150.50");
-  click("Product photo 4");
+  await uploadPhoto();
   click("Submit for review");
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(screen.getByText("Submitted for review")).toBeTruthy();

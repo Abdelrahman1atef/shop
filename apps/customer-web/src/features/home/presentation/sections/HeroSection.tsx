@@ -2,10 +2,16 @@ import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { useLocale } from "@shop/core/i18n";
 import { useHomeStore } from "../../state/home_store";
 import { useHomeRouter } from "../../router/home_router";
-import type { HomeHighlights } from "../../data/model/responses/home_highlights";
+import type { Banner, Shop } from "@shop/shared/domain/shop";
 import { BannerImage } from "../widgets/BannerArt";
 
-export function HeroSection({ banners, pages }: HomeHighlights) {
+export function HeroSection({
+  banners,
+  pages,
+}: {
+  banners: Banner[];
+  pages: Shop["pages"];
+}) {
   const { t, rtl } = useLocale();
   const chosen = useHomeStore((state) => state.banner);
   const choose = useHomeStore((state) => state.chooseBanner);

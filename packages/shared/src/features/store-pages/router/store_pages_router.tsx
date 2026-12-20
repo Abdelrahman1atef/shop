@@ -5,7 +5,6 @@ import type { PageId } from "../../../domain/content";
 export function useStorePagesRouter() {
   const navigate = useNavigate();
   return {
-    openPage: (id: PageId) =>
-      navigate(id === "about" ? routeNames.customer.about : routeNames.customer.privacy),
+    openPage: (id: PageId) => navigate(routeNames.customer.page(id)),
   };
 }

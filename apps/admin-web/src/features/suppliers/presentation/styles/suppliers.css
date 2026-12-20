@@ -1,0 +1,22 @@
+/* The supplier registry: one card per supplier, with its commercial promises. */
+.supplier-cards {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+.supplier-card .supplier-terms {
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.supplier-card .badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 12px;
+  background: var(--accent-soft, rgba(0, 0, 0, 0.06));
+  font-weight: 600;
+}

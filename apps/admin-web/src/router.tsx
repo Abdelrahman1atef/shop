@@ -8,6 +8,8 @@ import { accountingRoutes } from "@shop/shared/features/accounting/router/accoun
 import { deliveryZonesRoutes } from "./features/delivery-zones/router/delivery_zones_routes";
 import { storePagesAdminRoutes } from "@shop/shared/features/store-pages/router/store_pages_admin_routes";
 import { settingsRoutes } from "./features/settings/router/settings_routes";
+import { homePageRoutes } from "./features/home-page/router/home_page_routes";
+import { suppliersRoutes } from "./features/suppliers/router/suppliers_routes";
 import { orderBoardRoutes } from "@shop/shared/features/orders/router/orders_routes";
 import { AdminWorkspaceLayout } from "./layout/WorkspaceLayout";
 import { OverviewView } from "@shop/shared/features/products/presentation/views/OverviewView";
@@ -26,9 +28,11 @@ export const adminRoutes: RouteObject[] = [
         children: [
           ...productsRoutes("admin"),
           ...categoriesRoutes("admin"),
+          ...suppliersRoutes,
           ...accountingRoutes("admin"),
           ...deliveryZonesRoutes,
           ...storePagesAdminRoutes("admin"),
+          ...homePageRoutes,
           ...settingsRoutes,
           ...orderBoardRoutes,
           {

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { ImagePlus, Trash2 } from "lucide-react";
+import { ImagePlus } from "lucide-react";
 import { Photo } from "@shop/core/ui";
 import { useLocale } from "@shop/core/i18n";
 import type { Product } from "../../domain/shop";
@@ -38,6 +38,11 @@ type Props = {
   busy: boolean;
   setBusy: (busy: boolean) => void;
 };
+/**
+ * The photo field. A listing or a category carries a photo the person uploaded; the bundled
+ * sample images are not offered here any more. A record that still holds one of those samples
+ * says so, and the upload replaces it.
+ */
 export function ImagePicker({
   image,
   choose,
@@ -50,6 +55,7 @@ export function ImagePicker({
   const [dragging, drag] = useState(false);
   const [error, fail] = useState(false);
   const uploaded = typeof image === "string";
+  const sample = typeof image === "number";
   async function upload(files: FileList | null) {
     if (!files?.length || busy) return;
     const file = files[0];
@@ -96,56 +102,27 @@ export function ImagePicker({
           void upload(e.dataTransfer.files);
         }}
       >
-        {uploaded ? <Photo image={image} /> : <ImagePlus size={27} />}
+        {uploaded ? <Photo image={image} /> : sample ? <Photo image={image} /> : <ImagePlus size={27} />}
         <strong>
           {t(
             busy
               ? "Preparing image…"
               : uploaded
                 ? "Replace photo"
-                : "Drop an image or browse",
+                : "Upload a photo",
           )}
         </strong>
         <small>{t("JPG, PNG or WebP up to 5 MB")}</small>
       </button>
-      {uploaded && (
-        <button
-          type="button"
-          className="text-link"
-          onClick={() => {
-            fail(false);
-            choose(0);
-          }}
-        >
-          <Trash2 size={15} />
-          {t("Remove photo")}
-        </button>
+      {sample && (
+        <p className="warning" role="status">
+          {t("This still uses one of the store's sample images. Upload the real photo.")}
+        </p>
       )}
       {error && (
         <p className="warning" role="alert">
           {t("Choose one valid JPG, PNG or WebP image up to 5 MB.")}
         </p>
-      )}
-      {title !== "Banner image" && (
-        <>
-          <small>{t("Or choose a sample")}</small>
-          <div className="photos">
-            {Array.from({ length: 12 }, (_, i) => (
-              <button
-                key={i}
-                type="button"
-                aria-label={t(title) + " " + (i + 1)}
-                aria-pressed={image === i}
-                onClick={() => {
-                  choose(i);
-                  fail(false);
-                }}
-              >
-                <Photo image={i} />
-              </button>
-            ))}
-          </div>
-        </>
       )}
     </fieldset>
   );

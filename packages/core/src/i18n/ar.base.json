@@ -406,5 +406,19 @@
   "Last day to return": "آخر يوم للإرجاع",
   "{{days}} days left to return": "باقي {{days}} أيام للإرجاع",
   "You can cancel this order for another 1 minute.": "يمكنك إلغاء هذا الطلب خلال دقيقة واحدة.",
-  "You can cancel this order for another {{minutes}} minutes.": "يمكنك إلغاء هذا الطلب خلال {{minutes}} دقيقة."
+  "You can cancel this order for another {{minutes}} minutes.": "يمكنك إلغاء هذا الطلب خلال {{minutes}} دقيقة.",
+  "Delivery time": "مدة التوصيل",
+  "From suppliers you follow": "من موردين تتابعهم",
+  "Read the return policy": "اقرأ سياسة الاسترجاع",
+  "Recently viewed": "شوهدت مؤخرًا",
+  "Return policy": "سياسة الاسترجاع",
+  "Returns within": "الإرجاع خلال",
+  "Ships in": "يُشحن خلال",
+  "Shop by category": "تسوق حسب القسم",
+  "Suppliers": "الموردون",
+  "We could not load the home page.": "تعذّر تحميل الصفحة الرئيسية.",
+  "day": "يوم",
+  "days": "أيام",
+  "working day": "يوم عمل",
+  "working days": "أيام عمل"
 }

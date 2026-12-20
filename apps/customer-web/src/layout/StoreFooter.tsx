@@ -12,7 +12,7 @@ export function StoreFooter() {
       <Logo />
       <div className="apps">
         {pageIds.map((key) => (
-          <Link key={key} to={key === "about" ? routeNames.customer.about : routeNames.customer.privacy}>
+          <Link key={key} to={routeNames.customer.page(key)}>
             {t(pageNames[key])}
           </Link>
         ))}

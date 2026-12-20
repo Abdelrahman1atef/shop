@@ -9,14 +9,22 @@ import {
   type Bundle,
 } from "../domain/bundles";
 import { offerId } from "../domain/offers";
+import {
+  homeSectionSchema,
+  type HomeSection,
+  type HomeSectionId,
+} from "../domain/home";
 import { listCartLines, listKey, purchasingListSchema } from "../domain/lists";
 import { afterVisit } from "../domain/recent";
 import { aggregateStage, deliveryFee, type Shipment } from "../domain/shipments";
-import { activeSupplierId, defaultSuppliers, type SupplierId } from "../domain/suppliers";
 import {
-  CANCEL_WINDOW_MINUTES,
-  supportCaseRef,
-} from "../domain/order_service";
+  activeSupplierId,
+  defaultSuppliers,
+  supplierSchema,
+  type Supplier,
+  type SupplierId,
+} from "../domain/suppliers";
+import { CANCEL_WINDOW_MINUTES, supportCaseRef } from "../domain/order_service";
 import { supplierForOwner } from "./migration/mappings";
 import {
   customBannerId,
@@ -94,6 +102,12 @@ export type Action =
       remove?: boolean;
     }
   | { type: "zone"; role: "admin"; zone: Zone }
+  | {
+      /** The commercial terms a supplier publishes: preparation time, return window, policy. */
+      type: "supplier";
+      role: "admin";
+      supplier: Supplier;
+    }
   | {
       type: "newBanner";
       role: "admin";
@@ -664,6 +678,20 @@ export function apply(current: Shop, action: Action): Shop {
       check(index >= 0 && to >= 0 && to < state.home.sections.length);
       const [row] = state.home.sections.splice(index, 1);
       state.home.sections.splice(to, 0, row);
+      break;
+    }
+    case "supplier": {
+      check(action.role === "admin", "Only an admin can change supplier terms.");
+      const result = supplierSchema.safeParse(action.supplier);
+      check(result.success, "Check the supplier terms.");
+      const supplier = result.data;
+      const index = (state.suppliers ?? defaultSuppliers()).findIndex(
+        (row) => row.id === supplier.id,
+      );
+      check(index >= 0, "This supplier is no longer here.");
+      const suppliers = [...(state.suppliers ?? defaultSuppliers())];
+      suppliers[index] = supplier;
+      state.suppliers = suppliers;
       break;
     }
     case "zone": {
