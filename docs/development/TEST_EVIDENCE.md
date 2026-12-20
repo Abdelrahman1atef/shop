@@ -30,7 +30,38 @@ Branch `feature/unified-data-model` off main `7ea336f`, parent `8fa2364`; the he
 
 - `STORAGE keeps the snapshot it replaces, so a migration stays reversible` becomes `STORAGE keeps the snapshot it replaces when a send replaces it`. Before: load, send, then assert `shop.previous` holds the loaded snapshot, which the load itself had already written. After: the test deletes `shop.previous` once the load is done and then sends, so the assertion can only pass if the send wrote the copy. Why: the old test could not tell a load-time backup from a send-time backup. Broken source (send no longer keeping the previous snapshot): `SyntaxError: "undefined" is not valid JSON` at the `shop.previous` assertion, because nothing had written that key.
 - `tests/bundles.test.ts` `indexOf` gains `status: offer.status` so the fixture matches `BundleIndex`; no assertion changed.
-- `tests/migration.test.ts` imports `apply` to run the return through the real command.
+- `tests/migration.test.ts` imports `apply` to run the return through the real command.## Documentation for the marketplace model · 2026-12-20
+
+Branch `docs/kelancare-decisions-and-model`, rebased onto main `45cd887` after the data model
+landed. Documentation only: no source, test, style or configuration file was changed.
+
+- The decisions log, the data model, the UI states and the route map were added under
+  `docs/design/`; `docs/README.md` and `docs/design/README.md` were added; `README.md`,
+  `docs/design/marketplace-preview.md`, `AGENTS.md`,
+  `.agents/rules/global/00-global-and-authority.md` and
+  `.agents/rules/global/01-agent-workflow.md` were updated.
+- What was read before writing: main at `45cd887`, including `domain/`, `data/`,
+  `data/migration/`, `state/`, the app routers, `packages/core/src/theme/`,
+  `packages/core/src/ui/`, `scripts/` and `START_DEV.bat`. An earlier draft was written while the
+  model was still on its branch; after the model merged, every file path and every behaviour the
+  documents name was re-read against main, which changed the `feeSource` values, the bundle
+  availability rule, the migration's clock, the storage readiness and the `ShopGate` loading case.
+- The relative links between the documents and the file paths each document names were checked
+  against the tree. The launcher and proxy messages quoted in `README.md` were taken from
+  `START_DEV.bat` and `scripts/app_servers.mjs`, not recalled.
+- Two review rounds changed the documents: the basis line in each one, the `ScreenState` example
+  that would have rendered the empty panel on every success, the `routes.md` rows that claimed a
+  supplier-offer comparison and per-supplier order views, the supplier id format and the registry
+  check's skip clause, the unconditional force-push rule, the scope note in
+  `.agents/rules/global/00-global-and-authority.md`, and the authorship of the two decisions that
+  come from the product spec rather than from the code's design.
+- No test, build, typecheck, boundary or browser check was run, because no code changed. No claim
+  in this entry is a claim about the applications' behaviour.
+
+Two findings are recorded rather than fixed, because fixing them is a code change: the stylesheets
+still carry about twenty one-off media-query widths rather than the four the shared shell uses, and
+the legacy `owner: "admin"` field still lets an admin create a listing that the model attributes to
+Kelancare Supply. Both are written up where they belong.
 
 ## Marketplace preview removal · 2026-12-20
 

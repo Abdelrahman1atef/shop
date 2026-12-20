@@ -1,20 +1,27 @@
 # Kelancare
 
-A dental supply store demo as three independent React applications, built from one npm
+A dental supply marketplace demo as three independent React applications, built from one npm
 workspaces monorepo: a customer storefront, a super-admin dashboard and a supplier portal.
-Everything runs on local sample data in the browser; there is no backend.
+Everything runs on synthetic data in the browser; there is no backend.
 
 ## Applications
 
 | App | Folder | What it does |
 | --- | --- | --- |
-| Customer | `apps/customer-web` | Browse collections, search, product options and packs, cart, checkout with delivery zones, orders, store pages, wishlist |
-| Super admin | `apps/admin-web` | Store overview, products and pricing, categories, review queue, orders, delivery zones, accounting, banners, store pages, settings |
-| Supplier | `apps/supplier-web` | Supplier overview, own products and packs, categories, review feedback, accounting, store pages |
+| Customer | `apps/customer-web` | Browse collections, search, product options and packs, cart, checkout with delivery zones and per-supplier delivery fees, orders, store pages, wishlist |
+| Super admin | `apps/admin-web` | Store overview, products and pricing, packages, categories, review queue, order board, delivery zones, accounting, banners, store pages, settings, the migration review queue |
+| Supplier | `apps/supplier-web` | Supplier overview, own products and packages, category feedback, review feedback, own accounting, store page proposals |
 
 Each app is its own Vite project with its own `package.json`, `index.html`, router, entry
 point and build output. Nothing from one app can reach another: a customer bundle never
 contains admin or supplier screens.
+
+The marketplace model behind this table (the supplier registry, offers, bundles, per-supplier
+shipments, item-level returns, the migration review queue, IndexedDB storage) is in the tree, but
+it is ahead of the screens: offers, bundles and item-level returns exist in
+`packages/shared/src/domain/`, in the commands and in the tests, and not every one of them has a
+screen. [docs/design/data-model.md](docs/design/data-model.md) has the table that says which is
+which.
 
 ## Layout
 
@@ -82,12 +89,26 @@ npm test          # full suite
 npm run verify    # typecheck + boundaries + tests + builds + bundle isolation + app paths
 ```
 
+## Ports and the one-origin proxy
+
+| Port | What listens there |
+| --- | --- |
+| 5170 | The origin the browser uses: the proxy in `scripts/app_servers.mjs`, started by `scripts/serve-all.mjs` |
+| 5173 | The storefront's own Vite dev server |
+| 5174 | The super admin's own Vite dev server |
+| 5175 | The supplier portal's own Vite dev server |
+
 One origin, three paths: `/` is the storefront, `/admin/` the super admin, `/supplier/` the
-supplier portal. Each app sets its own `base` in `vite.config.ts`, and `npm run dev` /
-`npm run preview` put all three behind `http://localhost:5170` (`scripts/serve-all.mjs`), so
-the app switcher in the header works in development and in a built deployment. `npm run
-app-paths` checks it: it loads each path, follows the first module the page loads, and fails
-unless that asset belongs to the app serving it.
+supplier portal. Each app sets its own `base` in `vite.config.ts`, so its built asset URLs already
+carry the prefix. `npm run dev` starts the three Vite servers on 5173–5175 with `--strictPort` and
+then starts a small proxy on 5170 (`scripts/app_servers.mjs`) that forwards `/admin/...` and
+`/supplier/...` to the matching server and everything else to the storefront. The browser only
+ever talks to 5170, which is why the app switcher in the header works in development and in a
+built deployment. `npm run preview` does the same for the three `dist/` folders.
+
+`npm run app-paths` checks the routing: it loads each of the three paths, follows the first module
+the page loads, and fails unless that asset belongs to the app serving it. A failure there almost
+always means a `base` was changed, not that the proxy is wrong.
 
 A single app can still run on its own, at its own path prefix:
 
@@ -97,21 +118,92 @@ npm run dev --workspace @shop/admin-web -- --port 5174 --strictPort      # http:
 npm run dev --workspace @shop/supplier-web -- --port 5175 --strictPort  # http://localhost:5175/supplier/
 ```
 
-## Start with a double-click
+## Running it on Windows
 
-On Windows, double-click `START_DEV.bat` in the repository root. It checks for Node.js and npm, installs dependencies when `node_modules` is missing or older than `package-lock.json`, starts `npm run dev` in a separate window unless the expected app is already responding on port 5170, waits up to 30 seconds for the server, then opens the customer, admin, and supplier apps in your default browser. If another service is using port 5170, close it and run the script again. If startup times out, the server window stays open with the error output; fix the issue there and run the script again.
+Double-click `START_DEV.bat` in the repository root. In order, it:
 
-If the app starts but every import fails to resolve (`Failed to run dependency scan`, or `Failed to resolve import "@shop/core/..."`), the root `node_modules` predates the npm-workspaces restructure and has no `@shop/core`, `@shop/shared`, `react-router`, `zustand` or `@tanstack/react-query`. Run `npm install` in the repository root, or `npm ci` to rebuild the tree from the lockfile, and start again. The launcher reports that state as `Dev server startup failed: <app> cannot resolve its imports: ...` and does not open the apps.
+1. checks whether something is already answering on port 5170, and opens the three apps if it is
+   the dev server;
+2. checks that `node` and `npm` are on the path;
+3. runs `npm install` when `node_modules` is missing, or older than `package-lock.json`;
+4. starts `npm run dev` in its own window;
+5. waits up to 30 seconds for port 5170, then opens `/`, `/admin/` and `/supplier/` in the default
+   browser.
+
+### Why `npm ci` matters when `node_modules` predates the monorepo
+
+"`node_modules` exists" is not the same as "the dependencies are installed". A tree installed
+before the npm-workspaces restructure has no `@shop/core`, no `@shop/shared`, and no
+`react-router`, `zustand` or `@tanstack/react-query` hoisted into it. The dev servers start
+happily, then every import fails to resolve, and the page is blank with
+`Failed to run dependency scan` or `Failed to resolve import "@shop/core/..."` in the browser
+console.
+
+The launcher compares the timestamps of `package-lock.json` and the marker npm writes on every
+install, `node_modules/.package-lock.json`, and installs when the lockfile is newer or the marker
+is missing. That covers a stale tree; it does not cover a tree that was installed some other way.
+When in doubt:
+
+```bash
+npm ci      # deletes node_modules and installs exactly what the lockfile says
+```
+
+`npm ci` is the reliable one because it starts from an empty tree. `npm install` also works, but
+it can keep a stale package around.
+
+### What the launcher's messages mean
+
+| Message | What it means | What to do |
+| --- | --- | --- |
+| `Node.js was not found.` / `npm was not found.` | Node, or Node without npm, is not on the path. | Install Node.js (which includes npm) and run it again. |
+| `The dev server is already responding on port 5170. Opening the apps...` | A server is already up and its page is the storefront. | Nothing; the apps open. |
+| `Port 5170 is in use, but it is not the expected app server.` | Something else holds 5170: another dev server, a container, a VPN client. | Close that service and run the script again. The script will not kill it for you. |
+| `Installing npm dependencies...` then `npm install failed.` | The install itself failed, usually a registry or disk problem. | Read the output above the message, fix it, run the script again. |
+| `The dev server did not respond on port 5170 within 30 seconds.` | The server started but never became ready. The server window stays open with the reason. | Read that window. The most common cause is the stale `node_modules` above. |
+| `Dev server startup failed: ...` (in the server window) | The proxy gave up on one of the three apps. The detail names the app, the port and what it answered. | The detail usually says it all; see the next rows. |
+| `... answered HTTP 200 (text/html) instead of JavaScript. If node_modules predates the monorepo, run "npm ci" in the repository root.` | Vite served the HTML shell for a module: the import graph is broken. | `npm ci` in the repository root. |
+| `... is not answering yet: ECONNREFUSED` | That app's Vite server has not started yet, or it crashed. | Check the server window for that app's error. |
+| `Timed out waiting for Vite dev apps: ...` | One app never became ready within 20 seconds. The detail carries the last probe result per app. | Look at that app's output; a port already in use is the usual cause. |
+| `no app listening for /admin/ (admin-web) on port 5174` | The proxy is up but that app is not. | Start the dev servers again; do not open 5174 directly. |
+
+The launcher does not trust Vite's banner to decide readiness. Vite colourises and rewords that
+banner between versions, so the gate probes instead: it fetches each app's shell, finds the module
+entry the shell points at, and fetches that module and two levels of its imports. A stale install
+only shows up at the first module that imports something unresolvable, which is why the probe goes
+below the entry.
 
 ## Demo behaviour
 
-- All three apps share one local sample store in `localStorage` (`dentora.demo.v1`), so a
-  supplier submission appears in the admin review queue and then on the storefront.
+- All three apps share one local sample store, kept in IndexedDB (`kelancare` → `snapshots`) with
+  `localStorage` as the fallback, so a supplier submission appears in the admin review queue and
+  then on the storefront. An older `localStorage` snapshot (`dentora.demo.v1`) is read once and
+  carried across.
+- A stored snapshot that cannot be read is copied aside and reported in Admin → Settings rather
+  than silently replaced by the samples; reading the copy back is a manual step.
+- Four suppliers are built in and the registry accepts more, so a seed can add suppliers without a
+  code change. One product carries one offer per supplier, keyed `productId@supplier`, and a cart
+  line, a shipment item and an accounting line all name the offer rather than the product.
+- A pack is the same product in a larger quantity. A bundle is several products sold as one unit
+  by one supplier, priced once and limited by its components' stock. Packs are on screen; bundles
+  are in the model, the cart and the checkout, and have no editor or storefront screen yet.
+- Checkout writes one shipment per supplier, each with its own delivery fee (the supplier's own fee
+  when it sets one, otherwise the zone fee), and the order's stage is its least advanced shipment.
+  Returns are item level against a shipment line, inside that supplier's own window; the commands
+  and their tests exist, the screens for them do not.
 - Arabic and English, RTL and LTR, light and dark mode, three accent colours.
 - Money is integer piastres in storage and EGP in the UI. Delivery zones, fees and saved
   addresses live in the same sample store.
-- Admin → Settings → **Reset demo data** restores the sample catalog, orders, cart, pages and
-  preferences.
+- Admin → Settings → **Reset demo data** restores the post-migration baseline: the samples, with
+  the migration applied on top, which is the same shape a loaded store has.
 
 This is a UI prototype: no backend, no real authorization, no payment, no fulfilment. Use
 sample information only.
+
+## Documentation
+
+Start at [docs/README.md](docs/README.md). The four documents that explain why the code looks the
+way it does are the [decisions log](docs/design/decisions.md), the
+[data model](docs/design/data-model.md), the [UI states and spacing](docs/design/ui-states.md) and
+the [route map](docs/design/routes.md); [docs/development/TEST_EVIDENCE.md](docs/development/TEST_EVIDENCE.md)
+records what each change was verified with. [docs/design/README.md](docs/design/README.md) indexes
+the design documents, and that index is the only place the list is kept.
