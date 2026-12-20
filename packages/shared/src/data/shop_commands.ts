@@ -372,6 +372,8 @@ export function apply(current: Shop, action: Action): Shop {
           version: 1,
           status,
           sales: 0,
+          specs: [],
+          offers: [],
         });
       }
       break;

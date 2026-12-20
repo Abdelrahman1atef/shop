@@ -6,6 +6,7 @@ import {
   type Product,
   type Shop,
 } from "../domain/shop";
+import { defaultSuppliers } from "../domain/suppliers";
 export function sampleCategories(): Shop["categories"] {
   const names = [
     "الترميم",
@@ -119,6 +120,8 @@ export function seed(): Shop {
       ([name, ar, brand, image, category, units, sales, old], i) => ({
         id: "D" + (101 + i),
         version: 1,
+        specs: [],
+        offers: [],
         name,
         ar,
         brand,
@@ -146,6 +149,7 @@ export function seed(): Shop {
     return { id, name, ar, price, image, quantity, owner };
   };
   return {
+    suppliers: defaultSuppliers(),
     products,
     banners: defaultBanners(),
     zones: sampleZones(),
@@ -165,31 +169,36 @@ export function seed(): Shop {
         id: "1048",
         date: "2026-12-18",
         stage: "Processing",
+        shipments: [],
         items: [item(1, 1), item(2, 3)],
       },
-      { id: "1047", date: "2026-12-16", stage: "Shipped", items: [item(5, 2)] },
+      { id: "1047", date: "2026-12-16", stage: "Shipped", shipments: [], items: [item(5, 2)] },
       {
         id: "1046",
         date: "2026-12-10",
         stage: "Delivered",
+        shipments: [],
         items: [item(0, 3), item(3, 1)],
       },
       {
         id: "1045",
         date: "2026-12-09",
         stage: "Shipped",
+        shipments: [],
         items: [item(4, 2), item(7, 1)],
       },
       {
         id: "1044",
         date: "2026-12-06",
         stage: "Delivered",
+        shipments: [],
         items: [item(10, 5), item(6, 2)],
       },
       {
         id: "1043",
         date: "2026-11-29",
         stage: "Delivered",
+        shipments: [],
         items: [item(1, 1), item(7, 2)],
       },
     ],

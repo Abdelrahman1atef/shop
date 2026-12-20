@@ -8,6 +8,9 @@ import {
   languages,
 } from "./content";
 import { coordinates, sampleZones, zonesSchema } from "./delivery";
+import { offerSchema } from "./offers";
+import { shipmentSchema } from "./shipments";
+import { supplierSchema } from "./suppliers";
 import { z } from "zod";
 
 export const categories = [
@@ -21,7 +24,8 @@ export const categories = [
   "Handpieces",
 ] as const;
 export const statuses = ["Published", "Pending", "Rejected", "Hidden"] as const;
-export const stages = ["Processing", "Shipped", "Delivered"] as const;
+export { stages } from "./stages";
+import { stages } from "./stages";
 export type Role = "admin" | "supplier";
 export type Category = (typeof categories)[number];
 const text = z.string().trim().min(1).max(100);
@@ -130,6 +134,9 @@ export const detailsSchema = z.object({
 const product = detailsSchema.extend({
   id: text,
   version: z.int(),
+  /** Catalogue facts the marketplace owns; the commercial numbers live in the offers. */
+  specs: z.array(z.string().trim().min(1).max(120)).optional(),
+  offers: z.array(offerSchema).optional(),
   owner: z.enum(["admin", "supplier"]),
   status: z.enum(statuses),
   note: z.string().max(300).optional(),
@@ -137,6 +144,8 @@ const product = detailsSchema.extend({
 });
 const line = z.object({
   packSize: packSize.optional(),
+  /** The offer a cart line is keyed by; `id` stays for older saved carts. */
+  offerId: text.optional(),
   id: text,
   options: z.record(text, text).optional(),
   quantity: z.int().positive().max(9999),
@@ -144,6 +153,8 @@ const line = z.object({
 const order = z.object({
   id: text,
   date: text,
+  /** Independent per-supplier shipments. `stage` and `items` remain the order-level view. */
+  shipments: z.array(shipmentSchema).optional(),
   stage: z.enum(stages),
   deliveryFee: z.int().nonnegative().optional(),
   delivery: deliverySchema.optional(),
@@ -173,6 +184,7 @@ export const shopSchema = z
           bannerIds.every((id) => rows.some((b) => b.id === id)),
       )
       .default(defaultBanners),
+    suppliers: z.array(supplierSchema).optional(),
     zones: zonesSchema.default(sampleZones),
     addresses: z.array(deliverySchema).default([]),
     delivery: deliverySchema.optional(),
