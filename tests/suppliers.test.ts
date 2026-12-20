@@ -4,7 +4,7 @@ import { seed } from "@shop/shared/data/seed";
 import { migrate } from "@shop/shared/data/migration/migrate";
 import { apply } from "@shop/shared/data/shop_commands";
 import { supplierReport } from "@shop/shared/domain/sales";
-import { supplierIds } from "@shop/shared/domain/suppliers";
+
 import type { Shop } from "@shop/shared/domain/shop";
 
 const baseline = (): Shop => migrate(seed()).shop;
@@ -96,7 +96,7 @@ describe("SUPPLIER isolation", () => {
   it("SUPPLIER keeps every offer owned by exactly one of the four suppliers", () => {
     const shop = baseline();
     for (const offer of shop.products.flatMap((product) => product.offers ?? [])) {
-      expect(supplierIds).toContain(offer.supplier);
+      expect(shop.suppliers?.map((supplier) => supplier.id)).toContain(offer.supplier);
       expect(offer.id).toBe(`${offer.productId}@${offer.supplier}`);
     }
   });

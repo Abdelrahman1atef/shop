@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { supplierIds } from "./suppliers";
+import { supplierId } from "./suppliers";
 
 /**
  * An offer is one supplier's commercial listing under a master product: its own price, stock,
@@ -13,7 +13,7 @@ export const offerStatuses = ["Published", "Pending", "Rejected", "Hidden"] as c
 export const offerSchema = z.object({
   id: label,
   productId: label,
-  supplier: z.enum(supplierIds),
+  supplier: supplierId,
   price,
   original: price.optional(),
   stock: z.int().min(0).max(9999),

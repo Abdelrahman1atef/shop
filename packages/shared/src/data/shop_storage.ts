@@ -4,7 +4,16 @@ import { migrate, type MigrationReport } from "./migration/migrate";
 import { samplePages } from "./pages";
 import { seed, sampleCategories } from "./seed";
 import { previousShopStorageKey, previewStorageKey, shopStorageKey } from "./storage_keys";
+import {
+  brokenSnapshotKey,
+  hasIndexedDb,
+  previousSnapshotKey,
+  readSnapshot,
+  snapshotKey,
+  writeSnapshot,
+} from "./snapshot_db";
 const key = shopStorageKey;
+const idb = hasIndexedDb();
 const listeners = new Set<() => void>();
 let last: string | null = null;
 let current = migrate(seed()).shop;
@@ -27,6 +36,7 @@ function migrated(snapshot: Shop): Shop {
   return migration.shop;
 }
 function read() {
+  if (idb) return;
   try {
     const raw = localStorage.getItem(key);
     if (raw === last) return;
@@ -86,6 +96,62 @@ function read() {
   }
 }
 read();
+
+/** Loads the snapshot from IndexedDB, or carries an older localStorage one across. */
+async function hydrate() {
+  if (!idb) return;
+  try {
+    let raw = await readSnapshot(snapshotKey);
+    if (raw === null) {
+      // First load on the new store: take the localStorage snapshot, if there is one.
+      const legacy = localStorage.getItem(key);
+      if (legacy !== null) {
+        raw = legacy;
+        await writeSnapshot(snapshotKey, legacy);
+      }
+    }
+    if (raw === null) return;
+    loadRaw(raw);
+  } catch {
+    warning = "Saved data could not be read. Changes are temporary.";
+    emit();
+  }
+}
+
+/**
+ * Takes a stored snapshot. A payload that cannot be parsed is kept under its own key and
+ * reported as damaged, so the data is not silently replaced by the samples.
+ */
+function loadRaw(raw: string) {
+  if (raw === last) return;
+  try {
+    const data = JSON.parse(raw);
+    if (data.delivery && !data.delivery.id) data.delivery.id = "legacy";
+    current = migrated(
+      shopSchema.parse({
+        categories: sampleCategories(),
+        proposals: [],
+        accent: "Ocean",
+        ...data,
+        pages: { ...samplePages(), ...data.pages },
+      }),
+    );
+    last = raw;
+    warning = "";
+  } catch {
+    try {
+      if (idb) void writeSnapshot(brokenSnapshotKey, raw);
+      else localStorage.setItem(`${key}.broken`, raw);
+    } catch {
+      /* the copy is best effort */
+    }
+    warning = "Saved data is damaged. It was kept for recovery and the samples are showing.";
+  }
+  emit();
+}
+
+if (idb) void hydrate();
+
 function emit() {
   listeners.forEach((f) => f());
 }
@@ -118,9 +184,18 @@ export const store = {
     try {
       const raw = JSON.stringify(next);
       // Keep the snapshot being replaced, which is what makes a migration reversible.
-      if (typeof localStorage !== "undefined")
+      if (idb) {
+        const previous = JSON.stringify(current);
+        void writeSnapshot(previousSnapshotKey, previous).catch(() => {
+          warning = "Saved data could not be stored. Changes are temporary.";
+        });
+        void writeSnapshot(snapshotKey, raw).catch(() => {
+          warning = "Saved data could not be stored. Changes are temporary.";
+        });
+      } else {
         localStorage.setItem(previousShopStorageKey, JSON.stringify(current));
-      localStorage.setItem(key, raw);
+        localStorage.setItem(key, raw);
+      }
       last = raw;
       warning = "";
     } catch (error) {

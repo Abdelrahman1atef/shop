@@ -217,7 +217,23 @@ export const shopSchema = z
           ids.has(b.target as CatalogCategory["id"]),
       ) &&
       shop.cart.every((line) => shop.products.some((p) => p.id === line.id)) &&
-      shop.products.every((p) => ids.has(p.category))
+      shop.products.every((p) => ids.has(p.category)) &&
+      (() => {
+        const registered = new Set(
+          (shop.suppliers ?? []).map((supplier) => supplier.id),
+        );
+        if (!registered.size) return true;
+        const offers = shop.products.flatMap((product) => product.offers ?? []);
+        const shipments = shop.orders.flatMap((order) => order.shipments ?? []);
+        return (
+          offers.every((offer) => registered.has(offer.supplier)) &&
+          shipments.every(
+            (shipment) =>
+              registered.has(shipment.supplier) &&
+              shipment.items.every((item) => registered.has(item.supplier)),
+          )
+        );
+      })()
     );
   });
 export type Shop = z.infer<typeof shopSchema>;

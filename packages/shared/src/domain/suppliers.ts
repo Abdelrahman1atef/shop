@@ -4,17 +4,25 @@ import { z } from "zod";
  * The four suppliers the marketplace simulates. Every commercial record — an offer, a
  * shipment, an invoice line — belongs to exactly one of them.
  */
-export const supplierIds = [
+/**
+ * The built-in suppliers. Their ids are stable and never change; a seed may add as many more as
+ * it likes, so a supplier id is any id that exists in the shop's supplier registry.
+ */
+export const builtInSupplierIds = [
   "kelancare-supply",
   "nile-supply",
   "cairo-dental",
   "delta-dental",
 ] as const;
-export type SupplierId = (typeof supplierIds)[number];
+export type BuiltInSupplierId = (typeof builtInSupplierIds)[number];
+/** Any registered supplier id. Membership is checked against the shop's registry. */
+export type SupplierId = string;
+
+export const supplierId = z.string().trim().min(1).max(64);
 
 const supplierLabel = z.string().trim().min(1).max(60);
 export const supplierSchema = z.object({
-  id: z.enum(supplierIds),
+  id: supplierId,
   name: supplierLabel,
   ar: supplierLabel,
   initials: z.string().trim().min(2).max(2),
@@ -82,6 +90,29 @@ export const defaultSuppliers = (): Supplier[] => [
   },
 ];
 
+/** The four built-in suppliers, used when a snapshot predates the registry. */
+export function supplierById(
+  suppliers: Supplier[],
+  id: SupplierId,
+): Supplier | undefined {
+  return suppliers.find((supplier) => supplier.id === id);
+}
+
 export function supplierName(id: SupplierId, suppliers: Supplier[]): string {
   return suppliers.find((supplier) => supplier.id === id)?.name ?? id;
+}
+
+/**
+ * The registry a snapshot validates against: the four built-in suppliers first, then whatever a
+ * seed adds. Demo identities stay in the seed, never here.
+ */
+export function supplierRegistry(extra: Supplier[] = []): Supplier[] {
+  const seen = new Set<string>(builtInSupplierIds);
+  const registry = defaultSuppliers();
+  for (const supplier of extra) {
+    if (seen.has(supplier.id)) continue;
+    seen.add(supplier.id);
+    registry.push(supplier);
+  }
+  return registry;
 }

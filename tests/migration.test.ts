@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { seed } from "@shop/shared/data/seed";
 import { migrate } from "@shop/shared/data/migration/migrate";
 import { shopSchema } from "@shop/shared/domain/shop";
-import { supplierIds } from "@shop/shared/domain/suppliers";
+
 
 const baseline = () => migrate(seed()).shop;
 
@@ -14,7 +14,8 @@ describe("MIGRATE the marketplace data model", () => {
     for (const product of shop.products) {
       expect(product.offers?.length).toBeGreaterThan(0);
       for (const offer of product.offers ?? []) {
-        expect(supplierIds).toContain(offer.supplier);
+        // A supplier id is valid when the shop registers it, however many suppliers it has.
+        expect(shop.suppliers?.map((supplier) => supplier.id)).toContain(offer.supplier);
         expect(offer.productId).toBe(product.id);
       }
     }

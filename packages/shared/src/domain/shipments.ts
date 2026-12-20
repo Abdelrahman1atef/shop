@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { supplierIds, type Supplier, type SupplierId } from "./suppliers";
+import { supplierId, type Supplier, type SupplierId } from "./suppliers";
 import type { Offer } from "./offers";
 import { stages, type Stage } from "./stages";
 
@@ -24,7 +24,7 @@ export type Return = z.infer<typeof returnSchema>;
 export const shipmentItemSchema = z.object({
   offerId: label,
   productId: label,
-  supplier: z.enum(supplierIds),
+  supplier: supplierId,
   sku: label,
   name: label,
   ar: label.optional(),
@@ -37,7 +37,7 @@ export const shipmentItemSchema = z.object({
 export type ShipmentItem = z.infer<typeof shipmentItemSchema>;
 
 export const shipmentSchema = z.object({
-  supplier: z.enum(supplierIds),
+  supplier: supplierId,
   stage: z.enum(stages),
   deliveryFee: z.int().nonnegative(),
   /** Where the fee came from, so a later change to the supplier or the zone cannot rewrite it. */
