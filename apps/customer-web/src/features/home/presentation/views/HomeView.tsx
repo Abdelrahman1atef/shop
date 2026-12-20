@@ -9,7 +9,18 @@ export function HomeView() {
   const { t } = useLocale();
   const screen = useHomeScreen();
   const { openScope } = useHomeRouter();
-  if (screen.status !== "success") return null;
+  if (screen.status === "loading")
+    return (
+      <p className="muted empty" role="status">
+        {t("Loading…")}
+      </p>
+    );
+  if (screen.status === "error")
+    return (
+      <p className="warning" role="alert">
+        {t("We could not load the home page. Reload to try again.")}
+      </p>
+    );
   const { banners, categories, bestSellers, pages } = screen.highlights;
   return (
     <>

@@ -68,15 +68,29 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
           ))}
         </select>
       </div>
-      <ProductGridSection
-        products={products}
-        packages={scope === "Packages"}
-        offers={scope === "Offers"}
-      />
-      {!products.length && (
-        <button className="primary" onClick={() => openScope("Shop all")}>
-          {t("Shop all")}
-        </button>
+      {screen.status === "loading" && (
+        <p className="muted empty" role="status">
+          {t("Loading products…")}
+        </p>
+      )}
+      {screen.status === "error" && (
+        <p className="warning" role="alert">
+          {t("We could not load the products. Reload to try again.")}
+        </p>
+      )}
+      {screen.status === "success" && (
+        <>
+          <ProductGridSection
+            products={products}
+            packages={scope === "Packages"}
+            offers={scope === "Offers"}
+          />
+          {!products.length && (
+            <button className="primary" onClick={() => openScope("Shop all")}>
+              {t("Shop all")}
+            </button>
+          )}
+        </>
       )}
       {collections.includes(scope as (typeof collections)[number]) ? null : null}
     </section>
