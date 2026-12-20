@@ -404,5 +404,7 @@
   "{{days}}-day return window": "مدة الإرجاع {{days}} يوم",
   "1 day left to return": "باقي يوم واحد للإرجاع",
   "Last day to return": "آخر يوم للإرجاع",
-  "{{days}} days left to return": "باقي {{days}} أيام للإرجاع"
+  "{{days}} days left to return": "باقي {{days}} أيام للإرجاع",
+  "You can cancel this order for another 1 minute.": "يمكنك إلغاء هذا الطلب خلال دقيقة واحدة.",
+  "You can cancel this order for another {{minutes}} minutes.": "يمكنك إلغاء هذا الطلب خلال {{minutes}} دقيقة."
 }

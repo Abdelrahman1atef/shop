@@ -91,6 +91,8 @@ it("cancels an order inside the window and shows the case it opened", async () =
   const id = shop.orders[0].id;
   install(shop);
   mount("#/orders/" + id);
+  // The window is stated, not implied: a person is told how long the button stays.
+  expect(screen.getByText(/You can cancel this order for another/)).toBeTruthy();
   fireEvent.click(await screen.findByRole("button", { name: "Cancel order" }));
   await waitFor(() =>
     expect(screen.getByText("SR-" + id + "-C1")).toBeTruthy(),

@@ -3,7 +3,12 @@ import { LifeBuoy, MessageSquareWarning, XCircle } from "lucide-react";
 import { useLocale } from "@shop/core/i18n";
 import { useShop } from "../../../../state/use_shop";
 import type { CaseKind, Order } from "../../../../domain/shop";
-import { cancelRefusal, caseReturn, orderStatus } from "../../../../domain/order_service";
+import {
+  cancelRefusal,
+  cancelWindowEnds,
+  caseReturn,
+  orderStatus,
+} from "../../../../domain/order_service";
 import { ComplaintDialog } from "../widgets/ComplaintDialog";
 import "../styles/orders.css";
 
@@ -28,10 +33,17 @@ export function OrderSupportSection({
   order: Order;
   manage?: boolean;
 }) {
-  const { t, date } = useLocale();
+  const { t, date, number } = useLocale();
   const { send } = useShop();
   const [complaining, setComplaining] = useState(false);
   const refusal = cancelRefusal(order, new Date().toISOString());
+  // How much of the 30 minutes is left, so the button says when it stops being there.
+  const minutesLeft = Math.max(
+    0,
+    Math.ceil(
+      (cancelWindowEnds(order) - Date.parse(new Date().toISOString())) / 60000,
+    ),
+  );
   const cases = order.cases ?? [];
   const status = orderStatus(order);
   return (
@@ -76,6 +88,15 @@ export function OrderSupportSection({
             {t("Report a problem")}
           </button>
         </div>
+      )}
+      {refusal === undefined && (
+        <small className="muted">
+          {minutesLeft === 1
+            ? t("You can cancel this order for another 1 minute.")
+            : t("You can cancel this order for another {{minutes}} minutes.", {
+                minutes: number(minutesLeft),
+              })}
+        </small>
       )}
       {refusal === "closed" && (
         <small className="muted">
