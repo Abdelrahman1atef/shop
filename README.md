@@ -193,8 +193,45 @@ below the entry.
 - Arabic and English, RTL and LTR, light and dark mode, three accent colours.
 - Money is integer piastres in storage and EGP in the UI. Delivery zones, fees and saved
   addresses live in the same sample store.
-- Admin → Settings → **Reset demo data** restores the post-migration baseline: the samples, with
-  the migration applied on top, which is the same shape a loaded store has.
+- Admin → Settings → **Reset demo data** restores the generated marketplace: the catalogue,
+  orders, cart, pages and preferences come back as seeded, through the same migration a loaded
+  store goes through.
+
+## Demo data
+
+The store the three apps share is generated, not hand-written: a hundred suppliers, every
+category populated, five thousand distinct master products with supplier offers under them, a
+year of orders split into per-supplier shipments, and a cart that spans suppliers. The generator
+lives in `packages/shared/src/data/demo/` and is wired in through the shop store, so the first
+time an app opens an empty store it installs the generated marketplace where the demo data is
+read from.
+
+```bash
+node scripts/seed-demo.mjs                       # counts, timings and snapshot size
+node scripts/seed-demo.mjs --products 2000       # a smaller store
+node scripts/seed-demo.mjs --suppliers 20        # a shorter supplier roster
+node scripts/seed-demo.mjs --seed 7              # a different but still repeatable store
+node scripts/seed-demo.mjs --out /tmp/shop.json  # the full snapshot, for inspection
+```
+
+Same seed, same marketplace: nothing in the generator reads the clock, `Math.random` or the
+environment, so screenshots and tests stay stable. A product is a line from the catalogue
+vocabulary (`blueprint.ts`) composed with its brand, shelf qualifier, variant and pack, which is
+how a real dental catalogue is built: five thousand listings, no two with the same name, and no
+listing a renamed copy of another. The four built-in suppliers keep their model identities; the
+other ninety-six are invented Egyptian distributors named from the seed and handed to the model
+through `supplierRegistry`, so the registry stays the only source of who may sell.
+
+The dataset is generated in the browser rather than committed, so it costs about 22 KB of
+JavaScript per app instead of several megabytes of JSON. The full snapshot is about 4 MB: it is
+written to IndexedDB, which is why the demo store moved there. Browsers without IndexedDB fall
+back to localStorage, where the demo store keeps two copies of the snapshot, so the installer
+steps down a size ladder until both fit. Once installed, the installer's marker short-circuits
+every later boot, so the app never builds the dataset just to throw it away; in a browser that
+blocks localStorage, where the marker cannot persist, it checks the stored snapshot instead and
+still does not regenerate. The store itself still reads and validates the snapshot on every boot,
+which is where the load time goes. Admin → Settings → **Reset demo data** restores the generated
+marketplace, not the small hand-written sample.
 
 This is a UI prototype: no backend, no real authorization, no payment, no fulfilment. Use
 sample information only.

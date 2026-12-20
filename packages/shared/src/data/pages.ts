@@ -56,13 +56,13 @@ export function samplePages(): Shop["pages"] {
         title: "Privacy policy",
         intro:
           "This demo stores your changes in this browser. Use sample information only and keep patient details out of the store.",
-        body: "Your cart, wishlist, sample orders, delivery details, saved locations, listings, uploaded images and store settings are saved in local storage. The storefront, admin and supplier views share this data in the same browser profile on this site.\n\nThe demo also remembers your language and appearance preferences. Other people using this browser profile can access saved information.\n\nReset demo data in admin settings to replace store changes with the samples. Clear this site’s data in your browser to remove saved data and preferences.",
+        body: "Your cart, wishlist, sample orders, delivery details, saved locations, listings, uploaded images and store settings are saved in local storage. The storefront, admin and supplier views share this data in the same browser profile on this site.\n\nThe demo also remembers your language and appearance preferences. Other people using this browser profile can access saved information.\n\nReset demo data in admin settings to restore the seeded store. Clear this site’s data in your browser to remove saved data and preferences.",
       },
       ar: {
         title: "سياسة الخصوصية",
         intro:
           "يحفظ هذا المتجر التجريبي تغييراتك في هذا المتصفح. استخدم معلومات تجريبية فقط ولا تُدخل أي بيانات تخص المرضى.",
-        body: "تُحفظ السلة والمفضلة والطلبات التجريبية وبيانات التوصيل والمواقع المحفوظة والمنتجات والصور المرفوعة وإعدادات المتجر في التخزين المحلي. تشترك واجهات المتجر والإدارة والمورّد في هذه البيانات عند استخدام ملف المتصفح نفسه على هذا الموقع.\n\nيتذكر المتجر أيضًا تفضيلات اللغة والمظهر. يستطيع أي شخص يستخدم ملف المتصفح نفسه الوصول إلى المعلومات المحفوظة.\n\nيمكنك استعادة البيانات التجريبية من إعدادات الإدارة لاستبدال تغييرات المتجر بالأمثلة الأصلية. ولحذف البيانات والتفضيلات المحفوظة، امسح بيانات هذا الموقع من المتصفح.",
+        body: "تُحفظ السلة والمفضلة والطلبات التجريبية وبيانات التوصيل والمواقع المحفوظة والمنتجات والصور المرفوعة وإعدادات المتجر في التخزين المحلي. تشترك واجهات المتجر والإدارة والمورّد في هذه البيانات عند استخدام ملف المتصفح نفسه على هذا الموقع.\n\nيتذكر المتجر أيضًا تفضيلات اللغة والمظهر. يستطيع أي شخص يستخدم ملف المتصفح نفسه الوصول إلى المعلومات المحفوظة.\n\nيمكنك استعادة البيانات التجريبية المولّدة من إعدادات الإدارة. ولحذف البيانات والتفضيلات المحفوظة، امسح بيانات هذا الموقع من المتصفح.",
       },
     },
   };
