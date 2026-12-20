@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { AlertTriangle, Inbox, Loader } from "lucide-react";
 import "../theme/state.css";
 
@@ -10,9 +10,13 @@ const icons = { loading: Loader, empty: Inbox, error: AlertTriangle };
  * One block for the loading, empty and error case of any screen, in every app.
  *
  * Copy is passed in already translated, so the primitive carries no strings of
- * its own: a screen cannot ship an untranslated state by accident. Loading and
- * empty announce politely, an error interrupts, and a loading block is marked
- * busy so assistive tech does not read the screen as finished.
+ * its own: a screen cannot ship an untranslated state by accident.
+ *
+ * An error is announced on insertion, which is what role="alert" does. Loading
+ * and empty cannot be announced that way: a live region that is created with
+ * its text already inside it is not read out. So the visible block stays quiet
+ * and a separate region mounts empty, then receives the text one tick later,
+ * which is the change assistive tech announces.
  */
 export function StatePanel({
   tone,
@@ -31,22 +35,40 @@ export function StatePanel({
 }) {
   const Icon = icons[tone];
   return (
-    <div
-      className={"state-panel " + tone + (compact ? " compact" : "")}
-      role={tone === "error" ? "alert" : "status"}
-      aria-busy={tone === "loading" ? true : undefined}
-    >
-      <span className="state-icon" aria-hidden="true">
-        <Icon size={compact ? 19 : 25} />
-      </span>
-      <strong>{title}</strong>
-      {detail && <p>{detail}</p>}
-      {children}
-      {action && (
-        <button className="secondary" type="button" onClick={action.onClick}>
-          {action.label}
-        </button>
+    <>
+      {tone !== "error" && (
+        <Announcement text={detail ? `${title}. ${detail}` : title} />
       )}
-    </div>
+      <div
+        className={"state-panel " + tone + (compact ? " compact" : "")}
+        role={tone === "error" ? "alert" : undefined}
+      >
+        <span className="state-icon" aria-hidden="true">
+          <Icon size={compact ? 19 : 25} />
+        </span>
+        <strong>{title}</strong>
+        {detail && <p>{detail}</p>}
+        {children}
+        {action && (
+          <button className="secondary" type="button" onClick={action.onClick}>
+            {action.label}
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+
+/** A live region that exists before its message, so the message is announced. */
+function Announcement({ text }: { text: string }) {
+  const [announced, setAnnounced] = useState("");
+  useEffect(() => {
+    const timer = window.setTimeout(() => setAnnounced(text), 0);
+    return () => window.clearTimeout(timer);
+  }, [text]);
+  return (
+    <span className="sr-only" role="status" aria-atomic="true">
+      {announced}
+    </span>
   );
 }

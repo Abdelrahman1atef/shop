@@ -1,5 +1,6 @@
 import type { RouteObject } from "react-router";
 import { createAppRouter } from "@shop/core/router/app_router";
+import { RouteErrorView } from "@shop/shared/presentation/widgets/RouteErrorView";
 import { routeNames } from "@shop/core/router/route_names";
 import { productsRoutes } from "@shop/shared/features/products/router/products_routes";
 import { categoriesRoutes } from "@shop/shared/features/categories/router/categories_routes";
@@ -18,36 +19,42 @@ export const adminRoutes: RouteObject[] = [
     path: "/",
     element: <AdminWorkspaceLayout />,
     children: [
-      ...productsRoutes("admin"),
-      ...categoriesRoutes("admin"),
-      ...accountingRoutes("admin"),
-      ...deliveryZonesRoutes,
-      ...storePagesAdminRoutes("admin"),
-      ...settingsRoutes,
-      ...orderBoardRoutes,
       {
-        path: routeNames.admin.reviews,
-        element: (
-          <ReviewsView
-            role="admin"
-            productsSection={(paused) => (
-              <ProductListSection
+        // A pathless group: a screen that throws is replaced inside the layout,
+        // so the header, navigation and history stay usable.
+        errorElement: <RouteErrorView />,
+        children: [
+          ...productsRoutes("admin"),
+          ...categoriesRoutes("admin"),
+          ...accountingRoutes("admin"),
+          ...deliveryZonesRoutes,
+          ...storePagesAdminRoutes("admin"),
+          ...settingsRoutes,
+          ...orderBoardRoutes,
+          {
+            path: routeNames.admin.reviews,
+            element: (
+              <ReviewsView
                 role="admin"
-                paused={paused}
-                fixedStatus="Pending"
-                onEdit={() => undefined}
-                onReject={() => undefined}
+                productsSection={(paused) => (
+                  <ProductListSection
+                    role="admin"
+                    paused={paused}
+                    fixedStatus="Pending"
+                    onEdit={() => undefined}
+                    onReject={() => undefined}
+                  />
+                )}
               />
-            )}
-          />
-        ),
+            ),
+          },
+          { path: "*", element: <OverviewView role="admin" /> },
+        ],
       },
-      { path: "*", element: <OverviewView role="admin" /> },
     ],
   },
 ];
 
 export function createAdminRouter() {
   return createAppRouter(adminRoutes);
-  }
-
+}
