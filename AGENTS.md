@@ -1,8 +1,21 @@
 # Dental Shop — Project Agent Instructions
 
+## This repository
+
+This tree is the React frontend prototype only: three Vite apps under `apps/` and the two workspace
+packages `packages/core` and `packages/shared`, running on synthetic data in the browser. There is
+no backend, database, Flutter client or deployment in it, so the Laravel, MySQL and Flutter
+sections below describe the wider project rather than this tree. Most of the documents this file
+links to are not part of this repository either: [docs/README.md](docs/README.md) now exists and
+indexes what does.
+
+Start with [README.md](README.md) and [docs/README.md](docs/README.md). The product decisions, the
+data model, the UI states and the route map are in `docs/design/`.
+
 ## 1. Project Scope
 
-Dental e-commerce single-seller pilot.
+Dental e-commerce pilot. The marketplace model is multi-supplier; see
+[docs/design/data-model.md](docs/design/data-model.md).
 
 Applications:
 - Customer Web: React, `apps/customer-web`
@@ -12,7 +25,9 @@ Applications:
 - Backend: Laravel
 - Database: MySQL
 
-No marketplace or supplier dashboard in the pilot.
+No marketplace or supplier dashboard in the pilot. Superseded for this repository: the supplier
+portal in `apps/supplier-web` is part of the product, and the marketplace preview was removed. See
+[docs/design/routes.md](docs/design/routes.md).
 
 ## 2. Source of Truth
 
@@ -82,13 +97,25 @@ Disclose all remaining blockers and limitations.
 Before using `READY_FOR_REVIEW`, apply the complete acceptance and delivery gate in [.agents/rules/global/01-agent-workflow.md](.agents/rules/global/01-agent-workflow.md#mandatory-first-pass-quality-and-delivery-gate). It is bounded by the explicit task authority and complements, rather than replaces, the Definition of Done.
 ## Mandatory reading and discovery
 
-Start with [docs/README.md](docs/README.md), the owner decisions, relevant F01–F14 source and S01–S05. Use the effective S01 v1.2 correction chain. Read the closest scoped AGENTS.md and applicable global and application rules. Explicitly read .agents/skills/<name>/SKILL.md and .agents/workflows/<name>.md when native discovery is unavailable.
+Start with [docs/README.md](docs/README.md) and the owner decisions. The F01–F14 sources, S01–S05 and the S01 v1.2 correction chain are not part of this repository; where they are absent, the documents under [docs/](docs/README.md) are what this tree is held to. Read the closest scoped AGENTS.md and applicable global and application rules. Explicitly read .agents/skills/<name>/SKILL.md and .agents/workflows/<name>.md when native discovery is unavailable.
 
-Use the simple monorepo and Laravel monolith with one MySQL database and independent React applications. Use Arabic for all progress updates, questions, and owner-facing communication. Use English for technical engineering instructions. Validate through automated checks. Preserve Flutter source, dependencies, rules and configuration.
+In this repository, use the simple monorepo with independent React applications on synthetic data; the Laravel monolith and the single MySQL database describe the wider project, not this tree. Use Arabic for all progress updates, questions, and owner-facing communication. Use English for technical engineering instructions. Validate through automated checks. Preserve Flutter source, dependencies, rules and configuration.
 
 ## Task review and Git handoff
 
-Apply the [global task workflow](.agents/rules/global/01-agent-workflow.md). Start with the [status](docs/development/PROJECT_STATUS.md), [task register](docs/development/TASK_REGISTER.md) and [review findings](docs/development/REVIEW_FINDINGS.md). The delivery handoff for the project owner is Arabic. Use English for code, identifiers, comments and technical instructions. Before each task, fetch and compare main, inspect open pull requests and branches, and confirm no concurrent work owns the same phase. Use one branch per phase. Submit every change through a pull request and wait for review before merge; never push directly to or merge into main. Follow the [12 December owner workflow direction](docs/governance/approvals/OWNER_DECISIONS_2026-12-12_F06_STAGE_3_BRANCH_SELECTION.md) and [controlled registers](docs/governance/foundation-registers.md). Affected-area automatic CI remains authorized; Foundation and operational checks remain gated. Run applicable local checks under the [Local-first Testing policy](docs/governance/foundation-registers.md#controlled-override--2026-12-06), report the exact commit and stop before the next phase until separately authorized.
+Apply the [global task workflow](.agents/rules/global/01-agent-workflow.md). The delivery handoff for the project owner is Arabic. Use English for code, identifiers, comments and technical instructions. Before each task, fetch and compare main, inspect open pull requests and branches, and confirm no concurrent work owns the same phase.
+
+Use one branch per phase, branched off main. Land work in this order:
+
+1. Push the branch and open a pull request against main. Never push directly to main.
+2. Wait for CI to be green. A red check, or one that did not run, is not a review.
+3. The pull request is independently reviewed before it merges. The review reads the diff and reports what it found; findings are fixed on the same branch, and the branch goes green again.
+4. Merge with a merge commit, never a squash, so the branch's commits stay in the history. Prefer the API merge endpoint, which records the pull request as merged; a local `--no-ff` merge followed by a push leaves the pull request reading as closed even though the work landed.
+5. Delete the branch after the merge.
+
+This is the workflow in force. An earlier version of this file said to never merge into main. That is no longer the rule: reviewed, green work is merged by whoever owns the repository, with a merge commit, and the branch is deleted afterwards. What has not changed is the bar: a pull request merges only when CI is green and it has been reviewed, and nobody force-pushes over someone else's work. A force-push is only ever acceptable on a branch nobody else has based work on, and even then ask first.
+
+Affected-area automatic CI remains authorized. Run the applicable local checks before pushing, and report the exact commit and the exact result of each check; never mark an unexecuted check as passed. The project status, task register and review findings registers are not part of this repository; [docs/development/TEST_EVIDENCE.md](docs/development/TEST_EVIDENCE.md) is the record of what each change was verified with, and [README.md](README.md) lists the checks available here.
 
 ## Flutter instruction scope
 

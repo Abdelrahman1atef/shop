@@ -6,8 +6,8 @@ apps. The owner asked for its routes and every link to them to be removed and fo
 serve their own routes only, so `#/market`, `#/market/item/...`, `#/market/cart`,
 `#/market/again`, `#/market/suppliers/...`, the supplier desk routes and the admin desk routes
 are no longer preview routes. No app renders a preview for them and no app links to one. An old
-bookmark now lands on whatever that app shows for a path it does not know: today the storefront
-home page and the staff overview, and each app's own not-found page wherever one exists. No
+bookmark now lands on whatever that app shows for a path it does not know: the storefront's
+not-found page, and the staff overview. No
 redirect was added, because a redirect would be a `#/market` route.
 
 ## What was removed
@@ -37,17 +37,11 @@ no route reaches it.
 (quoting per supplier, delivery grouped once per supplier, and the schema rejecting an
 invalid configuration).
 
-## Current app routes
+## Routes
 
-The apps serve their own routes only:
-
-- Storefront: home, collections, search, product, cart, checkout, orders, about and privacy.
-- Super admin: overview, products, packages, categories, reviews, orders, delivery zones,
-  accounting, banners, store pages and settings.
-- Supplier portal: overview, products, packages, categories, reviews, accounting and store
-  pages.
-
-See `packages/core/src/router/route_names.ts` for the single list of paths.
+The apps serve their own routes only. The full map, path by path, is in [routes.md](routes.md),
+and `packages/core/src/router/route_names.ts` is the single list of paths. This document does not
+repeat it, so the two cannot disagree.
 
 ## History
 
