@@ -99,7 +99,7 @@ npm run dev --workspace @shop/supplier-web   # http://localhost:5175/supplier/
 
 ## Start with a double-click
 
-On Windows, double-click `START_DEV.bat` in the repository root. It checks for Node.js and npm, installs dependencies only if `node_modules` is missing, starts `npm run dev` in a separate window unless port 5170 is already in use, waits up to 30 seconds for the server, then opens the customer, admin, and supplier apps in your default browser. If it times out, check the server window for errors and run the script again.
+On Windows, double-click `START_DEV.bat` in the repository root. It checks for Node.js and npm, installs dependencies only if `node_modules` is missing, starts `npm run dev` in a separate window unless port 5170 is already in use, waits up to 30 seconds for the server, then opens the customer, admin, and supplier apps in your default browser. If it times out, the server window stays open with the error output; fix the issue there and run the script again.
 
 ## Demo behaviour
 

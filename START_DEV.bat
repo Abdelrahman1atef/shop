@@ -41,7 +41,7 @@ for /l %%i in (1,1,30) do (
 )
 
 echo The dev server did not respond on port 5170 within 30 seconds.
-echo Check the "Shop dev server" window for errors, fix them, and run START_DEV.bat again.
+echo The server window stays open with the error output. Fix the issue there, then run START_DEV.bat again.
 pause
 exit /b 1
 
