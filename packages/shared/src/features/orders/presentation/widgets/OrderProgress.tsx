@@ -32,7 +32,7 @@ export function OrderProgress({
           <span className="pill Cancelled">{t("Cancelled")}</span>
         </div>
         <p className="muted">
-          {t("Cancelled on {{date}}", { date: date(order.cancelledAt) })}
+          {t("Cancelled on {{date}}.", { date: date(order.cancelledAt) })}
         </p>
         <small className="muted">
           {t("The order never shipped, and the stock went back.")}

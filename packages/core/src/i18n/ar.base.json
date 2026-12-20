@@ -362,7 +362,7 @@
   "Cancel order": "إلغاء الطلب",
   "Cancellation": "إلغاء",
   "Cancelled": "ملغي",
-  "Cancelled on {{date}}": "أُلغي في {{date}}",
+  "Cancelled on {{date}}.": "أُلغي في {{date}}.",
   "Check the date.": "راجع التاريخ.",
   "Complaint": "شكوى",
   "Complaint received": "تم استلام الشكوى",
