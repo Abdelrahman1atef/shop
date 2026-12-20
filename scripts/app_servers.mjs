@@ -20,10 +20,21 @@ export const APPS = [
 export const ORIGIN_PORT = 5170;
 
 const MAX_BODY_BYTES = 256 * 1024;
+const REQUEST_TIMEOUT_MS = 2_000;
+const GATE_TIMEOUT_MS = 20_000;
+const MAX_MODULE_REQUESTS = 40;
+const MAX_MODULE_DEPTH = 2;
 
 /** One GET against an app's own port. Resolves with status, content type and (capped) body. */
-function requestDevApp(app, path, timeoutMs = 2_000) {
+function requestDevApp(app, path, timeoutMs = REQUEST_TIMEOUT_MS) {
   return new Promise((resolve) => {
+    let settled = false;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(watchdog);
+      resolve(value);
+    };
     const request = httpRequest(
       {
         hostname: "127.0.0.1",
@@ -33,27 +44,42 @@ function requestDevApp(app, path, timeoutMs = 2_000) {
       },
       (response) => {
         let body = "";
+        let truncated = false;
         response.setEncoding("utf8");
         response.on("data", (chunk) => {
-          if (body.length < MAX_BODY_BYTES) body += chunk;
+          if (truncated) return;
+          body += chunk;
+          if (body.length > MAX_BODY_BYTES) {
+            // Keep whole lines: half a URL at the cap would read as a broken import.
+            truncated = true;
+            const cut = body.lastIndexOf("\n");
+            body = cut === -1 ? "" : body.slice(0, cut + 1);
+          }
         });
         response.on("end", () =>
-          resolve({
+          finish({
             status: response.statusCode,
             contentType: response.headers["content-type"] ?? "",
             body,
           }),
         );
         response.on("error", (error) =>
-          resolve({ error: error.code ?? error.message }),
+          finish({ error: error.code ?? error.message }),
         );
       },
     );
+    // An idle socket is caught by the socket timeout; a response that keeps trickling and
+    // never ends is caught only by this watchdog, so both have to give up.
+    const watchdog = setTimeout(
+      () => request.destroy(new Error("probe timed out")),
+      timeoutMs,
+    );
+    watchdog.unref?.();
     request.setTimeout(timeoutMs, () =>
       request.destroy(new Error("probe timed out")),
     );
     request.once("error", (error) =>
-      resolve({ error: error.code ?? error.message }),
+      finish({ error: error.code ?? error.message }),
     );
     request.end();
   });
@@ -67,10 +93,13 @@ function describeResponse(result) {
 
 const MODULE_SCRIPT =
   /<script[^>]+type=["']module["'][^>]*\ssrc=["']([^"']+)["']/gi;
-const VITE_CLIENT = /(^|\/)@(?:vite\/client|react-refresh)(?:[?#]|$)/;
+// Anything that belongs to Vite's own client graph rather than the app: the client, the
+// refresh preamble, virtual module ids and anything under node_modules. Matched by shape, not
+// by the client's current name, so a rename or a preamble with a src does not fool the gate.
+const NON_APP_SCRIPT =
+  /(^|\/)(?:@(?:vite|react-refresh|id)(?:\/|$)|node_modules\/)/;
 const JAVASCRIPT = /\b(?:javascript|ecmascript)\b/i;
 const MODULE_IMPORT = /(?:from\s*|import\s*|import\(\s*)["']([^"']+)["']/g;
-const MAX_FOLLOWED_IMPORTS = 15;
 const UNRESOLVED =
   /Failed to run dependency scan|The following dependencies are imported but could not be resolved|Failed to resolve import/i;
 const STALE_INSTALL_HINT =
@@ -78,14 +107,21 @@ const STALE_INSTALL_HINT =
 
 /**
  * The module the page itself loads. Vite injects its own client script into the head, so the
- * first module script in the HTML is not the app's entry; skip the client and the refresh
- * preamble and take the first script that is the app's own.
+ * first module script in the HTML is not the app's entry; take the first one that is the app's
+ * own.
  */
 function entryScript(html) {
   for (const match of html.matchAll(MODULE_SCRIPT)) {
-    if (!VITE_CLIENT.test(match[1])) return match[1];
+    if (!NON_APP_SCRIPT.test(match[1])) return match[1];
   }
   return null;
+}
+
+/** Same-origin module URLs a transformed module imports. */
+function importUrls(source) {
+  return [
+    ...new Set([...source.matchAll(MODULE_IMPORT)].map((match) => match[1])),
+  ].filter((url) => url.startsWith("/"));
 }
 
 /** The first concrete unresolved import in a child's output, if it names one. */
@@ -110,11 +146,11 @@ function unresolvedDetail(output) {
  */
 async function checkAppServes(app) {
   const shell = await requestDevApp(app, app.prefix);
-  if (
-    shell.error ||
-    shell.status !== 200 ||
-    !shell.contentType.includes("text/html")
-  )
+  if (shell.error)
+    throw new Error(
+      `${app.prefix} on port ${app.port} is not answering yet: ${shell.error}`,
+    );
+  if (shell.status !== 200 || !shell.contentType.includes("text/html"))
     throw new Error(
       `${app.prefix} answered ${describeResponse(shell)} instead of the HTML shell`,
     );
@@ -127,47 +163,74 @@ async function checkAppServes(app) {
     : app.prefix + script.replace(/^\/+/, "");
 
   const entry = await requestDevApp(app, entryPath);
-  if (
-    entry.error ||
-    entry.status !== 200 ||
-    !JAVASCRIPT.test(entry.contentType)
-  )
+  if (entry.error)
+    throw new Error(`entry module ${entryPath} did not answer: ${entry.error}`);
+  if (entry.status !== 200 || !JAVASCRIPT.test(entry.contentType))
     throw new Error(
       `entry module ${entryPath} answered ${describeResponse(entry)} instead of JavaScript. ${STALE_INSTALL_HINT}`,
     );
 
-  const imports = [
-    ...new Set(
-      [...entry.body.matchAll(MODULE_IMPORT)].map((match) => match[1]),
-    ),
-  ]
-    .filter((url) => url.startsWith("/"))
-    .slice(0, MAX_FOLLOWED_IMPORTS);
-  const results = await Promise.all(
-    imports.map(async (url) => ({ url, ...(await requestDevApp(app, url)) })),
-  );
-  const broken = results.find(
-    (result) =>
-      result.error ||
-      result.status !== 200 ||
-      result.contentType.includes("text/html"),
-  );
-  if (broken)
-    throw new Error(
-      `${broken.url} (imported by ${entryPath}) answered ${describeResponse(broken)} instead of a module. ${STALE_INSTALL_HINT}`,
+  // Walk the module graph the way a browser would, a bounded number of levels deep. A module
+  // that imports a broken module transforms fine itself, so a break only shows up where the
+  // broken module is fetched, one level below its importer.
+  const seen = new Set([entryPath]);
+  let frontier = [entry.body];
+  let budget = MAX_MODULE_REQUESTS;
+  for (
+    let depth = 1;
+    depth <= MAX_MODULE_DEPTH && frontier.length && budget > 0;
+    depth += 1
+  ) {
+    const urls = [...new Set(frontier.flatMap(importUrls))]
+      .filter((url) => !seen.has(url))
+      .slice(0, budget);
+    if (!urls.length) return;
+    for (const url of urls) seen.add(url);
+    budget -= urls.length;
+    const results = await Promise.all(
+      urls.map(async (url) => ({ url, ...(await requestDevApp(app, url)) })),
     );
+    const broken = results.find(
+      (result) =>
+        result.error ||
+        result.status !== 200 ||
+        result.contentType.includes("text/html"),
+    );
+    if (broken) {
+      if (broken.error)
+        throw new Error(`${broken.url} did not answer: ${broken.error}`);
+      throw new Error(
+        `${broken.url} (${depth} level${depth === 1 ? "" : "s"} below ${entryPath}) answered ${describeResponse(broken)} instead of a module. ${STALE_INSTALL_HINT}`,
+      );
+    }
+    frontier = results.map((result) => result.body);
+  }
 }
 
-/** Wait until every Vite dev server serves its own base path and its own modules. */
-export async function waitForDevApps(children, timeoutMs = 30_000) {
+/**
+ * Wait until every Vite dev server serves its own base path and its own modules. Readiness is
+ * decided by probing the server, never by what Vite prints: its banner is colourised and
+ * reworded between versions, and a banner proves nothing about whether imports resolve.
+ */
+export async function waitForDevApps(children, timeoutMs = GATE_TIMEOUT_MS) {
   const byName = new Map(children.map((entry) => [entry.app.name, entry]));
   const pending = new Map(
     APPS.map((app) => [app.name, { app, last: "not checked" }]),
   );
   const deadline = Date.now() + timeoutMs;
+  const timeoutError = () =>
+    new Error(
+      `Timed out waiting for Vite dev apps: ${[...pending.values()]
+        .map(
+          ({ app, last }) =>
+            `${app.name} ${app.prefix} on port ${app.port}: ${last}`,
+        )
+        .join("; ")}`,
+    );
 
   while (pending.size) {
     for (const [name, item] of pending) {
+      if (Date.now() >= deadline) throw timeoutError();
       const entry = byName.get(name);
       if (!entry) throw new Error(`No Vite process was started for ${name}`);
       if (entry.startupError) {
@@ -191,32 +254,24 @@ export async function waitForDevApps(children, timeoutMs = 30_000) {
           `${name} cannot resolve its imports: ${unresolvedDetail(entry.output)}. ${STALE_INSTALL_HINT}`,
         );
       }
-      if (!entry.viteReady) {
-        item.last = "Vite has not announced its expected local URL";
-        continue;
-      }
       try {
         await checkAppServes(item.app);
         pending.delete(name);
       } catch (error) {
+        // Anything short of a full module walk is retried until the deadline: a server that is
+        // still starting is not a broken app, and the deadline is what bounds the wait.
         item.last = error.message;
-        item.failures = (item.failures ?? 0) + 1;
-        if (item.failures >= 2)
-          throw new Error(
-            `${name} started but cannot serve its own modules: ${error.message}`,
-          );
       }
     }
-    if (!pending.size) return;
-    if (Date.now() >= deadline) {
-      const details = [...pending.values()]
-        .map(
-          ({ app, last }) =>
-            `${app.name} ${app.prefix} on port ${app.port}: ${last}`,
-        )
-        .join("; ");
-      throw new Error(`Timed out waiting for Vite dev apps: ${details}`);
+    if (!pending.size) {
+      const exited = children.find((entry) => entry.child.exitCode !== null);
+      if (exited)
+        throw new Error(
+          `${exited.app.name} exited after answering on port ${exited.app.port} (code ${exited.child.exitCode}), so something else is listening there`,
+        );
+      return;
     }
+    if (Date.now() >= deadline) throw timeoutError();
     await delay(250);
   }
 }
