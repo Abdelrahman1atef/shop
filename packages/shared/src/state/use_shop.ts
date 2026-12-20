@@ -54,3 +54,8 @@ export function useShopWarning() {
 export function useShopNotice() {
   return useShopStore((state) => state.notice);
 }
+
+/** The migration's review queue: every record it could not decide on its own. */
+export function useMigrationConflicts() {
+  return useShopStore((state) => state.migration);
+}

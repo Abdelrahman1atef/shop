@@ -12,6 +12,8 @@ export type ShopScreen =
 
 type ShopStore = {
   screen: ShopScreen;
+  /** The migration's conflict queue, for the admin's review screen. */
+  migration: import("../data/migration/migrate").MigrationReport | null;
   warning: string;
   notice: { text: string; failed?: boolean };
   send: (action: Action | "reset", message?: string) => boolean;
@@ -25,6 +27,7 @@ function current(): ShopScreen {
 
 export const useShopStore = create<ShopStore>()((set, get) => ({
   screen: current(),
+  migration: storage.migration(),
   warning: storage.warning(),
   notice: { text: "" },
   send(action, message = "") {
@@ -34,6 +37,7 @@ export const useShopStore = create<ShopStore>()((set, get) => ({
       storage.send(action, screen.shop);
       set({
         screen: current(),
+        migration: storage.migration(),
         warning: storage.warning(),
         notice: { text: message },
       });

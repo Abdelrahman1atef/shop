@@ -4,12 +4,13 @@ import { AppSwitch } from "@shop/core/ui";
 import { Dialog } from "@shop/shared/presentation/widgets/AppDialog";
 import { WorkspaceTitle } from "@shop/shared/presentation/widgets/WorkspaceTitle";
 import { accents } from "@shop/shared/domain/content";
-import { useShop } from "@shop/shared/state/use_shop";
+import { useMigrationConflicts, useShop } from "@shop/shared/state/use_shop";
 
 export function SettingsView() {
   const { t } = useLocale();
   const { shop, send, clear } = useShop();
   const [reset, confirm] = useState(false);
+  const migration = useMigrationConflicts();
   const close = () => {
     confirm(false);
     clear();
@@ -70,6 +71,34 @@ export function SettingsView() {
             </div>
           );
         })}
+        {migration && migration.conflicts.length > 0 && (
+          <div className="stack setting">
+            <strong>
+              {t("Migration review")} ({migration.conflicts.length})
+            </strong>
+            <p className="muted">
+              {t(
+                "These records came from the previous data and the marketplace preview. Each one needs a decision before it is used.",
+              )}
+            </p>
+            {migration.conflicts.map((conflict, index) => (
+              <div className="panel stack" key={index}>
+                <small>
+                  <bdi>{conflict.source}</bdi> → <bdi>{conflict.target}</bdi>
+                </small>
+                <small className="muted">{conflict.note}</small>
+                <div className="between">
+                  <span>
+                    {t("Kept")}: <bdi>{conflict.existing || "—"}</bdi>
+                  </span>
+                  <span>
+                    {t("Imported")}: <bdi>{conflict.imported || "—"}</bdi>
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
         <button className="secondary" onClick={() => confirm(true)}>
           {t("Reset demo data")}
         </button>
