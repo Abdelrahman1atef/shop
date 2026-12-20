@@ -5,6 +5,7 @@ import { offerId, type Offer } from "../../domain/offers";
 import { aggregateStage, deliveryFee, type Shipment, type ShipmentItem } from "../../domain/shipments";
 import type { Bundle } from "../../domain/bundles";
 import { samplePages } from "../pages";
+import { defaultHome } from "../../domain/home";
 import { sampleCategories } from "../seed";
 import {
   blueprint,
@@ -618,6 +619,7 @@ export function demoShop(options: DemoOptions = {}): Shop {
     categories,
     proposals: [],
     pages: samplePages(),
+    home: defaultHome(),
     accent: "Ocean",
     settings: { submissions: true, review: true, multiSupplierCart: true },
     saved: products.filter((product) => product.status === "Published").slice(0, 6).map((product) => product.id),

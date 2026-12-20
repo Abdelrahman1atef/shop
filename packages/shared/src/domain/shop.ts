@@ -9,6 +9,7 @@ import {
 } from "./content";
 import { coordinates, sampleZones, zonesSchema } from "./delivery";
 import { bundleProblems, bundleSchema } from "./bundles";
+import { defaultHome, homeSchema } from "./home";
 import { offerSchema } from "./offers";
 import { shipmentSchema } from "./shipments";
 import { supplierSchema } from "./suppliers";
@@ -247,6 +248,8 @@ export const shopSchema = z
     categories: z.array(categorySchema).min(1),
     proposals: z.array(proposal),
     pages: pagesSchema,
+    /** The home page the admin composes: which rows show, in what order, and what is in them. */
+    home: homeSchema.default(() => defaultHome()),
     accent: z.enum(accents),
     products: z.array(product),
     /** Sellable sets of several products; see domain/bundles.ts. */

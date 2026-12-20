@@ -59,6 +59,19 @@ export type Action =
   | { type: "decideChange"; role: "admin"; id: string; rejection?: string }
   | { type: "dismissChange"; role: "supplier"; id: string }
   | { type: "moveCategory"; role: "admin"; id: string; step: 1 | -1 }
+  | {
+      /** Saves one row of the storefront home page: its visibility, heading, size and content. */
+      type: "homeSection";
+      role: "admin";
+      section: HomeSection;
+    }
+  | {
+      /** Reorders the home page rows; the order in the shop is the order on the page. */
+      type: "moveHomeSection";
+      role: "admin";
+      id: HomeSectionId;
+      step: 1 | -1;
+    }
   | { type: "accent"; value: Accent }
   | { type: "save"; role: Role; data: Details; existing?: Version }
   | { type: "review"; role: Role; target: Version; approve: boolean; note?: string }
@@ -270,6 +283,11 @@ function publishChange(state: Shop, change: StoreChange, publish: boolean) {
     current
       ? current.version === item.version
       : item.version === 0 && item.id.startsWith("cat-"),
+  );
+  // A category is created with a real photo, never with one of the bundled sample images.
+  check(
+    item.version > 0 || typeof item.image === "string",
+    "Add an image for this category.",
   );
   check(
     !state.categories.some(
@@ -611,6 +629,43 @@ export function apply(current: Shop, action: Action): Shop {
       state.categories.splice(to, 0, category);
       break;
     }
+    case "homeSection": {
+      check(action.role === "admin", "Only an admin can change the home page.");
+      const result = homeSectionSchema.safeParse(action.section);
+      check(result.success, "Check the home page row.");
+      const section = result.data;
+      const index = state.home.sections.findIndex((row) => row.id === section.id);
+      check(index >= 0, "This row is no longer on the home page.");
+      check(
+        state.home.sections[index].version === section.version,
+        "This row changed. Reload it to continue.",
+      );
+      // A picked category or product has to exist; a stale pick is refused rather than stored
+      // and quietly dropped at render time.
+      check(
+        section.categories.every((id) =>
+          state.categories.some((category) => category.id === id),
+        ),
+        "Check the categories on this row.",
+      );
+      check(
+        section.products.every((id) =>
+          state.products.some((product) => product.id === id),
+        ),
+        "Check the products on this row.",
+      );
+      state.home.sections[index] = { ...section, version: section.version + 1 };
+      break;
+    }
+    case "moveHomeSection": {
+      check(action.role === "admin", "Only an admin can change the home page.");
+      const index = state.home.sections.findIndex((row) => row.id === action.id);
+      const to = index + action.step;
+      check(index >= 0 && to >= 0 && to < state.home.sections.length);
+      const [row] = state.home.sections.splice(index, 1);
+      state.home.sections.splice(to, 0, row);
+      break;
+    }
     case "zone": {
       const result = zoneSchema.safeParse(action.zone);
       check(
@@ -724,6 +779,12 @@ export function apply(current: Shop, action: Action): Shop {
         "Check the product details.",
       );
       const details = result.data;
+      // A new listing carries a real photo the seller uploaded; the bundled sample images are
+      // not offered anywhere in the editors any more.
+      check(
+        !!p || typeof details.image === "string",
+        "Add a photo for this product.",
+      );
       check(
         state.categories.some((c) => c.id === details.category),
         "Check the category details.",
