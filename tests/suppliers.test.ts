@@ -225,3 +225,91 @@ describe("SUPPLIER ownership preservation", () => {
     }
   });
 });
+
+describe("SUPPLIER return lifecycle", () => {
+  it("RETURN refuses a return dated before the shipment was delivered", () => {
+    const { shop, orderId } = deliveredOrder();
+    expect(() =>
+      apply(shop, {
+        type: "return",
+        role: "supplier",
+        supplier: "kelancare-supply",
+        orderId,
+        offerId: "D101@kelancare-supply",
+        quantity: 1,
+        reason: "Damaged pack",
+        date: "2026-11-30T10:00:00.000Z",
+      } as never),
+    ).toThrow(/before the shipment was delivered/);
+  });
+
+  it("RETURN frees the allowance again when a request is rejected", () => {
+    const { shop, orderId } = deliveredOrder();
+    const requested = apply(shop, {
+      type: "return",
+      role: "supplier",
+      supplier: "kelancare-supply",
+      orderId,
+      offerId: "D101@kelancare-supply",
+      quantity: 2,
+      reason: "Damaged pack",
+      date: "2026-12-06T10:00:00.000Z",
+    } as never);
+    const entry = requested.orders[0].shipments!.find(
+      (shipment) => shipment.supplier === "kelancare-supply",
+    )!.returns[0];
+    const rejected = apply(requested, {
+      type: "returnStatus",
+      role: "supplier",
+      supplier: "kelancare-supply",
+      orderId,
+      offerId: "D101@kelancare-supply",
+      sku: entry.sku,
+      at: entry.at,
+      status: "Rejected",
+    } as never);
+    const again = apply(rejected, {
+      type: "return",
+      role: "supplier",
+      supplier: "kelancare-supply",
+      orderId,
+      offerId: "D101@kelancare-supply",
+      quantity: 2,
+      reason: "Second attempt",
+      date: "2026-12-07T10:00:00.000Z",
+    } as never);
+    const shipment = again.orders[0].shipments!.find(
+      (candidate) => candidate.supplier === "kelancare-supply",
+    )!;
+    expect(shipment.returns.filter((row) => row.status !== "Rejected")).toHaveLength(1);
+    // The rejected request no longer counts against the allowance.
+    expect(supplierReport(again, "kelancare-supply").returnedUnits).toBe(2);
+  });
+
+  it("RETURN status only moves forward", () => {
+    const { shop, orderId } = deliveredOrder();
+    const requested = apply(shop, {
+      type: "return",
+      role: "supplier",
+      supplier: "kelancare-supply",
+      orderId,
+      offerId: "D101@kelancare-supply",
+      quantity: 1,
+      reason: "Damaged pack",
+      date: "2026-12-06T10:00:00.000Z",
+    } as never);
+    const entry = requested.orders[0].shipments![0].returns[0];
+    expect(() =>
+      apply(requested, {
+        type: "returnStatus",
+        role: "supplier",
+        supplier: "kelancare-supply",
+        orderId,
+        offerId: "D101@kelancare-supply",
+        sku: entry.sku,
+        at: entry.at,
+        status: "Received",
+      } as never),
+    ).toThrow(/does not follow/);
+  });
+});

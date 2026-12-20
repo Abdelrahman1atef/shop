@@ -82,6 +82,16 @@ export type Action =
     }
   | { type: "receive"; id: string; date: string }
   | {
+      type: "returnStatus";
+      role: "admin" | "supplier";
+      supplier: SupplierId;
+      orderId: string;
+      offerId: string;
+      sku: string;
+      at: string;
+      status: "Accepted" | "Rejected" | "Received";
+    }
+  | {
       type: "return";
       role: "admin" | "supplier";
       /** The supplier the acting workspace belongs to; admin acts on any shipment. */
@@ -691,12 +701,19 @@ export function apply(current: Shop, action: Action): Shop {
       );
       const window = supplier?.returnWindowDays ?? 14;
       const delivered = Date.parse(shipment.deliveredAt ?? order.date);
+      const at = Date.parse(action.date);
+      // The window opens at delivery and closes after the supplier's days; a return dated
+      // before delivery is refused rather than counted inside the window.
       check(
-        Date.parse(action.date) - delivered <= window * 24 * 60 * 60 * 1000,
+        at >= delivered,
+        "A return cannot be dated before the shipment was delivered.",
+      );
+      check(
+        at - delivered <= window * 24 * 60 * 60 * 1000,
         "The return window for this shipment has closed.",
       );
       const already = shipment.returns
-        .filter((entry) => entry.sku === item.sku)
+        .filter((entry) => entry.sku === item.sku && entry.status !== "Rejected")
         .reduce((sum, entry) => sum + entry.quantity, 0);
       check(
         Number.isInteger(action.quantity) &&
@@ -715,6 +732,31 @@ export function apply(current: Shop, action: Action): Shop {
           at: action.date,
         },
       ];
+      break;
+    }
+    case "returnStatus": {
+      const order = state.orders.find((candidate) => candidate.id === action.orderId);
+      check(order, "Order not found.");
+      const shipment = (order.shipments ?? []).find((candidate) =>
+        candidate.items.some((item) => item.offerId === action.offerId),
+      );
+      check(shipment, "This line is not on the order.");
+      check(
+        action.role === "admin" || shipment.supplier === action.supplier,
+        "This shipment belongs to another supplier.",
+      );
+      const entry = shipment.returns.find(
+        (candidate) =>
+          candidate.sku === action.sku && candidate.at === action.at,
+      );
+      check(entry, "Return request not found.");
+      // Requested → Accepted or Rejected, Accepted → Received.
+      check(
+        (entry.status === "Requested" && action.status !== "Received") ||
+          (entry.status === "Accepted" && action.status === "Received"),
+        "That return decision does not follow the last one.",
+      );
+      entry.status = action.status;
       break;
     }
     case "receive": {

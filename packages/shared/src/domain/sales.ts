@@ -75,6 +75,8 @@ export function supplierReport(shop: Shop, supplier: SupplierId, filters: Filter
   const orders: Order[] = [];
   let units = 0;
   let fees = 0;
+  let returns = 0;
+  let returnedUnits = 0;
   for (const order of shop.orders) {
     const day = order.date.slice(0, 10);
     if (
@@ -123,6 +125,13 @@ export function supplierReport(shop: Shop, supplier: SupplierId, filters: Filter
     amounts[stage] += value;
     dates.set(day, (dates.get(day) ?? 0) + value);
     fees += shipments.reduce((sum, shipment) => sum + shipment.deliveryFee, 0);
+    for (const shipment of shipments) {
+      for (const entry of shipment.returns) {
+        if (entry.status === "Rejected") continue;
+        returns += 1;
+        returnedUnits += entry.quantity;
+      }
+    }
     for (const item of items) {
       const entry = products.get(item.id) ?? { item, units: 0, value: 0 };
       const count = item.quantity * (item.packSize ?? 1);
@@ -139,6 +148,8 @@ export function supplierReport(shop: Shop, supplier: SupplierId, filters: Filter
     units,
     gross,
     fees,
+    returns,
+    returnedUnits,
     amounts,
     products: [...products.values()].sort((a, b) => b.value - a.value),
     dates: [...dates].sort(([a], [b]) => a.localeCompare(b)),

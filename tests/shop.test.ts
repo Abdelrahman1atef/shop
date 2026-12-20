@@ -8,6 +8,8 @@ import {
 } from "@shop/shared/domain/shop";
 import { apply, ShopError } from "@shop/shared/data/shop_commands";
 import { migrate } from "@shop/shared/data/migration/migrate";
+import { cartDeliveryFee } from "@shop/shared/domain/shipments";
+import { quote } from "@shop/shared/domain/delivery";
 const data: Details = {
   name: "New mask",
   stock: 2,
@@ -235,5 +237,58 @@ describe("Marketplace checkout", () => {
       expect(item.price).toBeGreaterThan(0);
       expect(item.sku).toContain(item.productId);
     }
+  });
+});
+
+describe("Multi-supplier cart setting", () => {
+  const addToCart = (shop: ReturnType<typeof migrate>["shop"], id: string, offerId: string) =>
+    apply(shop, { type: "quantity", id, value: 1, offerId } as never);
+
+  it("refuses a second supplier in the cart when the setting is off", () => {
+    const base = migrate(seed()).shop;
+    const single = {
+      ...base,
+      settings: { ...base.settings, multiSupplierCart: false },
+      cart: [{ id: "D101", quantity: 1, offerId: "D101@kelancare-supply" }],
+    };
+    expect(() => addToCart(single, "D102", "D102@nile-supply")).toThrow(
+      /one supplier/,
+    );
+    // The line that was already there is untouched.
+    expect(single.cart).toHaveLength(1);
+  });
+
+  it("allows a mixed cart and splits it into per-supplier shipments when on", () => {
+    const base = migrate(seed()).shop;
+    const mixed = {
+      ...base,
+      settings: { ...base.settings, multiSupplierCart: true },
+      cart: [{ id: "D101", quantity: 1, offerId: "D101@kelancare-supply" }],
+    };
+    const added = addToCart(mixed, "D102", "D102@nile-supply");
+    expect(added.cart).toHaveLength(2);
+    const order = apply(added, {
+      type: "checkout",
+      date: "2026-12-20T10:00:00.000Z",
+      delivery: {
+        recipient: "Nour",
+        phone: "+201000000000",
+        city: "Cairo",
+        district: added.zones[0].name,
+        address: "12 Nile Street",
+        notes: "",
+      },
+    } as never).orders[0];
+    expect(order.shipments).toHaveLength(2);
+    // The cart's total is the order's total.
+    // The same zone quote the checkout screen passes in.
+    const zone = quote(added.zones, "Egypt", "Cairo", added.zones[0].name).fee!;
+    const quoted = cartDeliveryFee(
+      added.cart,
+      added.products,
+      added.suppliers!,
+      zone,
+    );
+    expect(order.deliveryFee).toBe(quoted.fee);
   });
 });

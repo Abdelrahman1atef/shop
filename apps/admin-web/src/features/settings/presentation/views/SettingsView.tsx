@@ -34,11 +34,13 @@ export function SettingsView() {
             ))}
           </div>
         </div>
-        {(["submissions", "review"] as const).map((key) => {
+        {(["submissions", "review", "multiSupplierCart"] as const).map((key) => {
           const title = t(
             key === "submissions"
               ? "Allow supplier submissions"
-              : "Require admin approval",
+              : key === "review"
+                ? "Require admin approval"
+                : "Allow ordering from more than one supplier",
           );
           const enabled = shop.settings[key];
           return (
@@ -49,7 +51,9 @@ export function SettingsView() {
                   {t(
                     key === "submissions"
                       ? "Pausing blocks new submissions and supplier edits. Published products remain on sale."
-                      : "Applies to products, categories and store content. When off, new submissions publish immediately. Pending changes still need a decision.",
+                      : key === "review"
+                        ? "Applies to products, categories and store content. When off, new submissions publish immediately. Pending changes still need a decision."
+                        : "When off, a cart can hold items from one supplier only. When on, one order can carry several suppliers, each with its own delivery fee.",
                   )}
                 </p>
               </div>
