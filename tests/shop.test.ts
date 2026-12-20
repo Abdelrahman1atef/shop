@@ -192,7 +192,7 @@ describe("Marketplace checkout", () => {
         recipient: "Nour",
         phone: "+201000000000",
         city: "Cairo",
-        district: shop.zones[0].districts?.[0] ?? "Nasr City",
+        district: shop.zones[0].name,
         address: "12 Nile Street",
         notes: "",
       },
