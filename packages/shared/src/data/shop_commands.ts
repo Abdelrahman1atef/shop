@@ -41,9 +41,9 @@ export type Action =
   | { type: "moveCategory"; role: "admin"; id: string; step: 1 | -1 }
   | { type: "accent"; value: Accent }
   | { type: "save"; role: Role; data: Details; existing?: Version }
-  | { type: "review"; target: Version; approve: boolean; note?: string }
-  | { type: "visibility"; target: Version }
-  | { type: "setting"; key: keyof Shop["settings"]; value: boolean }
+  | { type: "review"; role: Role; target: Version; approve: boolean; note?: string }
+  | { type: "visibility"; role: Role; target: Version }
+  | { type: "setting"; role: Role; key: keyof Shop["settings"]; value: boolean }
   | { type: "favorite"; id: string }
   | { type: "zone"; role: "admin"; zone: Zone }
   | {
@@ -309,9 +309,11 @@ export function apply(current: Shop, action: Action): Shop {
       check(accents.includes(action.value));
       state.accent = action.value;
       break;
-    case "setting":
+    case "setting": {
+      check(action.role === "admin", "Only an admin can change store settings.");
       settings[action.key] = action.value;
       break;
+    }
     case "save": {
       const p = action.existing ? find(state, action.existing) : undefined;
       check(!p || action.role === "admin" || p.owner === "supplier");
@@ -375,6 +377,7 @@ export function apply(current: Shop, action: Action): Shop {
       break;
     }
     case "review": {
+      check(action.role === "admin", "Only an admin can decide a submission.");
       const p = find(state, action.target);
       check(p.status === "Pending");
       p.status = action.approve ? "Published" : "Rejected";
@@ -383,6 +386,7 @@ export function apply(current: Shop, action: Action): Shop {
       break;
     }
     case "visibility": {
+      check(action.role === "admin", "Only an admin can change product visibility.");
       const p = find(state, action.target);
       check(p.status === "Hidden" || p.status === "Published");
       p.status = p.status === "Hidden" ? "Published" : "Hidden";

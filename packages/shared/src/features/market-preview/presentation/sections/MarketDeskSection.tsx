@@ -32,14 +32,12 @@ import {
   useLoading,
   Variant,
 } from "../widgets/market";
-import { Directory } from "./DirectorySection";
 import { useLocale } from "@shop/core/i18n";
 import { Records } from "../widgets/Records";
 import "../styles/market-desk.css";
 
 const tabs = {
   home: ["Overview", LayoutDashboard],
-  people: ["People", Users],
   applications: ["Marketplace", Store],
   catalog: ["Catalog", Boxes],
   orders: ["Commerce", Truck],
@@ -55,20 +53,19 @@ const tabs = {
   delivery: ["Delivery", Truck],
   store: ["Storefront", Store],
   customers: ["Customers", Users],
-  team: ["Team", Users],
   reports: ["Reports", ChartColumn],
   support: ["Support", LifeBuoy],
 } as const;
 type Tab = keyof typeof tabs;
 const adminTabs: Tab[][] = [
-  ["home", "people", "applications"],
+  ["home", "applications"],
   ["catalog", "orders", "finance"],
   ["marketing", "content", "operations", "governance"],
 ];
 const supplierTabs: Tab[][] = [
   ["home", "products", "inventory", "pricing"],
   ["orders", "returns", "delivery", "store", "customers"],
-  ["finance", "team", "reports", "support"],
+  ["finance", "reports", "support"],
 ];
 export function MarketDesk({
   admin = false,
@@ -156,10 +153,6 @@ export function MarketDesk({
             <Overview seller={scope} />
           ) : id === "orders" || id === "returns" ? (
             <Fulfillment seller={scope} />
-          ) : id === "team" || id === "people" ? (
-            <Directory
-              organization={admin ? undefined : suppliers[seller].name}
-            />
           ) : id === "finance" || id === "reports" ? (
             <Statements seller={scope} />
           ) : (
@@ -196,20 +189,17 @@ function Overview({ seller }: { seller?: number }) {
       ).length,
       "orders",
     ],
-    admin
-      ? [
-          "Supplier applications",
-          Object.values(data.applications).filter((s) => s === "Pending")
-            .length,
-          "applications",
-        ]
+    ...(admin
+      ? []
       : [
-          "Low stock",
-          catalog.filter(
-            (p) => quote(data, defaultChoice(p.id, seller)).stock < 5,
-          ).length,
-          "inventory",
-        ],
+          [
+            "Low stock",
+            catalog.filter(
+              (p) => quote(data, defaultChoice(p.id, seller)).stock < 5,
+            ).length,
+            "inventory",
+          ] as [string, number, string],
+        ]),
     [
       admin ? "Catalog reviews" : "Rejected submissions",
       review.length,
@@ -235,19 +225,6 @@ function Overview({ seller }: { seller?: number }) {
       <div className="mk-split">
         <section className="mk-panel stack">
           <h2>{t("Needs attention")}</h2>
-          {admin &&
-            Object.entries(data.applications)
-              .filter(([, s]) => s === "Pending")
-              .map(([name]) => (
-                <a
-                  className="mk-row"
-                  href={market + "/applications"}
-                  key={name}
-                >
-                  {name}
-                  <strong>{t("Verify documents")}</strong>
-                </a>
-              ))}
           {all
             .filter((g) =>
               ["New", "Delayed", "Ready to ship"].includes(g.stage),

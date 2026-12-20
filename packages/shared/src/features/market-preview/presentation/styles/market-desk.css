@@ -35,7 +35,7 @@
   color: var(--on-inverse);
   border-radius: var(--radius);
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   padding: 12px;
 }
 .mk-tasks a {

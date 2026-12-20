@@ -8,13 +8,7 @@ import {
   suppliers,
   type Choice,
 } from "../../data/model/responses/market_preview";
-import {
-  Badge,
-  useMarket,
-  market,
-  Selector,
-  Variant,
-} from "../widgets/market";
+import { useMarket, market, Selector, Variant } from "../widgets/market";
 import { useLocale } from "@shop/core/i18n";
 import { MarketDesk } from "../sections/MarketDeskSection";
 import { Records } from "../widgets/Records";
@@ -68,34 +62,8 @@ function Profile({ seller }: { seller: number }) {
   const { data, update } = useMarket();
   const { t } = useLocale();
   const profile = data.profiles[seller];
-  const name = suppliers[seller].name;
-  const status = data.applications[name];
   return (
     <>
-      <section className="mk-panel stack">
-        <div className="between">
-          <h2>{t("Supplier onboarding")}</h2>
-          {status && <Badge status={status} />}
-        </div>
-        <p>
-          {name} · {t("Business registration")} · {t("Tax document")} ·{" "}
-          {t("Device documentation")}
-        </p>
-        {data.feedback[name] && <p>{data.feedback[name]}</p>}
-        {(!status || status === "Rejected") && (
-          <button
-            className="secondary"
-            onClick={() =>
-              update((d) => {
-                d.applications[name] = "Pending";
-                delete d.feedback[name];
-              }, "Submitted for review")
-            }
-          >
-            {t("Submit sample documents")}
-          </button>
-        )}
-      </section>
       <form
         className="mk-panel stack"
         onSubmit={(e) => {

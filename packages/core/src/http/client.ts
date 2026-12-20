@@ -3,7 +3,6 @@ import type { z } from "zod";
 import { apiConfig } from "./config";
 import { envelopeSchema } from "./generic_response";
 import type { ApiConsumer, RequestOptions } from "./api_consumer";
-import { attachAuthInterceptor } from "./interceptors/auth.interceptor";
 import { attachRetryInterceptor } from "./interceptors/retry.interceptor";
 import { err, ok, type AsyncResult } from "../result/result";
 import { failure } from "../result/failure";
@@ -15,7 +14,6 @@ export function createHttpClient(baseUrl: string = apiConfig.baseUrl): AxiosInst
     timeout: apiConfig.timeoutMs,
     headers: { Accept: "application/json" },
   });
-  attachAuthInterceptor(client);
   attachRetryInterceptor(client);
   return client;
 }

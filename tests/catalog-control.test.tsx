@@ -213,6 +213,7 @@ it("honors pause, immediate publication, duplicates, stale proposals and repeate
   } as const;
   const pause = apply(current, {
     type: "setting",
+    role: "admin",
     key: "submissions",
     value: false,
   });
@@ -220,6 +221,7 @@ it("honors pause, immediate publication, duplicates, stale proposals and repeate
   expect(() => apply(pause, page)).toThrow(/paused/);
   const immediate = apply(current, {
     type: "setting",
+    role: "admin",
     key: "review",
     value: false,
   });
@@ -280,7 +282,7 @@ it("keeps older submissions in review when automatic publication is enabled", ()
   } as const;
   store.send(change, shop);
   store.send(
-    { type: "setting", key: "review", value: false },
+    { type: "setting", role: "admin", key: "review", value: false },
     store.snapshot(),
   );
   const current = store.snapshot();

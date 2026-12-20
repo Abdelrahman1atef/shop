@@ -210,15 +210,7 @@ export const previewSchema = z.object({
       note: z.string(),
     }),
   ),
-  applications: records(status),
-  feedback: records(z.string()).default({}),
   drafts: records(records(z.string())).default({}),
-  accounts: records(z.string()),
-  memberships: records(z.string()),
-  permissions: records(z.array(z.string())),
-  invitations: z.array(
-    z.object({ organization: z.string(), role: z.string() }),
-  ),
   returns: records(z.string()),
   log: z.array(
     z.object({ scope: z.string(), action: z.string(), target: z.string() }),
@@ -228,7 +220,6 @@ export const previewSchema = z.object({
   alerts: records(amount),
   reminders: records(z.string()),
   lists: records(z.array(choice)),
-  requests: records(z.string()),
   recent: z.array(product),
 });
 export type Preview = z.infer<typeof previewSchema>;
@@ -288,7 +279,6 @@ export function samplePreview(): Preview {
     })),
     offers: {},
     drafts: {},
-    feedback: {},
     submissions: suppliers.map((_, seller) => ({
       seller,
       name: "Flex file " + (seller + 20),
@@ -301,16 +291,6 @@ export function samplePreview(): Preview {
       status: "Rejected",
       note: "Specify the taper.",
     })),
-    applications: {
-      "Alex Dental": "Pending",
-      "Pearl Depot": "Rejected",
-      "Sinai Med": "Pending",
-      "Oral Plus": "Approved",
-    },
-    accounts: {},
-    memberships: {},
-    permissions: {},
-    invitations: [],
     returns: {},
     log: [],
     favorites: [0],
@@ -321,7 +301,6 @@ export function samplePreview(): Preview {
       "Monthly supplies": [defaultChoice(1), defaultChoice(4)],
       "Room 2": [defaultChoice()],
     },
-    requests: {},
     recent: [],
   };
 }

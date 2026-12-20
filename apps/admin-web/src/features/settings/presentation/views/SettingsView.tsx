@@ -57,7 +57,10 @@ export function SettingsView() {
                 label={title}
                 checked={enabled}
                 onChange={(value) =>
-                  send({ type: "setting", key, value }, "Settings updated")
+                  send(
+                    { type: "setting", role: "admin", key, value },
+                    "Settings updated",
+                  )
                 }
               />
             </div>

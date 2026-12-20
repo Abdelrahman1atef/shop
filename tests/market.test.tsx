@@ -169,29 +169,6 @@ it("takes a proposal through catalog review without publishing a new product", a
   });
   expect(catalog.some((p) => p.name === "Specimen")).toBe(false);
 });
-it("requires verification and separates account and membership state", async () => {
-  mount("admin", "/applications");
-  expect(screen.getByText(/Loading preview/)).toBeTruthy();
-  fireEvent.click(await screen.findByText("Alex Dental"));
-  expect(button("Approve").hasAttribute("disabled")).toBe(true);
-  within(screen.getByRole("dialog"))
-    .getAllByRole("checkbox")
-    .forEach((el) => fireEvent.click(el));
-  click("Approve");
-  expect(snapshot().applications["Alex Dental"]).toBe("Approved");
-  mount("admin", "/people");
-  await screen.findByText("Nour");
-  fill("Search Users & permissions", "Dr Salma");
-  const rows = screen.getAllByRole("button", { name: "Dr Salma" });
-  expect(rows).toHaveLength(2);
-  fireEvent.click(rows[1]);
-  fill("Membership", "Suspended");
-  expect(screen.getByLabelText("Purchase").hasAttribute("disabled")).toBe(true);
-  expect(snapshot().accounts).toEqual({});
-  click("Close");
-  fill("Search Users & permissions", "none");
-  expect(screen.getByText("No matching records.")).toBeTruthy();
-});
 it("supports Arabic, empty lists, invalid links and recovery from damaged sample data", async () => {
   localStorage.setItem(key, "broken");
   mount("store");
@@ -209,22 +186,7 @@ it("supports Arabic, empty lists, invalid links and recovery from damaged sample
   mount("store", "/item/invalid");
   expect(screen.getByRole("alert").textContent).toBe("Product unavailable");
 });
-it("shares application feedback and saves an unfinished draft for just one seller", async () => {
-  mount("supplier", "/store");
-  fireEvent.click(await screen.findByText("Submit sample documents"));
-  mount("admin", "/applications");
-  const apps = await screen.findByRole("heading", {
-    name: /Supplier applications/,
-  });
-  fireEvent.click(
-    within(apps.closest("section")!).getByRole("button", {
-      name: "Nile Supply",
-    }),
-  );
-  fill("Feedback for supplier", "Missing page");
-  click("Reject");
-  mount("supplier", "/store");
-  expect(await screen.findByText("Missing page")).toBeTruthy();
+it("saves an unfinished draft for just one seller", async () => {
   mount("supplier", "/products");
   fireEvent.click(await screen.findByText("Submit new product"));
   fill("Product name", "Unfinished");
@@ -235,7 +197,66 @@ it("shares application feedback and saves an unfinished draft for just one selle
     false,
   );
 });
-it("tracks an exact offer, schedules reminders and previews team purchasing without placing orders", () => {
+it("returns a catalog rejection note to the supplier that submitted it", async () => {
+  mount("supplier", "/products");
+  fireEvent.click(await screen.findByText("Submit new product"));
+  for (const field of [
+    "Product name",
+    "Brand",
+    "Category",
+    "Specifications",
+    "Manufacturer reference",
+    "Device document reference",
+  ])
+    fill(field, "Second file");
+  fill("GTIN", "01234567891299");
+  click("Submit for review");
+  mount("admin", "/catalog");
+  fireEvent.click(await screen.findByRole("button", { name: "Second file" }));
+  fill("Feedback for supplier", "Wrong taper");
+  click("Reject");
+  expect(snapshot().submissions[0]).toMatchObject({
+    status: "Rejected",
+    note: "Wrong taper",
+  });
+  mount("supplier", "/products");
+  const history = await screen.findByRole("heading", {
+    name: /Approval history/,
+  });
+  fireEvent.click(
+    within(history.closest("section")!).getByRole("button", {
+      name: "Second file",
+    }),
+  );
+  expect(
+    within(screen.getByRole("dialog")).getByText(/Wrong taper/),
+  ).toBeTruthy();
+});
+it("searches records and reports an empty state", async () => {
+  mount("admin", "/catalog");
+  await screen.findByRole("heading", { name: /Catalog reviews/ });
+  fill("Search Catalog reviews", "Flex file 21");
+  expect(screen.queryByRole("button", { name: "Flex file 20" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Flex file 21" })).toBeTruthy();
+  fill("Search Catalog reviews", "nothing here");
+  expect(screen.getByText("No matching records.")).toBeTruthy();
+});
+it("lists the suppliers for oversight on the admin marketplace tab", async () => {
+  mount("admin", "/applications");
+  const heading = await screen.findByRole("heading", { name: /Suppliers/ });
+  expect(
+    screen.queryByRole("heading", { name: /Supplier applications/ }),
+  ).toBeNull();
+  const section = heading.closest("section")!;
+  expect(within(section).getAllByRole("button")).toHaveLength(3);
+  fireEvent.click(within(section).getByRole("button", { name: "Nile Supply" }));
+  expect(
+    within(screen.getByRole("dialog"))
+      .getByRole("link", { name: "View store" })
+      .getAttribute("href"),
+  ).toBe("/#/market/suppliers/0");
+});
+it("tracks an exact offer, schedules reminders and previews clinic lists without placing orders", () => {
   mount("store", "/item/0-2-2-0-1");
   click("Track price");
   fill("Target price (EGP)", "2999.50");
@@ -250,9 +271,7 @@ it("tracks an exact offer, schedules reminders and previews team purchasing with
   mount("store", "/compare/0-2-2-0-1");
   fireEvent.click(screen.getByLabelText("Show differences"));
   mount("store", "/clinic");
-  click("Request approval");
-  click("Approve");
-  expect(snapshot().requests["Monthly supplies"]).toBe("Approved");
+  expect(screen.getByText("Monthly supplies")).toBeTruthy();
   expect(snapshot().orders).toHaveLength(4);
 });
 it("limits a return to one delivered item and shares the dispute state", async () => {

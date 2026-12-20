@@ -27,7 +27,12 @@ describe("Demo catalog", () => {
     const pending = apply(seed(), submit);
     const target = pending.products[0];
     expect(target.status).toBe("Pending");
-    const approve = { type: "review", target, approve: true } as const;
+    const approve = {
+      type: "review",
+      role: "admin",
+      target,
+      approve: true,
+    } as const;
     const result = apply(pending, approve);
     expect(result.products[0].status).toBe("Published");
     expect(() => apply(result, approve)).toThrow(ShopError);
@@ -36,10 +41,34 @@ describe("Demo catalog", () => {
         .status,
     ).toBe("Pending");
   });
+  it("refuses review, visibility and settings from a supplier role", () => {
+    const pending = apply(seed(), submit);
+    const target = pending.products[0];
+    expect(() =>
+      apply(pending, {
+        type: "review",
+        role: "supplier",
+        target,
+        approve: true,
+      }),
+    ).toThrow(ShopError);
+    expect(() =>
+      apply(pending, { type: "visibility", role: "supplier", target }),
+    ).toThrow(ShopError);
+    expect(() =>
+      apply(pending, {
+        type: "setting",
+        role: "supplier",
+        key: "review",
+        value: false,
+      }),
+    ).toThrow(ShopError);
+  });
   it("allows correction after rejection", () => {
     const pending = apply(seed(), submit);
     const rejected = apply(pending, {
       type: "review",
+      role: "admin",
       target: pending.products[0],
       approve: false,
       note: "Change name",
@@ -52,6 +81,7 @@ describe("Demo catalog", () => {
   it("allows automatic publishing while retaining the existing queue", () => {
     const shop = apply(seed(), {
       type: "setting",
+      role: "admin",
       key: "review",
       value: false,
     });
@@ -64,6 +94,7 @@ describe("Demo catalog", () => {
   it("pauses submissions and edits while admin can still publish", () => {
     const shop = apply(seed(), {
       type: "setting",
+      role: "admin",
       key: "submissions",
       value: false,
     });
@@ -89,7 +120,7 @@ describe("Demo catalog", () => {
     const target = shop.products.find(
       (p) => p.owner === "supplier" && p.status === "Published",
     )!;
-    const hidden = apply(shop, { type: "visibility", target });
+    const hidden = apply(shop, { type: "visibility", role: "admin", target });
     expect(() =>
       apply(hidden, {
         ...submit,
@@ -131,6 +162,7 @@ describe("Demo orders", () => {
     ).toThrow(ShopError);
     const hidden = apply(shop, {
       type: "visibility",
+      role: "admin",
       target: shop.products.find((p) => p.id === "D103")!,
     });
     expect(() => apply(hidden, checkout)).toThrow(ShopError);

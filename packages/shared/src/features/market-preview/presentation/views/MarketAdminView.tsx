@@ -15,14 +15,14 @@ const groups: Record<string, string[]> = {
   ],
   content: ["Articles", "Workshops", "Store pages"],
   operations: ["Delivery zones", "Coverage", "Support"],
-  governance: ["Permissions", "Settings", "Activity history"],
+  governance: ["Settings", "Activity history"],
 };
 export function MarketAdminView() {
   return (
     <MarketDesk admin>
       {(page) =>
         page === "applications" ? (
-          <Applications />
+          <Suppliers />
         ) : page === "catalog" ? (
           <Catalog />
         ) : (
@@ -34,38 +34,13 @@ export function MarketAdminView() {
 }
 function Decision({
   decide,
-  verification = false,
 }: {
   decide: (approve: boolean, note: string) => void;
-  verification?: boolean;
 }) {
   const { t } = useLocale();
   const [note, write] = useState("");
-  const [checked, set] = useState<string[]>([]);
-  const documents = [
-    "Business registration",
-    "Tax document",
-    "Device documentation",
-  ];
   return (
     <div className="stack">
-      {verification &&
-        documents.map((doc, i) => (
-          <label key={doc}>
-            <input
-              type="checkbox"
-              checked={checked.includes(doc)}
-              onChange={(e) =>
-                set(
-                  e.target.checked
-                    ? [...checked, doc]
-                    : checked.filter((v) => v !== doc),
-                )
-              }
-            />{" "}
-            {t(doc)} · DEMO-0{i + 1}
-          </label>
-        ))}
       <label className="stack">
         {t("Feedback for supplier")}
         <textarea
@@ -75,11 +50,7 @@ function Decision({
         />
       </label>
       <div className="mk-actions">
-        <button
-          className="primary"
-          disabled={verification && checked.length !== documents.length}
-          onClick={() => decide(true, note)}
-        >
+        <button className="primary" onClick={() => decide(true, note)}>
           {t("Approve")}
         </button>
         <button
@@ -93,51 +64,24 @@ function Decision({
     </div>
   );
 }
-function Applications() {
-  const { data, update } = useMarket();
+function Suppliers() {
+  const { data } = useMarket();
   const { t } = useLocale();
   return (
-    <>
-      <Records
-        title="Supplier applications"
-        rows={Object.entries(data.applications).map(([name, status], i) => ({
-          id: name,
-          name,
-          status,
-          detail: "APP-10" + i + " · " + t("Cairo"),
-          view:
-            status === "Pending" ? (
-              <Decision
-                verification
-                decide={(approve, note) =>
-                  update((d) => {
-                    const action = approve ? "Approved" : "Rejected";
-                    d.applications[name] = action;
-                    d.feedback[name] = note;
-                    d.log.unshift({ action, scope: "Kelancare", target: name });
-                  }, "Review saved")
-                }
-              />
-            ) : (
-              <p>{data.feedback[name] || t("Review completed")}</p>
-            ),
-        }))}
-      />
-      <Records
-        title="Suppliers"
-        rows={suppliers.map((s, i) => ({
-          id: s.name,
-          name: s.name,
-          status: "Active",
-          detail: "★ " + s.rating + " · " + t(data.profiles[i].area),
-          view: (
-            <a className="text-link" href={"/#/market/suppliers/" + i}>
-              {t("View store")}
-            </a>
-          ),
-        }))}
-      />
-    </>
+    <Records
+      title="Suppliers"
+      rows={suppliers.map((s, i) => ({
+        id: s.name,
+        name: s.name,
+        status: "Active",
+        detail: "★ " + s.rating + " · " + t(data.profiles[i].area),
+        view: (
+          <a className="text-link" href={"/#/market/suppliers/" + i}>
+            {t("View store")}
+          </a>
+        ),
+      }))}
+    />
   );
 }
 function Catalog() {
@@ -224,7 +168,7 @@ function Modules({ page }: { page: string }) {
         rows={groups[page].map((name, i) => ({
           id: String(i),
           name: t(name),
-          status: i ? "Active" : "Pending",
+          status: "Active",
           detail: t(["Spring collection", "Clinic essentials", "Cairo"][i % 3]),
           view: <p>{t("Design sample · No changes will be published.")}</p>,
         }))}

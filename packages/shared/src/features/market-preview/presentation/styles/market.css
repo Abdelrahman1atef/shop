@@ -143,8 +143,7 @@
 .mk :is(summary, select) {
   cursor: pointer;
 }
-.mk-fields,
-.mk-permissions {
+.mk-fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
   gap: var(--space);

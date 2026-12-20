@@ -80,7 +80,7 @@ export function OverviewView({ role }: { role: Role }) {
           onCreated={() => open(null)}
         />
       )}
-      {reject && <RejectProductDialog product={reject} close={close} />}
+      {reject && <RejectProductDialog product={reject} role={role} close={close} />}
     </>
   );
 }
