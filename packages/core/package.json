@@ -4,9 +4,29 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./*": "./src/*",
+    "./i18n": {
+      "types": "./src/i18n/index.js",
+      "default": "./src/i18n/index.ts"
+    },
+    "./ui": {
+      "types": "./src/ui/index.js",
+      "default": "./src/ui/index.ts"
+    },
     "./theme/tokens.css": "./src/theme/tokens.css",
-    "./theme/base.css": "./src/theme/base.css"
+    "./theme/base.css": "./src/theme/base.css",
+    "./*.json": {
+      "types": "./src/*.json",
+      "default": "./src/*.json"
+    },
+    "./*": {
+      "types": [
+        "./src/*.ts",
+        "./src/*.tsx",
+        "./src/*/index.ts",
+        "./src/*/index.tsx"
+      ],
+      "default": "./src/*"
+    }
   },
   "dependencies": {
     "axios": "1.22.0",

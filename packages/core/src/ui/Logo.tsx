@@ -4,13 +4,13 @@ export function Logo({ href = "/" }: { href?: string } = {}) {
       <img
         width="158"
         height="40"
-        src="/brand/kelancare-lockup.svg"
+        src={`${import.meta.env.BASE_URL}brand/kelancare-lockup.svg`}
         alt="Kelancare"
       />
       <img
         width="158"
         height="40"
-        src="/brand/kelancare-lockup-white.svg"
+        src={`${import.meta.env.BASE_URL}brand/kelancare-lockup-white.svg`}
         alt="Kelancare"
       />
     </a>

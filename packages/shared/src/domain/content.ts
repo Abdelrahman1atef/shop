@@ -54,7 +54,7 @@ export function contentLabel(
     : pages[page][language].title;
 }
 export function bannerArt(id: ContentId) {
-  return "/" + (id.startsWith("banner-") ? "hero" : id) + ".png";
+  return `${import.meta.env.BASE_URL}${id.startsWith("banner-") ? "hero" : id}.png`;
 }
 export const accents = ["Ocean", "Teal", "Iris"] as const;
 export type Accent = (typeof accents)[number];

@@ -7,41 +7,168 @@
  *   node scripts/serve-all.mjs --preview  built output from apps/<app>/dist behind the router
  */
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
-import { APPS, ORIGIN_PORT, startPreviewServer, startProxy, stopServers } from "./app_servers.mjs";
+import { existsSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  APPS,
+  ORIGIN_PORT,
+  startPreviewServer,
+  startProxy,
+  stopServers,
+  waitForDevApps,
+} from "./app_servers.mjs";
 
 const preview = process.argv.includes("--preview");
 
 if (preview) {
   for (const app of APPS) {
-    if (!existsSync(new URL(`../apps/${app.name}/dist/index.html`, import.meta.url).pathname)) {
-      console.error(`apps/${app.name}/dist is missing. Run "npm run build" first.`);
+    if (
+      !existsSync(
+        fileURLToPath(
+          new URL(`../apps/${app.name}/dist/index.html`, import.meta.url),
+        ),
+      )
+    ) {
+      console.error(
+        `apps/${app.name}/dist is missing. Run "npm run build" first.`,
+      );
       process.exit(1);
     }
   }
   const servers = [];
   for (const app of APPS) servers.push(await startPreviewServer(app));
   servers.push(await startProxy());
-  console.log(`preview: http://localhost:${ORIGIN_PORT}/  |  /admin/  |  /supplier/`);
+  console.log(
+    `preview: http://localhost:${ORIGIN_PORT}/  |  /admin/  |  /supplier/`,
+  );
   process.on("SIGINT", async () => {
     await stopServers(servers);
     process.exit(0);
   });
 } else {
-  const children = APPS.map((app) =>
-    spawn("npx", ["vite", "--port", String(app.port), "--strictPort"], {
-      cwd: new URL(`../apps/${app.name}/`, import.meta.url).pathname,
-      stdio: "inherit",
-      shell: false,
-    }),
-  );
-  const proxy = await startProxy();
-  console.log(`dev: http://localhost:${ORIGIN_PORT}/  |  /admin/  |  /supplier/`);
-  const stop = async () => {
-    for (const child of children) child.kill("SIGTERM");
-    await stopServers([proxy]);
-    process.exit(0);
-  };
-  process.on("SIGINT", stop);
-  process.on("SIGTERM", stop);
+  async function stopChildren(children) {
+    for (const { child } of children) {
+      if (child.exitCode === null) child.kill("SIGTERM");
+    }
+    await Promise.all(
+      children.map(
+        ({ child }) =>
+          new Promise((resolve) => {
+            if (child.exitCode !== null) return resolve();
+            const timer = setTimeout(resolve, 2_000);
+            timer.unref();
+            child.once("exit", () => {
+              clearTimeout(timer);
+              resolve();
+            });
+          }),
+      ),
+    );
+  }
+
+  async function runDev() {
+    const children = APPS.map((app) => {
+      const appDirectory = fileURLToPath(
+        new URL(`../apps/${app.name}/`, import.meta.url),
+      );
+      const appRequire = createRequire(
+        new URL(`../apps/${app.name}/package.json`, import.meta.url),
+      );
+      const vitePackagePath = appRequire.resolve("vite/package.json");
+      const vitePackage = JSON.parse(readFileSync(vitePackagePath, "utf8"));
+      const viteBin =
+        typeof vitePackage.bin === "string"
+          ? vitePackage.bin
+          : vitePackage.bin?.vite;
+      if (!viteBin)
+        throw new Error(`Vite CLI is not declared in ${vitePackagePath}`);
+      const child = spawn(
+        process.execPath,
+        [
+          resolve(dirname(vitePackagePath), viteBin),
+          "--port",
+          String(app.port),
+          "--strictPort",
+        ],
+        {
+          cwd: appDirectory,
+          stdio: ["inherit", "pipe", "pipe"],
+        },
+      );
+      const entry = {
+        app,
+        child,
+        startupError: null,
+        viteReady: false,
+        output: "",
+      };
+      const forwardOutput = (stream, chunk) => {
+        const text = chunk.toString();
+        entry.output = (entry.output + text).slice(-8_000);
+        if (stream === "stdout") process.stdout.write(chunk);
+        else process.stderr.write(chunk);
+        entry.viteReady =
+          /\bVITE v[\d.]+\s+ready in/.test(entry.output) &&
+          entry.output.includes(`http://localhost:${app.port}${app.prefix}`);
+      };
+      child.stdout.on("data", (chunk) => forwardOutput("stdout", chunk));
+      child.stderr.on("data", (chunk) => forwardOutput("stderr", chunk));
+      child.once("error", (error) => {
+        entry.startupError = error;
+      });
+      return entry;
+    });
+
+    let proxy;
+    let ready = false;
+    let stopping = false;
+    const stop = async () => {
+      if (stopping) return;
+      stopping = true;
+      await stopChildren(children);
+      if (proxy) await stopServers([proxy]);
+      process.exit(0);
+    };
+    process.once("SIGINT", stop);
+    process.once("SIGTERM", stop);
+    for (const { app, child } of children) {
+      child.once("exit", (code, signal) => {
+        if (ready && !stopping) {
+          console.error(
+            `${app.name} exited unexpectedly (code ${code ?? "none"}, signal ${signal ?? "none"})`,
+          );
+        }
+      });
+    }
+
+    try {
+      await waitForDevApps(children);
+      if (stopping) return;
+      try {
+        proxy = await startProxy();
+      } catch (error) {
+        throw new Error(
+          `Dev proxy failed to listen on port ${ORIGIN_PORT}: ${error.message}`,
+        );
+      }
+      if (stopping) {
+        await stopServers([proxy]);
+        return;
+      }
+      ready = true;
+      console.log(
+        `dev: http://localhost:${ORIGIN_PORT}/  |  /admin/  |  /supplier/`,
+      );
+    } catch (error) {
+      if (stopping) return;
+      console.error(`Dev server startup failed: ${error.message}`);
+      await stopChildren(children);
+      if (proxy) await stopServers([proxy]);
+      process.exitCode = 1;
+    }
+  }
+
+  await runDev();
 }

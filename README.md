@@ -84,7 +84,7 @@ npm run verify    # typecheck + boundaries + tests + builds + bundle isolation +
 
 One origin, three paths: `/` is the storefront, `/admin/` the super admin, `/supplier/` the
 supplier portal. Each app sets its own `base` in `vite.config.ts`, and `npm run dev` /
-`npm run preview` put all three behind `http://localhost:5170` (`scripts/app_servers.mjs`), so
+`npm run preview` put all three behind `http://localhost:5170` (`scripts/serve-all.mjs`), so
 the app switcher in the header works in development and in a built deployment. `npm run
 app-paths` checks it: it loads each path, follows the first module the page loads, and fails
 unless that asset belongs to the app serving it.
@@ -92,10 +92,14 @@ unless that asset belongs to the app serving it.
 A single app can still run on its own, at its own path prefix:
 
 ```bash
-npm run dev --workspace @shop/customer-web   # http://localhost:5173/
-npm run dev --workspace @shop/admin-web      # http://localhost:5174/admin/
-npm run dev --workspace @shop/supplier-web   # http://localhost:5175/supplier/
+npm run dev --workspace @shop/customer-web -- --port 5173 --strictPort   # http://localhost:5173/
+npm run dev --workspace @shop/admin-web -- --port 5174 --strictPort      # http://localhost:5174/admin/
+npm run dev --workspace @shop/supplier-web -- --port 5175 --strictPort  # http://localhost:5175/supplier/
 ```
+
+## Start with a double-click
+
+On Windows, double-click `START_DEV.bat` in the repository root. It checks for Node.js and npm, installs dependencies only if `node_modules` is missing, starts `npm run dev` in a separate window unless the expected app is already responding on port 5170, waits up to 30 seconds for the server, then opens the customer, admin, and supplier apps in your default browser. If another service is using port 5170, close it and run the script again. If startup times out, the server window stays open with the error output; fix the issue there and run the script again.
 
 ## Demo behaviour
 

@@ -7,7 +7,10 @@ export function Photo({
   sheet?: "products" | "studio" | "macro";
 }) {
   const [loaded, setLoaded] = useState("");
-  const src = typeof image === "string" ? image : "/" + sheet + ".png";
+  const src =
+    typeof image === "string"
+      ? image
+      : `${import.meta.env.BASE_URL}${sheet}.png`;
   const ready = loaded === src;
   return (
     <span
