@@ -64,8 +64,10 @@ export function ImagePicker({
   const [error, fail] = useState(false);
   const uploaded = typeof image === "string";
   // A banner without a custom photo keeps the store's own artwork, so a number there is not a
-  // sample image at all; for a listing or a category it is one, and it says so.
-  const sample = typeof image === "number" && !clearable;
+  // sample image at all. A listing or a category that still points at the first bundled image is
+  // an empty field; any other bundled image is a sample, and it says so.
+  const empty = typeof image === "number" && image === 0 && !clearable;
+  const sample = typeof image === "number" && image > 0 && !clearable;
   async function upload(files: FileList | null) {
     if (!files?.length || busy) return;
     const file = files[0];
@@ -112,7 +114,7 @@ export function ImagePicker({
           void upload(e.dataTransfer.files);
         }}
       >
-        {uploaded ? <Photo image={image} /> : sample ? <Photo image={image} /> : <ImagePlus size={27} />}
+        {uploaded || sample ? <Photo image={image} /> : <ImagePlus size={27} />}
         <strong>
           {t(
             busy

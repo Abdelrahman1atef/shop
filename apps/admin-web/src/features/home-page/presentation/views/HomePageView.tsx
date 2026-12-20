@@ -100,7 +100,10 @@ function RowCard({
   const written = label({ name: section.title.en, ar: section.title.ar });
   const summary = useMemo(() => {
     if (section.id === "categories") {
-      const shown = section.categories.length || categories.filter((c) => c.listed).length;
+      // What the row will actually render: the picks (or every listed category) cut to its size.
+      const listed = categories.filter((c) => c.listed).length;
+      const chosen = section.categories.length || listed;
+      const shown = Math.min(chosen, section.limit);
       return `${t("Shows")} ${number(shown)} ${t("of")} ${number(categories.length)} ${t("categories")}`;
     }
     if (section.id === "bestSellers" && section.products.length)
