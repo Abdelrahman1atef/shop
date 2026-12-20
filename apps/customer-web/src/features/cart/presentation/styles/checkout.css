@@ -24,9 +24,6 @@
 .order-summary > .text-link {
   justify-self: center;
 }
-.shopping-flow .primary {
-  min-height: 48px;
-}
 .cart-items {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -149,9 +146,6 @@
   }
   .history-tools input {
     width: 100%;
-  }
-  .history-tools button.secondary {
-    padding-inline: var(--space-2);
   }
   .cart-items .line {
     flex-wrap: wrap;

@@ -182,11 +182,8 @@ nav {
   color: var(--hero-text);
   line-height: 1.52;
 }
-.hero-copy .primary {
-  padding: var(--space-3) var(--space-5);
-  gap: var(--space-3);
-  font-size: 15px;
-}
+/* The hero's call to action is the large size of the one button; it carries no
+   size of its own. */
 .dots,
 .arrows {
   position: absolute;
@@ -459,10 +456,6 @@ footer {
     inset-inline-end: 0;
     object-fit: fill;
   }
-  .hero-copy .primary {
-    min-height: 40px;
-    padding: var(--space-2) var(--space-4);
-  }
   .categories {
     grid-template-columns: repeat(4, 1fr);
   }
@@ -561,11 +554,6 @@ footer {
   .hero-copy p {
     margin: var(--space-2) 0 var(--space-3);
     max-width: 265px;
-  }
-  .hero-copy .primary {
-    padding: var(--space-2) var(--space-4);
-    font-size: 13px;
-    gap: var(--space-sm);
   }
   .backdrop {
     width: 130%;

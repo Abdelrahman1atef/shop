@@ -123,6 +123,8 @@ export function Select({
         if (!open) return;
         event.preventDefault();
         setOpen(false);
+        // Closing never drops the person somewhere else on the page.
+        trigger.current?.focus();
         return;
       case "Tab":
         setOpen(false);
