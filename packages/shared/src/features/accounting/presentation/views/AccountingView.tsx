@@ -7,7 +7,8 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { type Order, type Role, stages, total } from "../../../../domain/shop";
-import { salesReport } from "../../../../domain/sales";
+import { salesReport, supplierReport } from "../../../../domain/sales";
+import { activeSupplierId } from "../../../../domain/suppliers";
 import { useShop } from "../../../../state/use_shop";
 import { useLocale } from "@shop/core/i18n";
 import { LineOptions, Photo } from "@shop/core/ui";
@@ -54,7 +55,11 @@ export function AccountingView({ role }: { role: Role }) {
   const [end, until] = useState("");
   const [stage, filter] = useState<Order["stage"] | "All">("All");
   const [byOrder, switchView] = useState(false);
-  const report = salesReport(shop, role, { start, end, stage });
+  // The admin sees the whole marketplace; a supplier sees only its own lines.
+  const report =
+    role === "admin"
+      ? salesReport(shop, role, { start, end, stage })
+      : supplierReport(shop, activeSupplierId, { start, end, stage });
   const { orders, units, amounts, gross, products, dates } = report;
   const metrics = [
     { title: "Order value", value: money(gross), icon: ChartColumn },

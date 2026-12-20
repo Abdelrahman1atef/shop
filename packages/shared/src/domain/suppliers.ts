@@ -98,6 +98,12 @@ export function supplierById(
   return suppliers.find((supplier) => supplier.id === id);
 }
 
+/**
+ * The supplier the current supplier workspace acts as. One role per staff user, so this is a
+ * single identity; a later phase replaces it with the signed-in supplier.
+ */
+export const activeSupplierId: SupplierId = "nile-supply";
+
 export function supplierName(id: SupplierId, suppliers: Supplier[]): string {
   return suppliers.find((supplier) => supplier.id === id)?.name ?? id;
 }

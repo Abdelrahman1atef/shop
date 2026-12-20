@@ -110,7 +110,15 @@ export function supplierReport(shop: Shop, supplier: SupplierId, filters: Filter
       : order.stage;
     if (filters.stage && filters.stage !== "All" && stage !== filters.stage)
       continue;
-    orders.push({ ...order, stage, items });
+    // A supplier's copy of the order carries only its own shipment: no other supplier's lines,
+    // prices or statuses, and no buyer delivery details beyond what it ships to.
+    orders.push({
+      ...order,
+      stage,
+      items,
+      shipments: shipments.length ? shipments : undefined,
+      delivery: undefined,
+    });
     const value = total(items);
     amounts[stage] += value;
     dates.set(day, (dates.get(day) ?? 0) + value);

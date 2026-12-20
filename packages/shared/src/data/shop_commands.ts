@@ -1,7 +1,7 @@
 import { quote, zoneSchema, zonesSchema, type Zone } from "../domain/delivery";
 import { offerId } from "../domain/offers";
 import { deliveryFee } from "../domain/shipments";
-import { defaultSuppliers, type SupplierId } from "../domain/suppliers";
+import { activeSupplierId, defaultSuppliers, type SupplierId } from "../domain/suppliers";
 import { supplierForOwner } from "./migration/mappings";
 import {
   customBannerId,
@@ -118,8 +118,8 @@ function validTime(date: string, previous: string) {
  * The product's own fields are the catalogue's; the commercial numbers belong to the offer the
  * acting supplier sells under. Keeping them in step in one place is what stops two truths.
  */
-function syncPrimaryOffer(product: Product) {
-  const supplier = supplierForOwner[product.owner];
+function syncPrimaryOffer(product: Product, actingSupplier?: SupplierId) {
+  const supplier = actingSupplier ?? supplierForOwner[product.owner];
   const offer = (product.offers ?? []).find(
     (candidate) => candidate.supplier === supplier,
   );
@@ -351,7 +351,13 @@ export function apply(current: Shop, action: Action): Shop {
     }
     case "save": {
       const p = action.existing ? find(state, action.existing) : undefined;
-      check(!p || action.role === "admin" || p.owner === "supplier");
+      // A supplier edits only its own listing: one that has an offer from it.
+      check(
+        !p ||
+          action.role === "admin" ||
+          (p.offers ?? []).some((offer) => offer.supplier === activeSupplierId),
+        "This listing belongs to another supplier.",
+      );
       const supplier = action.role === "supplier";
       check(
         !supplier || settings.submissions,
@@ -399,7 +405,7 @@ export function apply(current: Shop, action: Action): Shop {
           note: undefined,
           version: p.version + 1,
         });
-        syncPrimaryOffer(p);
+        syncPrimaryOffer(p, action.role === "supplier" ? activeSupplierId : undefined);
       } else {
         products.unshift({
           ...details,
