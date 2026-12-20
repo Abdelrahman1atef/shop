@@ -168,7 +168,7 @@ function Modules({ page }: { page: string }) {
         rows={groups[page].map((name, i) => ({
           id: String(i),
           name: t(name),
-          status: i ? "Active" : "Pending",
+          status: "Active",
           detail: t(["Spring collection", "Clinic essentials", "Cairo"][i % 3]),
           view: <p>{t("Design sample · No changes will be published.")}</p>,
         }))}
