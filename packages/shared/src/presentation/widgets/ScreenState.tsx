@@ -21,7 +21,8 @@ export type ScreenStatus =
 export type ScreenEmpty = {
   title: string;
   detail?: string;
-  action?: { label: string; onClick: () => void };
+  action?: { label: string; onClick: () => void; primary?: boolean };
+  secondary?: { label: string; onClick: () => void };
 };
 
 /**
@@ -72,6 +73,7 @@ export function ScreenState({
         title={empty.title}
         detail={empty.detail}
         action={empty.action}
+        secondaryAction={empty.secondary}
       />
     );
   return <>{children}</>;

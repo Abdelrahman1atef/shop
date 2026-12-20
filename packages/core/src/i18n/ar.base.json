@@ -1,4 +1,6 @@
 {
+  "0": "٠",
+  "0.00": "٠٫٠٠",
   "12 Nile Street, Cairo": "١٢ شارع النيل، القاهرة",
   "20 / .04": "٢٠ / ٠٫٠٤",
   "20 × 0.2 g capsules": "٢٠ كبسولة × ٠٫٢ جم",
@@ -56,6 +58,7 @@
   "Choose what shoppers can select. Separate values with commas.": "حدّد الخيارات المتاحة للمشتري وافصل بين القيم بفواصل.",
   "City": "المدينة",
   "Clear filters": "مسح عوامل التصفية",
+  "Clear search": "مسح البحث",
   "Close": "إغلاق",
   "Color": "اللون",
   "Complete all page fields.": "أكمل جميع حقول الصفحة.",
@@ -138,6 +141,7 @@
   "No matching orders.": "لا توجد طلبات مطابقة.",
   "No orders at this stage.": "لا توجد طلبات في هذه المرحلة.",
   "No products found.": "لا توجد منتجات.",
+  "No products match your search.": "لا توجد منتجات تطابق بحثك.",
   "No products match these filters.": "لا توجد منتجات تطابق عوامل التصفية.",
   "No products waiting for review.": "لا توجد منتجات تنتظر المراجعة.",
   "No sales match these filters.": "لا توجد مبيعات تطابق عوامل التصفية.",

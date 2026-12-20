@@ -487,13 +487,25 @@ footer {
     height: 40px;
   }
   nav {
-    overflow-x: auto;
-    scrollbar-width: none;
     height: 46px;
     font-size: 13px;
+    /* The bar itself does not scroll: the category control and the language
+       switch stay put, and only the collection links move. */
+    overflow: visible;
   }
-  /* Only fade the trailing edge when the strip actually overflows. */
-  nav[data-scrollable] {
+  nav > .all,
+  nav > .track,
+  nav > .language {
+    flex: none;
+  }
+  .navigation {
+    overflow-x: auto;
+    scrollbar-width: none;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  /* Only fade the trailing edge when the links actually overflow. */
+  .navigation[data-scrollable] {
     mask-image: linear-gradient(
       to right,
       #000 0,
@@ -501,7 +513,7 @@ footer {
       transparent 100%
     );
   }
-  [dir="rtl"] nav[data-scrollable] {
+  [dir="rtl"] .navigation[data-scrollable] {
     mask-image: linear-gradient(
       to left,
       #000 0,

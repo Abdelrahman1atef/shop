@@ -28,19 +28,22 @@ const PROPS = [
 ];
 const declaration = new RegExp(`^\\s*(${PROPS.join("|")})\\s*:\\s*([^;]+);`);
 
-function stylesheets(): string[] {
+function walkFiles(suffix: string): string[] {
   const files: string[] = [];
   const walk = (dir: string) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const path = join(dir, entry.name);
       if (entry.isDirectory()) walk(path);
-      else if (entry.name.endsWith(".css")) files.push(path);
+      else if (entry.name.endsWith(suffix)) files.push(path);
     }
   };
   walk(join(root, "apps"));
   walk(join(root, "packages"));
   return files;
 }
+
+const stylesheets = () => walkFiles(".css");
+const components = () => walkFiles(".tsx");
 
 /** Ranges of the value that sit inside a `var(...)` call, so a fallback can be told from a bare value. */
 function fallbackRanges(value: string): Array<[number, number]> {
@@ -93,6 +96,41 @@ function offenders(): string[] {
   return found;
 }
 
+/** The px values in one inline style value that skipped the scale. */
+function offScaleInline(value: string): string[] {
+  // Only a literal is rhythm. `Math.round(i * 256 - start)` is positioning, and a guard
+  // that cannot tell the two apart would be turned off the first time it cried wolf.
+  const literal = /^\s*["'`]?([\d.]+)(px|rem|em|%)?["'`]?\s*$/.exec(value);
+  if (!literal) return [];
+  const number = Number(literal[1]);
+  if (literal[2] === "rem" || literal[2] === "em" || literal[2] === "%") return [];
+  if (HAIRLINE.includes(number) || SCALE.includes(number)) return [];
+  return [literal[0].trim()];
+}
+
+/**
+ * Inline `style={{ ... }}` props are spacing that never passes through a stylesheet, so a
+ * value written there walks past every check above. The same rule applies to it, for the
+ * properties that carry rhythm: padding, margin and gap.
+ */
+function inlineOffenders(files: string[] = components()): string[] {
+  const found: string[] = [];
+  for (const file of files) {
+    const source = readFileSync(file, "utf8");
+    for (const block of source.matchAll(/style=\{\{([\s\S]*?)\}\}/g)) {
+      const body = block[1];
+      const line = source.slice(0, block.index ?? 0).split("\n").length;
+      for (const prop of body.matchAll(/\b(padding|margin|gap)[A-Za-z]*\s*:\s*([^,}]+)/g)) {
+        const bad = offScaleInline(prop[2]);
+        if (bad.length > 0) {
+          found.push(`${relative(root, file)}:${line} ${prop[0].trim()} (${bad.join(", ")})`);
+        }
+      }
+    }
+  }
+  return found;
+}
+
 describe("SPACING-SCALE", () => {
   it("SPACING-SCALE no stylesheet sets a spacing value that skipped the scale", () => {
     expect(offenders()).toEqual([]);
@@ -111,6 +149,30 @@ describe("SPACING-SCALE", () => {
       expect(found.join("\n")).toContain("padding: 24px; (24px)");
       expect(found.join("\n")).toContain("margin: 32px; (32px)");
       expect(found.join("\n")).toContain("gap: 120px; (120px)");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("SPACING-SCALE no component sets an inline spacing value that skipped the scale", () => {
+    expect(inlineOffenders()).toEqual([]);
+  });
+
+  it("SPACING-SCALE the inline check fails on a component that skipped the scale", () => {
+    // Same proof as the stylesheet probe: plant a component, watch the check report it.
+    const dir = join(root, "apps", "customer-web", "src", "__inline-scale-probe__");
+    const file = join(dir, "probe.tsx");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(
+      file,
+      'export const Probe = () => <div style={{ padding: "9px", marginTop: 13 }} />;\n',
+      "utf8",
+    );
+    try {
+      const found = inlineOffenders().filter((line) => line.includes("probe.tsx"));
+      expect(found).toHaveLength(2);
+      expect(found.join("\n")).toContain("9px");
+      expect(found.join("\n")).toContain("13");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

@@ -217,7 +217,7 @@ export function ProductEditorView({
               {t("Price (EGP)")}
               <input
                 inputMode="decimal"
-                placeholder="0.00"
+                placeholder={t("0.00")}
                 {...register("price", { validate: (v) => parsePrice(v) > 0 })}
                 aria-invalid={!!errors.price}
               />
@@ -245,7 +245,7 @@ export function ProductEditorView({
                   {t("Offer price (EGP)")}
                   <input
                     inputMode="decimal"
-                    placeholder="0.00"
+                    placeholder={t("0.00")}
                     {...register("offerPrice")}
                   />
                 </label>
@@ -285,7 +285,7 @@ export function ProductEditorView({
                     <input
                       inputMode="decimal"
                       {...register("packPrice")}
-                      placeholder="0.00"
+                      placeholder={t("0.00")}
                     />
                   </label>
                 </div>
@@ -299,7 +299,7 @@ export function ProductEditorView({
                       {t("Pack offer price (EGP)")}
                       <input
                         inputMode="decimal"
-                        placeholder="0.00"
+                        placeholder={t("0.00")}
                         {...register("packOfferPrice")}
                       />
                     </label>

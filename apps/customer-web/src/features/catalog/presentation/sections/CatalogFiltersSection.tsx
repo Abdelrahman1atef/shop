@@ -112,7 +112,7 @@ export function CatalogFiltersSection({
         <input
           inputMode="decimal"
           aria-label={t("Min price")}
-          placeholder="0"
+          placeholder={t("0")}
           value={minText}
           onChange={(event) => setMinText(event.target.value)}
           onBlur={(event) => commit("minPrice", event.target.value, setMinText)}

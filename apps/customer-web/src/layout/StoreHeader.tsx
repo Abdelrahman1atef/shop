@@ -27,7 +27,7 @@ export function StoreHeader() {
   const open = useUiStore((state) => state.open);
   const onSearch = location.pathname === routeNames.customer.search;
   const [text, setText] = useState(() => (onSearch ? (params.get("q") ?? "") : ""));
-  const nav = useRef<HTMLElement>(null);
+  const nav = useRef<HTMLDivElement>(null);
   const [scrollable, setScrollable] = useState(false);
   useEffect(() => {
     const element = nav.current;
@@ -115,11 +115,7 @@ export function StoreHeader() {
         </div>
       </div>
       <div className="nav-border">
-        <nav
-          className="wrap"
-          ref={nav}
-          data-scrollable={scrollable ? "true" : undefined}
-        >
+        <nav className="wrap">
           {hasCategories && (
             <button className="all inline" onClick={() => open("categories")}>
               <LayoutGrid size={19} />
@@ -127,7 +123,13 @@ export function StoreHeader() {
               <ChevronDown size={16} />
             </button>
           )}
-          <div className="navigation">
+          {/* Only the collection links scroll. The category control and the language
+              switch keep their place, so a link never runs under them. */}
+          <div
+            className="navigation"
+            ref={nav}
+            data-scrollable={scrollable ? "true" : undefined}
+          >
             {collections.map((collection) => (
               <button
                 key={collection}

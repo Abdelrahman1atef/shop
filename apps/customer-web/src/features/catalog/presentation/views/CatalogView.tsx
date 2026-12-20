@@ -39,7 +39,7 @@ function useKnownScope(fixed?: CatalogScope): CatalogScope | undefined {
 export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
   const { t, label } = useLocale();
   const { shop } = useShop();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const scope = useKnownScope(fixed);
   const search = scope === "Search results" ? (params.get("q") ?? "") : "";
   const sort = useCatalogStore((state) => state.sort);
@@ -101,13 +101,31 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
               onClick: () => openScope("Shop all"),
             },
           }
-        : {
-            title: t("No products found."),
-            action: {
-              label: t("Shop all"),
-              onClick: () => openScope("Shop all"),
-            },
-          };
+        : scope === "Search results"
+          ? {
+              // A search that found nothing needs a way out of the search, not a
+              // link to the same empty result.
+              title: t("No products match your search."),
+              action: {
+                label: t("Clear search"),
+                primary: true,
+                onClick: () => {
+                  clearFilters();
+                  setParams({}, { replace: true });
+                },
+              },
+              secondary: {
+                label: t("Shop all"),
+                onClick: () => openScope("Shop all"),
+              },
+            }
+          : {
+              title: t("No products found."),
+              action: {
+                label: t("Shop all"),
+                onClick: () => openScope("Shop all"),
+              },
+            };
 
   return (
     <section>

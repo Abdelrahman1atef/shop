@@ -24,13 +24,15 @@ export function StatePanel({
   title,
   detail,
   action,
+  secondaryAction,
   compact = false,
   children,
 }: {
   tone: StateTone;
   title: string;
   detail?: string;
-  action?: { label: string; onClick: () => void };
+  action?: { label: string; onClick: () => void; primary?: boolean };
+  secondaryAction?: { label: string; onClick: () => void };
   compact?: boolean;
   children?: ReactNode;
 }) {
@@ -50,10 +52,27 @@ export function StatePanel({
         <strong>{title}</strong>
         {detail && <p>{detail}</p>}
         {children}
-        {action && (
-          <button className="secondary" type="button" onClick={action.onClick}>
-            {action.label}
-          </button>
+        {(action || secondaryAction) && (
+          <div className="state-actions">
+            {action && (
+              <button
+                className={action.primary ? "primary" : "secondary"}
+                type="button"
+                onClick={action.onClick}
+              >
+                {action.label}
+              </button>
+            )}
+            {secondaryAction && (
+              <button
+                className="text-link"
+                type="button"
+                onClick={secondaryAction.onClick}
+              >
+                {secondaryAction.label}
+              </button>
+            )}
+          </div>
         )}
       </div>
     </>
