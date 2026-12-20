@@ -84,7 +84,7 @@ npm run verify    # typecheck + boundaries + tests + builds + bundle isolation +
 
 One origin, three paths: `/` is the storefront, `/admin/` the super admin, `/supplier/` the
 supplier portal. Each app sets its own `base` in `vite.config.ts`, and `npm run dev` /
-`npm run preview` put all three behind `http://localhost:5170` (`scripts/app_servers.mjs`), so
+`npm run preview` put all three behind `http://localhost:5170` (`scripts/serve-all.mjs`), so
 the app switcher in the header works in development and in a built deployment. `npm run
 app-paths` checks it: it loads each path, follows the first module the page loads, and fails
 unless that asset belongs to the app serving it.

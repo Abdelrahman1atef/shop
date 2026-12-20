@@ -7,7 +7,10 @@
  *   node scripts/serve-all.mjs --preview  built output from apps/<app>/dist behind the router
  */
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { APPS, ORIGIN_PORT, startPreviewServer, startProxy, stopServers } from "./app_servers.mjs";
 
 const preview = process.argv.includes("--preview");
@@ -28,13 +31,19 @@ if (preview) {
     process.exit(0);
   });
 } else {
-  const children = APPS.map((app) =>
-    spawn("npx", ["vite", "--port", String(app.port), "--strictPort"], {
-      cwd: new URL(`../apps/${app.name}/`, import.meta.url).pathname,
+  const children = APPS.map((app) => {
+    const appDirectory = fileURLToPath(new URL(`../apps/${app.name}/`, import.meta.url));
+    const appRequire = createRequire(new URL(`../apps/${app.name}/package.json`, import.meta.url));
+    const vitePackagePath = appRequire.resolve("vite/package.json");
+    const vitePackage = JSON.parse(readFileSync(vitePackagePath, "utf8"));
+    const viteBin = typeof vitePackage.bin === "string" ? vitePackage.bin : vitePackage.bin?.vite;
+    if (!viteBin) throw new Error(`Vite CLI is not declared in ${vitePackagePath}`);
+    const viteCli = resolve(dirname(vitePackagePath), viteBin);
+    return spawn(process.execPath, [viteCli, "--port", String(app.port), "--strictPort"], {
+      cwd: appDirectory,
       stdio: "inherit",
-      shell: false,
-    }),
-  );
+    });
+  });
   const proxy = await startProxy();
   console.log(`dev: http://localhost:${ORIGIN_PORT}/  |  /admin/  |  /supplier/`);
   const stop = async () => {
