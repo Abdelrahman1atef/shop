@@ -1,7 +1,7 @@
 import { quote, zoneSchema, zonesSchema, type Zone } from "../domain/delivery";
 import { offerId } from "../domain/offers";
 import { deliveryFee } from "../domain/shipments";
-import { defaultSuppliers } from "../domain/suppliers";
+import { defaultSuppliers, type SupplierId } from "../domain/suppliers";
 import { supplierForOwner } from "./migration/mappings";
 import {
   customBannerId,
@@ -79,6 +79,17 @@ export type Action =
       makeDefault?: string;
     }
   | { type: "receive"; id: string; date: string }
+  | {
+      type: "return";
+      role: "admin" | "supplier";
+      /** The supplier the acting workspace belongs to; admin acts on any shipment. */
+      supplier: SupplierId;
+      orderId: string;
+      offerId: string;
+      quantity: number;
+      reason: string;
+      date: string;
+    }
   | {
       type: "advance";
       role: "admin";
@@ -601,6 +612,54 @@ export function apply(current: Shop, action: Action): Shop {
         if (stage === "Shipped") shipment.shippedAt = action.date;
         else shipment.deliveredAt = action.date;
       }
+      break;
+    }
+    case "return": {
+      const order = state.orders.find((candidate) => candidate.id === action.orderId);
+      check(order, "Order not found.");
+      const shipments = order.shipments ?? [];
+      const shipment = shipments.find((candidate) =>
+        candidate.items.some((item) => item.offerId === action.offerId),
+      );
+      check(shipment, "This line is not on the order.");
+      // A supplier only ever touches its own shipment.
+      check(
+        action.role === "admin" || shipment.supplier === action.supplier,
+        "This shipment belongs to another supplier.",
+      );
+      check(shipment.stage === "Delivered", "Returns open after delivery.");
+      const item = shipment.items.find(
+        (candidate) => candidate.offerId === action.offerId,
+      )!;
+      const supplier = (state.suppliers ?? defaultSuppliers()).find(
+        (candidate) => candidate.id === shipment.supplier,
+      );
+      const window = supplier?.returnWindowDays ?? 14;
+      const delivered = Date.parse(shipment.deliveredAt ?? order.date);
+      check(
+        Date.parse(action.date) - delivered <= window * 24 * 60 * 60 * 1000,
+        "The return window for this shipment has closed.",
+      );
+      const already = shipment.returns
+        .filter((entry) => entry.sku === item.sku)
+        .reduce((sum, entry) => sum + entry.quantity, 0);
+      check(
+        Number.isInteger(action.quantity) &&
+          action.quantity > 0 &&
+          action.quantity <= item.quantity - already,
+        "Check the return quantity.",
+      );
+      check(action.reason.trim().length >= 3, "Add a reason for the return.");
+      shipment.returns = [
+        ...shipment.returns,
+        {
+          sku: item.sku,
+          quantity: action.quantity,
+          reason: action.reason.trim(),
+          status: "Requested",
+          at: action.date,
+        },
+      ];
       break;
     }
     case "receive": {

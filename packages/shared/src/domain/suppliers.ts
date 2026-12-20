@@ -24,6 +24,9 @@ export const supplierSchema = z.object({
   rating: z.number().min(0).max(5),
   area: supplierLabel,
   policy: z.string().trim().max(80),
+  /** How long after delivery a customer can request a return, and the policy shown with it. */
+  returnWindowDays: z.int().min(0).max(90).default(14),
+  returnPolicy: z.string().trim().max(160).default("Unopened items within 14 days of delivery."),
 });
 export type Supplier = z.infer<typeof supplierSchema>;
 
@@ -38,6 +41,8 @@ export const defaultSuppliers = (): Supplier[] => [
     rating: 4.9,
     area: "Cairo & Giza",
     policy: "Sealed packs only",
+    returnWindowDays: 14,
+    returnPolicy: "Unopened items within 14 days of delivery.",
   },
   {
     id: "nile-supply",
@@ -48,6 +53,8 @@ export const defaultSuppliers = (): Supplier[] => [
     rating: 4.9,
     area: "Cairo & Giza",
     policy: "Sealed packs only",
+    returnWindowDays: 14,
+    returnPolicy: "Unopened items within 14 days of delivery.",
   },
   {
     id: "cairo-dental",
@@ -58,6 +65,8 @@ export const defaultSuppliers = (): Supplier[] => [
     rating: 4.8,
     area: "Greater Cairo",
     policy: "Request a pickup",
+    returnWindowDays: 7,
+    returnPolicy: "Unopened items within 7 days; pickup arranged by the supplier.",
   },
   {
     id: "delta-dental",
@@ -68,6 +77,8 @@ export const defaultSuppliers = (): Supplier[] => [
     rating: 4.7,
     area: "Cairo & the Delta",
     policy: "Contact the store first",
+    returnWindowDays: 10,
+    returnPolicy: "Unopened items within 10 days; contact the store first.",
   },
 ];
 
