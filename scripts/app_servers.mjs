@@ -29,6 +29,7 @@ const MAX_MODULE_DEPTH = 2;
 function requestDevApp(app, path, timeoutMs = REQUEST_TIMEOUT_MS) {
   return new Promise((resolve) => {
     let settled = false;
+    let watchdog;
     const finish = (value) => {
       if (settled) return;
       settled = true;
@@ -61,6 +62,7 @@ function requestDevApp(app, path, timeoutMs = REQUEST_TIMEOUT_MS) {
             status: response.statusCode,
             contentType: response.headers["content-type"] ?? "",
             body,
+            truncated,
           }),
         );
         response.on("error", (error) =>
@@ -70,11 +72,12 @@ function requestDevApp(app, path, timeoutMs = REQUEST_TIMEOUT_MS) {
     );
     // An idle socket is caught by the socket timeout; a response that keeps trickling and
     // never ends is caught only by this watchdog, so both have to give up.
-    const watchdog = setTimeout(
+    const watchdogTimer = setTimeout(
       () => request.destroy(new Error("probe timed out")),
       timeoutMs,
     );
-    watchdog.unref?.();
+    watchdog = watchdogTimer;
+    watchdogTimer.unref?.();
     request.setTimeout(timeoutMs, () =>
       request.destroy(new Error("probe timed out")),
     );
@@ -124,6 +127,15 @@ function importUrls(source) {
   ].filter((url) => url.startsWith("/"));
 }
 
+/**
+ * A pre-bundled dependency. It is fetched and checked like any other module, but the walk does
+ * not continue through it: Vite has already bundled it, it cannot carry an unresolved app
+ * import, and the React dev bundle alone is far past the body cap.
+ */
+function isDependency(url) {
+  return /(^|\/)node_modules\//.test(url);
+}
+
 /** The first concrete unresolved import in a child's output, if it names one. */
 function unresolvedDetail(output) {
   const named = output.match(
@@ -150,6 +162,10 @@ async function checkAppServes(app) {
     throw new Error(
       `${app.prefix} on port ${app.port} is not answering yet: ${shell.error}`,
     );
+  if (shell.truncated)
+    throw new Error(
+      `${app.prefix} answered more than ${MAX_BODY_BYTES} bytes of HTML, so its entry cannot be read`,
+    );
   if (shell.status !== 200 || !shell.contentType.includes("text/html"))
     throw new Error(
       `${app.prefix} answered ${describeResponse(shell)} instead of the HTML shell`,
@@ -165,6 +181,10 @@ async function checkAppServes(app) {
   const entry = await requestDevApp(app, entryPath);
   if (entry.error)
     throw new Error(`entry module ${entryPath} did not answer: ${entry.error}`);
+  if (entry.truncated)
+    throw new Error(
+      `entry module ${entryPath} exceeded ${MAX_BODY_BYTES} bytes, so its imports cannot be read`,
+    );
   if (entry.status !== 200 || !JAVASCRIPT.test(entry.contentType))
     throw new Error(
       `entry module ${entryPath} answered ${describeResponse(entry)} instead of JavaScript. ${STALE_INSTALL_HINT}`,
@@ -194,16 +214,23 @@ async function checkAppServes(app) {
       (result) =>
         result.error ||
         result.status !== 200 ||
-        result.contentType.includes("text/html"),
+        result.contentType.includes("text/html") ||
+        (result.truncated && !isDependency(result.url)),
     );
     if (broken) {
       if (broken.error)
         throw new Error(`${broken.url} did not answer: ${broken.error}`);
+      if (broken.truncated)
+        throw new Error(
+          `${broken.url} exceeded ${MAX_BODY_BYTES} bytes, so its imports cannot be read`,
+        );
       throw new Error(
         `${broken.url} (${depth} level${depth === 1 ? "" : "s"} below ${entryPath}) answered ${describeResponse(broken)} instead of a module. ${STALE_INSTALL_HINT}`,
       );
     }
-    frontier = results.map((result) => result.body);
+    frontier = results
+      .filter((result) => !result.truncated && !isDependency(result.url))
+      .map((result) => result.body);
   }
 }
 
@@ -231,6 +258,7 @@ export async function waitForDevApps(children, timeoutMs = GATE_TIMEOUT_MS) {
   while (pending.size) {
     for (const [name, item] of pending) {
       if (Date.now() >= deadline) throw timeoutError();
+      if (item.retryAt && Date.now() < item.retryAt) continue;
       const entry = byName.get(name);
       if (!entry) throw new Error(`No Vite process was started for ${name}`);
       if (entry.startupError) {
@@ -259,8 +287,11 @@ export async function waitForDevApps(children, timeoutMs = GATE_TIMEOUT_MS) {
         pending.delete(name);
       } catch (error) {
         // Anything short of a full module walk is retried until the deadline: a server that is
-        // still starting is not a broken app, and the deadline is what bounds the wait.
+        // still starting is not a broken app, and the deadline is what bounds the wait. Back
+        // off after a failure so a broken graph is not re-walked every pass.
         item.last = error.message;
+        item.backoff = Math.min((item.backoff ?? 250) * 2, 4_000);
+        item.retryAt = Date.now() + item.backoff;
       }
     }
     if (!pending.size) {
