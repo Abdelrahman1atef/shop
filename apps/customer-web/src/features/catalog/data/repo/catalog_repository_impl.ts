@@ -16,6 +16,14 @@ export class CatalogRepositoryImpl implements CatalogRepository {
     }
   }
 
+  facets(query: CatalogQuery): MaybeAsyncResult<import("../model/responses/catalog_products").CatalogFacets> {
+    try {
+      return ok(this.source.facets(query));
+    } catch (error) {
+      return err(toFailure(error));
+    }
+  }
+
   product(id: string) {
     try {
       return ok(this.source.product(id));

@@ -1,7 +1,10 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { Button, type ButtonVariant } from "./Button";
 
-export type ButtonVariant = "primary" | "secondary" | "text-link" | "icon";
-
+/**
+ * The older name for the button, kept so the screens that import it keep
+ * working. It is the same component: one button, one set of sizes.
+ */
 export function AppButton({
   variant = "primary",
   children,
@@ -12,8 +15,8 @@ export function AppButton({
   children?: ReactNode;
 }) {
   return (
-    <button className={(variant + " " + className).trim()} {...rest}>
+    <Button variant={variant} className={className} {...rest}>
       {children}
-    </button>
+    </Button>
   );
 }

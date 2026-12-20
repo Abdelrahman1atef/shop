@@ -35,6 +35,25 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+/**
+ * The catalogue's controls are the app's own dropdown and filter panel now, not
+ * native form elements: a filter is chosen by opening the panel and pressing the
+ * option, and the sort by opening the combobox and pressing the option. These
+ * two helpers keep the tests reading as the shopper's actions.
+ */
+function openFilters() {
+  const toggle = screen.getByRole("button", { name: /Filters/ });
+  if (toggle.getAttribute("aria-expanded") !== "true") fireEvent.click(toggle);
+}
+function chooseBrand(brand: string) {
+  openFilters();
+  fireEvent.click(screen.getByRole("radio", { name: new RegExp("^" + brand) }));
+}
+function chooseSort(option: string) {
+  fireEvent.click(screen.getByRole("combobox", { name: "Sort by" }));
+  fireEvent.click(screen.getByRole("option", { name: option }));
+}
+
 const heading = () => screen.getByRole("heading", { level: 1 }).textContent;
 const cards = () => document.querySelectorAll(".grid a").length;
 
@@ -43,13 +62,12 @@ it("CATALOG-UI filters the list, counts the result and says a filter found nothi
   expect(heading()).toContain("(12)");
   expect(cards()).toBe(12);
 
-  fireEvent.change(screen.getByLabelText("Filter by brand"), {
-    target: { value: "Medesy" },
-  });
+  chooseBrand("Medesy");
   // The count is the filtered total, and it shrinks with the list.
   expect(heading()).toContain("(2)");
   expect(cards()).toBe(2);
 
+  openFilters();
   const min = screen.getByLabelText("Min price");
   fireEvent.change(min, { target: { value: "5000" } });
   fireEvent.blur(min);
@@ -58,13 +76,14 @@ it("CATALOG-UI filters the list, counts the result and says a filter found nothi
   expect(screen.queryByText("No products found.")).toBeNull();
   expect(heading()).toContain("(0)");
 
-  fireEvent.click(screen.getAllByRole("button", { name: "Clear filters" })[0]);
+  fireEvent.click(screen.getAllByRole("button", { name: "Clear all" })[0]);
   expect(heading()).toContain("(12)");
   expect(cards()).toBe(12);
 });
 
 it("CATALOG-UI keeps the price fields and the store in step", () => {
   render(<Storefront />);
+  openFilters();
   const min = screen.getByLabelText("Min price") as HTMLInputElement;
   const max = screen.getByLabelText("Max price") as HTMLInputElement;
 
@@ -109,14 +128,16 @@ it("CATALOG-UI lands on the last page that exists instead of an empty one", () =
 
 it("CATALOG-UI offers the category filter only where the scope is not already one", () => {
   render(<Storefront />);
-  expect(screen.getByLabelText("Filter by category")).toBeTruthy();
-  expect(screen.getByLabelText("Filter by brand")).toBeTruthy();
+  openFilters();
+  expect(screen.getByRole("radiogroup", { name: "Category" })).toBeTruthy();
+  expect(screen.getByRole("radiogroup", { name: "Brand" })).toBeTruthy();
   cleanup();
 
   history.replaceState({}, "", "/#/Instruments");
   render(<Storefront />);
-  expect(screen.queryByLabelText("Filter by category")).toBeNull();
-  expect(screen.getByLabelText("Filter by brand")).toBeTruthy();
+  openFilters();
+  expect(screen.queryByRole("radiogroup", { name: "Category" })).toBeNull();
+  expect(screen.getByRole("radiogroup", { name: "Brand" })).toBeTruthy();
 });
 
 it("CATALOG-UI sorts the list from the sort control", () => {
@@ -126,9 +147,7 @@ it("CATALOG-UI sorts the list from the sort control", () => {
       .map((node) => node.textContent ?? "")
       .join(" ");
   const before = prices();
-  fireEvent.change(screen.getByLabelText("Sort by"), {
-    target: { value: "Price low to high" },
-  });
+  chooseSort("Price low to high");
   expect(prices()).not.toBe(before);
   expect(useCatalogStore.getState().sort).toBe("Price low to high");
 });

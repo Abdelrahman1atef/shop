@@ -1,6 +1,7 @@
 import type { Product } from "@shop/shared/domain/shop";
 import type { MaybeAsyncResult } from "@shop/core/result/result";
 import type {
+  CatalogFacets,
   CatalogProduct,
   CatalogProducts,
   CatalogQuery,
@@ -8,6 +9,7 @@ import type {
 
 export interface CatalogRepository {
   list(query: CatalogQuery): MaybeAsyncResult<CatalogProducts>;
+  facets(query: CatalogQuery): MaybeAsyncResult<CatalogFacets>;
   product(id: string): MaybeAsyncResult<CatalogProduct | undefined>;
   related(product: Product, limit: number): MaybeAsyncResult<Product[]>;
 }

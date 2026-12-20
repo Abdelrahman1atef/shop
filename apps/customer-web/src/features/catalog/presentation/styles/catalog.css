@@ -1,62 +1,48 @@
-/* The catalog's filter row. Same card surface and gaps as the rest of the app. */
-.catalog-filters {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--space-3, 12px) var(--space-4, 16px);
-  align-items: end;
-  margin-block-end: var(--space-5, 24px);
-  padding: var(--space-4, 16px);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+/*
+ * The catalogue screen. Everything a control needs (buttons, the sort dropdown,
+ * the toolbar, the facets, the chips) comes from primitives.css; what is left
+ * here is the arrangement of this one screen: the head row that carries the
+ * title, the count and the sort, and the width the sort is given in it.
+ */
+.catalog-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  margin-block: var(--space-4);
 }
-
-.catalog-filters label {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-  font-size: 13px;
+.catalog-heading h1 {
+  font-size: clamp(22px, 2.2vw, 30px);
+  min-inline-size: 0;
+}
+.catalog-heading h1 small {
+  font-size: 0.62em;
   font-weight: 600;
   color: var(--muted);
 }
-
-.catalog-filters label.inline {
+/* The head row's controls: the filter toggle and the sort, side by side, at the
+   end of the row the count starts. */
+.catalog-heading__controls {
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: var(--space-2, 8px);
-  font-size: 14px;
-  font-weight: 550;
-  color: var(--ink);
-  min-height: 40px;
+  gap: var(--space-2);
+  min-inline-size: 0;
 }
-
-.catalog-filters label.inline input[type="checkbox"] {
-  width: var(--space-5);
-  height: var(--space-5);
-  margin: 0;
-  accent-color: var(--action);
+/* The sort is a control, not a label: it keeps a control's width and never
+   collapses to the width of the word it is showing. */
+.catalog-heading__sort {
+  flex: 0 1 240px;
+  min-inline-size: 190px;
 }
-
-.catalog-filters :is(select, input) {
-  width: 100%;
-  font-size: 14px;
-}
-
-.catalog-filters .clear {
-  justify-self: start;
-  min-height: 40px;
-}
-
-.catalog-filters .warning {
-  grid-column: 1 / -1;
-  margin: 0;
-}
-
 @media (max-width: 560px) {
-  .catalog-filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .catalog-heading__controls {
+    inline-size: 100%;
+    flex-wrap: wrap;
   }
-  .catalog-filters .warning {
-    grid-column: 1 / -1;
+  .catalog-heading__sort {
+    flex: 1 1 100%;
+    min-inline-size: 0;
   }
 }

@@ -107,12 +107,12 @@
   grid-template-columns: repeat(4, 1fr);
   gap: var(--space-4);
 }
-.metrics button,
-.panel {
+.metrics button {
+  /* One card, so a metric tile is the same size as the panel beside it. */
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: var(--space-5);
+  padding: var(--card-pad);
 }
 .metrics button {
   text-align: start;
@@ -191,26 +191,31 @@
 .operations .inline {
   gap: var(--space-1);
 }
-.operations .primary {
-  padding: var(--space-2) var(--space-2);
-  gap: var(--space-1);
+/* A row action is the small size of the same button, not its own height. */
+.operations .primary,
+.operations .secondary {
   font-size: 13px;
-  min-height: 32px;
+  gap: var(--space-1);
 }
-.tools label {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding-inline-start: var(--space-3);
+/* A search field inside a toolbar: the icon and the field read as one control. */
+.search-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  block-size: var(--control-h);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
   color: var(--muted);
-  min-width: 0;
+  min-inline-size: 0;
 }
-.tools input {
+.search-field input {
   border: 0;
-  padding-inline-start: 0;
-  width: 100%;
-}
-.tools input,
-.tools select {
+  padding: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  background: none;
   font-size: 14px;
 }
 .setting {
@@ -801,7 +806,6 @@ dialog:has(.editor) {
   gap: var(--space-4);
 }
 .promo-card.panel {
-  padding: var(--space-4);
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 1fr auto auto auto;
   gap: var(--space-3);

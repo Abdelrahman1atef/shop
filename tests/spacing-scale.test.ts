@@ -183,7 +183,11 @@ describe("SPACING-SCALE", () => {
     for (const [step, value] of [[1, 4], [2, 8], [3, 12], [4, 16], [5, 24], [6, 32], [7, 48]] as const) {
       expect(tokens).toContain(`--space-${step}: ${value}px;`);
     }
-    expect(tokens).toContain("--card-pad: var(--space-5);");
+    // One card padding at every width, and both of its ends are steps of the scale:
+    // 16px on a phone, 24px on a desk.
+    expect(tokens).toContain(
+      "--card-pad: clamp(var(--space-4), 2vw, var(--space-5));",
+    );
     expect(tokens).toContain("--section-gap: var(--space-7);");
     expect(tokens).toContain("--grid-gap: var(--space-4);");
   });

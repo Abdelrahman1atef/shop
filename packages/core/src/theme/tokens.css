@@ -27,11 +27,28 @@
   --space: var(--space-4);
   --space-lg: var(--space-5);
 
+  /*
+   * One control scale. Every button, field, select and menu row measures from
+   * these three heights, so nothing invents a size of its own: 32px for a dense
+   * row, 40px for the default control, 44px for a thumb.
+   */
+  --control-h-sm: 32px;
+  --control-h: 40px;
+  --control-h-lg: 44px;
+  --control-pad: var(--space-4);
+  --control-pad-sm: var(--space-3);
+  --radius-control: var(--radius-sm);
+  --radius-menu: 12px;
+  --menu-shadow: 0 16px 40px -12px var(--shadow-strong), 0 2px 8px var(--shadow);
+  --z-menu: 60;
+
   /* One gutter, one content column, one rhythm, one card. */
   --gutter: clamp(16px, 4vw, 40px);
   --content: 1280px;
   --content-narrow: 880px;
-  --card-pad: var(--space-5);
+  /* One card padding at every width, in every app: 16px on a phone, 24px on a desk. */
+  --card-pad: clamp(var(--space-4), 2vw, var(--space-5));
+  --card-pad-sm: var(--space-3);
   --section-gap: var(--space-7);
   --grid-gap: var(--space-4);
 
