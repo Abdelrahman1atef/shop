@@ -21,13 +21,26 @@
   font-weight: 600;
   color: var(--muted);
 }
+/* The head row's controls: the filter toggle and the sort, side by side, at the
+   end of the row the count starts. */
+.catalog-heading__controls {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
 /* The sort is a control, not a label: it keeps a control's width and never
    collapses to the width of the word it is showing. */
 .catalog-heading__sort {
-  flex: 0 1 260px;
-  min-inline-size: 200px;
+  flex: 0 1 240px;
+  min-inline-size: 190px;
 }
 @media (max-width: 560px) {
+  .catalog-heading__controls {
+    inline-size: 100%;
+    flex-wrap: wrap;
+  }
   .catalog-heading__sort {
     flex: 1 1 100%;
     min-inline-size: 0;

@@ -20,6 +20,18 @@ export function filtersActive(filters: CatalogFilterState) {
   );
 }
 
+/** How many filters are narrowing the list, for the count on the Filters button. */
+export function activeFilterCount(filters: CatalogFilterState) {
+  return [
+    filters.category,
+    filters.brand,
+    filters.inStock || undefined,
+    filters.minPrice !== undefined || filters.maxPrice !== undefined
+      ? true
+      : undefined,
+  ].filter(Boolean).length;
+}
+
 type CatalogStore = {
   scope: CatalogScope;
   search: string;

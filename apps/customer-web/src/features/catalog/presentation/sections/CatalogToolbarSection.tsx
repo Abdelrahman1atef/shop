@@ -1,5 +1,4 @@
-import { useEffect, useId, useState } from "react";
-import { SlidersHorizontal } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useLocale } from "@shop/core/i18n";
 import {
   Button,
@@ -45,17 +44,20 @@ const brandsAtRest = 8;
  */
 export function CatalogToolbarSection({
   showCategory,
+  open,
+  panelId,
 }: {
   showCategory: boolean;
+  /** Whether the facet panel is showing; the head row's Filters button owns it. */
+  open: boolean;
+  panelId: string;
 }) {
   const { t, label, number } = useLocale();
   const { shop } = useShop();
   const filters = useCatalogStore((state) => state.filters);
   const setFilter = useCatalogStore((state) => state.setFilter);
   const clearFilters = useCatalogStore((state) => state.clearFilters);
-  const [open, setOpen] = useState(false);
   const [allBrands, setAllBrands] = useState(false);
-  const panelId = useId();
   // The store is the source of truth for the price fields, so a clear from anywhere (this row,
   // the empty panel, a new scope or a new search) puts the typed text back to what it holds.
   const [minText, setMinText] = useState(text(filters.minPrice));
@@ -102,14 +104,6 @@ export function CatalogToolbarSection({
     filters.minPrice !== undefined &&
     filters.maxPrice !== undefined &&
     filters.minPrice > filters.maxPrice;
-  const activeCount = [
-    filters.category,
-    filters.brand,
-    filters.inStock || undefined,
-    filters.minPrice !== undefined || filters.maxPrice !== undefined
-      ? true
-      : undefined,
-  ].filter(Boolean).length;
 
   const chosenCategory = categories.find((c) => c.id === filters.category);
   const priceLabel = () => {
@@ -124,20 +118,9 @@ export function CatalogToolbarSection({
 
   return (
     <>
-      <Toolbar label={t("Sort and filter products")} className="catalog-toolbar">
-        <Button
-          variant="secondary"
-          onClick={() => setOpen((state) => !state)}
-          aria-expanded={open}
-          aria-controls={panelId}
-        >
-          <SlidersHorizontal size={16} aria-hidden />
-          {t("Filters")}
-          {activeCount > 0 && (
-            <span className="toolbar__badge">{number(activeCount)}</span>
-          )}
-        </Button>
-        <div className="chips">
+      {active && (
+        <Toolbar label={t("Applied filters")} className="catalog-toolbar">
+          <div className="chips">
           {chosenCategory && (
             <Chip
               label={t("Category")}
@@ -182,12 +165,11 @@ export function CatalogToolbarSection({
             />
           )}
         </div>
-        {active && (
           <Button variant="text" onClick={clearFilters}>
             {t("Clear all")}
           </Button>
-        )}
-      </Toolbar>
+        </Toolbar>
+      )}
       {open && (
         <div className="facet-panel" id={panelId}>
           {showCategory && (
