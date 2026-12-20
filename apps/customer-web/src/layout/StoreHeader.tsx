@@ -102,9 +102,6 @@ export function StoreHeader() {
             </button>
           )}
           <div className="navigation">
-            <a className="text-link" href="#/market">
-              {t("Marketplace preview")}
-            </a>
             {collections.map((collection) => (
               <button
                 key={collection}

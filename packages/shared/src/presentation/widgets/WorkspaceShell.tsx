@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { ArrowUpRight, Store, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, type LucideIcon } from "lucide-react";
 import { useLocale } from "@shop/core/i18n";
 import { LanguageSwitch, Logo } from "@shop/core/ui";
 import { AppearanceToggle } from "./AppearanceToggle";
@@ -39,10 +39,6 @@ export function WorkspaceShell({
             <small>{t(admin ? "Store management" : "Supplier")}</small>
           </div>
         </div>
-        <a className="text-link" href="#/market">
-          <Store size={19} />
-          {t("Marketplace preview")}
-        </a>
         <div className="tabs">
           {tabs.map(({ path, label, icon: Icon, badge }) => (
             <button

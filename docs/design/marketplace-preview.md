@@ -1,30 +1,51 @@
-# Kelancare marketplace design preview
+# Kelancare marketplace preview (removed)
 
-The approved design plan of 19 December 2026 covers a frontend exploration. The first approval milestone connects nine screens across the three existing Vite entry points. All prices, coverage, delivery dates, stock and financial figures are examples. They establish no production rules.
+The simulated marketplace preview is gone. It was a frontend exploration approved on
+19 December 2026 that mounted a connected prototype at `#/market` inside each of the three
+apps. The owner asked for its routes and every link to them to be removed and for the apps to
+serve their own routes only, so `#/market`, `#/market/item/...`, `#/market/cart`,
+`#/market/again`, `#/market/suppliers/...`, the supplier desk routes and the admin desk routes
+no longer resolve. Nothing redirects to them, and no app links to them.
 
-## Screens
+## What was removed
 
-| Screen | Local route | Sample interaction |
-| --- | --- | --- |
-| Customer home | `/#/market` | Compare the delivered prices of a composite in Cairo. |
-| Product | `/#/market/item/0-0-1-0-0` | Choose a shade, presentation and package. Compare Nile Supply, Cairo Dental and Delta Dental. |
-| Supplier storefront | `/#/market/suppliers/1` | Check coverage and policies, favorite a supplier and explore its offers. |
-| Cart | `/#/market/cart` | Review individual delivery charges and confirm one simulated order. |
-| Buy Again | `/#/market/again` | Compare past and current prices. An unavailable rotary file links to alternatives without replacing the original. |
-| Supplier dashboard | `/supplier/#/market` | Switch suppliers and inspect today's shipment and listing queues. |
-| Offer editor | `/supplier/#/market/products` | Match a product by reference or barcode, edit one configuration or submit a proposal for review. |
-| Admin dashboard | `/admin/#/market` | Open an urgent task and review shipment or catalog status. |
-| Supplier directory | `/admin/#/market/applications` | Inspect the sample suppliers and open a storefront. There is no applications queue. |
+- The preview route namespace and its matcher (`#/market` and everything under it) in all
+  three apps, plus the wrapper that swapped the whole app for the preview when the hash
+  matched.
+- The preview strip that linked the storefront, supplier portal and super admin previews, and
+  its reset dialog.
+- The storefront header link and the staff sidebar link labelled "Marketplace preview".
+- The preview screens, sections, widgets, styles, store, router helpers and dependency wiring
+  that only existed to render those routes.
+- `tests/market.test.tsx`, which drove those screens.
 
-## Connected scenarios
+## What stays, and why
 
-- In the supplier portal, select Cairo Dental and change the default Filtek price. The customer cart requires acceptance of the new price. Stock below the requested quantity blocks confirmation. The sample order K-2048 includes a delivered shipment and a delayed one. A return appears under the corresponding supplier and in admin Commerce.
-- Supplier Storefront includes store-specific coverage. A submitted product appears in admin Catalog for review, and the supplier sees the decision and its note under Approval history. Catalog proposals and their feedback appear under Products. Review changes only the proposal status. The six master products stay fixed for this design milestone.
-- The customer store includes comparison with a differences filter, price targets, replenishment reminders, saved lists, editable clinic lists, kits, student collections, rewards and learning samples. No reminder or alert sends a message.
-- The management records provide search, status filters, sorting, page selection, bulk review and record dialogs. Shipment queues also support simulated bulk advancement. Marketing, content, operations, governance settings, support and financial reporting are representative records, not complete management systems.
+The preview data module stays under
+`packages/shared/src/features/market-preview/data/`: the Zod snapshot schema, the sample data,
+the snapshot parsing and local storage access, and the repository around it. The
+`feature/unified-data-model` branch migrates preview offers and orders from that snapshot, so
+removing it would break work that is mid-flight. It is a data layer with no screen attached:
+nothing in the three apps renders it and no route reaches it.
 
-## Isolation and verification
+`tests/market-preview-data.test.ts` keeps the one test that only exercises that data module
+(quoting per supplier, delivery grouped once per supplier, and the schema rejecting an
+invalid configuration).
 
-Use the same origin and profile across the three previews. A Zod-validated sample snapshot lives in `kelancare.market.preview.1`. The reset icon in the simulation strip restores just that snapshot. Storage failure shows a retry message. Shared storage is visible to all three previews and provides no security isolation or transactional guarantees. The previews do not invoke the single-seller command handler, contact a service, process money, send messages or update real accounts or stock.
+## Current app routes
 
-The existing build, architecture and app boundaries remain in place. The shared preview uses the existing tokens, photo sheets, logo, dialog, language and appearance controls. Automated scenarios live in `tests/market.test.tsx`. See [verification evidence](../development/TEST_EVIDENCE.md). Independent builds, deployments, backend changes, identity enforcement and production business decisions remain deferred.
+The apps serve their own routes only:
+
+- Storefront: home, collections, search, product, cart, checkout, orders, about and privacy.
+- Super admin: overview, products, packages, categories, reviews, orders, delivery zones,
+  accounting, banners, store pages and settings.
+- Supplier portal: overview, products, packages, categories, reviews, accounting and store
+  pages.
+
+See `packages/core/src/router/route_names.ts` for the single list of paths.
+
+## History
+
+The sample snapshot, the isolation notes and the scenarios that the removed screens exercised
+are recorded as historical evidence in [verification evidence](../development/TEST_EVIDENCE.md).
+That record describes a preview that no longer exists; it is not a route map.

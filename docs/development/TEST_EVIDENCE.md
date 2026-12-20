@@ -2,6 +2,8 @@
 
 ## Marketplace design preview · 2026-12-19
 
+> Superseded: the preview routes and screens were removed on 20 December 2026. This section is the record of the checks run against them while they existed; see [the removal note](../design/marketplace-preview.md).
+
 Scope follows the [ten approval screens](../design/marketplace-preview.md) in the approved design plan. Local Windows checks used Node 24.12.0 and the existing Vite, TypeScript and Vitest tools.
 
 - `npm run test:architecture` exited 0. Both ARCH-WEB tests passed. Coverage includes the three entry points, management and core, valid inward dependencies, reverse and cross-application import failures, cycles and the production graph.
