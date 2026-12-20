@@ -1,7 +1,7 @@
 import { quote, zoneSchema, zonesSchema, type Zone } from "../domain/delivery";
 import { bundleAvailable, bundleById, bundleStock } from "../domain/bundles";
 import { offerId } from "../domain/offers";
-import { deliveryFee } from "../domain/shipments";
+import { aggregateStage, deliveryFee } from "../domain/shipments";
 import { activeSupplierId, defaultSuppliers, type SupplierId } from "../domain/suppliers";
 import { supplierForOwner } from "./migration/mappings";
 import {
@@ -104,6 +104,15 @@ export type Action =
       quantity: number;
       reason: string;
       date: string;
+    }
+  | {
+      /** Moves one supplier's shipment; the order stage follows its least advanced shipment. */
+      type: "advanceShipment";
+      role: "admin" | "supplier";
+      supplier: SupplierId;
+      date: string;
+      id: string;
+      stage: Order["stage"];
     }
   | {
       type: "advance";
@@ -425,6 +434,7 @@ export function apply(current: Shop, action: Action): Shop {
           id: "D" + (101 + products.length),
           owner: action.role,
           version: 1,
+          addedAt: new Date().toISOString(),
           status,
           sales: 0,
           specs: [],
@@ -540,15 +550,27 @@ export function apply(current: Shop, action: Action): Shop {
         p?.offers?.[0];
       const options = action.options ?? (p ? defaults(p) : {});
       const size = action.packSize ?? 1;
-      const key = lineKey(action.id, options, action.packSize);
+      // When the caller names an offer the offer is part of the line key, so the same product
+      // from two suppliers is two lines. A caller that names none (the quick-add card, the cart
+      // row) keeps the product-only key it always used.
+      const key = action.offerId
+        ? lineKey(action.id, options, action.packSize, action.offerId)
+        : lineKey(action.id, options, action.packSize);
       const line = cart.find(
         (item) =>
           item.id === action.id &&
-          lineKey(
-            item.id,
-            item.options ?? (p ? defaults(p) : {}),
-            item.packSize,
-          ) === key,
+          (action.offerId
+            ? lineKey(
+                item.id,
+                item.options ?? (p ? defaults(p) : {}),
+                item.packSize,
+                item.offerId,
+              )
+            : lineKey(
+                item.id,
+                item.options ?? (p ? defaults(p) : {}),
+                item.packSize,
+              )) === key,
       );
       const used = cartCount(cart, action.id) - (line?.quantity ?? 0) * size;
       check(
@@ -560,7 +582,8 @@ export function apply(current: Shop, action: Action): Shop {
             validOptions(p, options) &&
             (action.packSize === undefined ||
               p.pack?.size === action.packSize) &&
-            used + value * size <= p.stock),
+            // Each offer carries its own stock; the product's is only the fallback.
+            used + value * size <= (offer?.stock ?? p.stock)),
         "Check the available quantity.",
       );
       // One supplier per cart unless the admin allows mixing; refused, never silently merged.
@@ -880,6 +903,24 @@ export function apply(current: Shop, action: Action): Shop {
         "That return decision does not follow the last one.",
       );
       entry.status = action.status;
+      break;
+    }
+    case "advanceShipment": {
+      const order = state.orders.find((candidate) => candidate.id === action.id);
+      check(order, "Order not found.");
+      const owner = action.role === "admin" ? action.supplier : activeSupplierId;
+      const shipment = (order.shipments ?? []).find(
+        (candidate) => candidate.supplier === owner,
+      );
+      check(shipment, "This order has no shipment for this supplier.");
+      const next = nextStage(action.stage);
+      check(shipment.stage === action.stage && next, "This shipment already moved.");
+      check(validTime(action.date, shipment.shippedAt ?? order.date));
+      shipment.stage = next;
+      if (next === "Shipped") shipment.shippedAt = action.date;
+      else shipment.deliveredAt = action.date;
+      // The order is only as advanced as its least advanced shipment.
+      order.stage = aggregateStage(order.shipments ?? []);
       break;
     }
     case "receive": {

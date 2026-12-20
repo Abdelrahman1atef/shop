@@ -25,6 +25,9 @@ export function bundleIndex(shop: Shop): BundleIndex {
 
 export type CartLine = {
   id: string;
+  /** The offer this line buys; a bundle line carries its bundle id instead. */
+  offerId?: string;
+  bundleId?: string;
   name: string;
   ar?: string;
   image: Product["image"];
@@ -42,7 +45,7 @@ export type CartLine = {
 
 /** Resolves stored cart lines against the live catalog, as checkout expects. */
 export function resolveCartLines(shop: Shop): CartLine[] {
-  return shop.cart.map(({ id, quantity, options, packSize, bundleId }) => {
+  return shop.cart.map(({ id, quantity, options, packSize, bundleId, offerId: lineOffer }) => {
     if (bundleId) {
       // A bundle line is priced as the bundle and limited by what its components can supply.
       const kit = (shop.bundles ?? []).find((bundle) => bundle.id === bundleId);
@@ -52,6 +55,7 @@ export function resolveCartLines(shop: Shop): CartLine[] {
         .reduce((sum, line) => sum + line.quantity, 0);
       return {
         id,
+        bundleId,
         name: kit?.name ?? bundleId,
         ar: kit?.ar,
         image: kit?.image ?? 0,
@@ -91,6 +95,7 @@ export function resolveCartLines(shop: Shop): CartLine[] {
       quantity;
     return {
       id,
+      offerId: lineOffer,
       name: product.name,
       ar: product.ar,
       image: product.image,

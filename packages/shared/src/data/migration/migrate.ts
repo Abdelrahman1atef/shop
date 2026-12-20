@@ -198,6 +198,21 @@ export function migrate(shop: Shop, preview?: PreviewShape | null): Migration {
       continue;
     }
     const axes = previewConfiguration[choice.product];
+    if (
+      axes &&
+      (axes.values[choice.value] === undefined ||
+        axes.formats[choice.format] === undefined)
+    ) {
+      conflicts.push({
+        kind: "configuration",
+        source: `preview offer ${key}`,
+        target: target.id,
+        existing: "",
+        imported: `${choice.value}-${choice.format}`,
+        note: "The preview key names a configuration this product does not have.",
+      });
+      continue;
+    }
     const options: Record<string, string> = {};
     if (axes) {
       options[axes.option] = axes.values[choice.value];
@@ -235,6 +250,7 @@ export function migrate(shop: Shop, preview?: PreviewShape | null): Migration {
     }
     const clash = (target.offers ?? []).find(
       (offer) =>
+        offer.id !== id &&
         offer.supplier === supplier &&
         JSON.stringify(offer.options ?? {}) === JSON.stringify(options) &&
         offer.packSize === packSize,
@@ -323,16 +339,13 @@ export function migrate(shop: Shop, preview?: PreviewShape | null): Migration {
       }
       if (unmapped) break;
       const stage = stageForPreviewStage[delivery.stage];
-      const fee = feeFor(
-        suppliers.find((candidate) => candidate.id === supplier),
-        shop,
-      );
       shipments.push({
         supplier,
         stage,
-        // The preview records the fee it charged; the source says which rule produced it.
+        // The preview charged its own per-seller fee, so the source is that supplier's rule,
+        // not whatever today's supplier config would say.
         deliveryFee: delivery.fee,
-        feeSource: fee.source === "supplier" ? "supplier" : "zone",
+        feeSource: "supplier" as const,
         // Imported orders share one date, so a delivered shipment needs a real delivery time or
         // its return window would already be closed.
         deliveredAt: stage === "Delivered" ? PREVIEW_DELIVERED_AT : undefined,

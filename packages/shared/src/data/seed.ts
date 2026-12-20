@@ -120,6 +120,8 @@ export function seed(): Shop {
       ([name, ar, brand, image, category, units, sales, old], i) => ({
         id: "D" + (101 + i),
         version: 1,
+        // A deterministic date per product, so "newest" is stable across runs.
+        addedAt: new Date(Date.UTC(2026, 0, 1 + i)).toISOString(),
         specs: [],
         offers: [],
         name,

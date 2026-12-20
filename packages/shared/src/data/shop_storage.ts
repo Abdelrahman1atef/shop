@@ -17,6 +17,8 @@ const idb = hasIndexedDb();
 const listeners = new Set<() => void>();
 let last: string | null = null;
 let current = migrate(seed()).shop;
+/** False until the IndexedDB snapshot has been read, so nothing writes over it unseen. */
+let ready = !hasIndexedDb();
 let warning = "";
 let report: MigrationReport | null = null;
 
@@ -108,12 +110,15 @@ async function hydrate() {
       if (legacy !== null) {
         raw = legacy;
         await writeSnapshot(snapshotKey, legacy);
+        // Removed once copied, so it cannot be carried across a second time.
+        localStorage.removeItem(key);
       }
     }
-    if (raw === null) return;
-    loadRaw(raw);
+    if (raw !== null) loadRaw(raw);
   } catch {
     warning = "Saved data could not be read. Changes are temporary.";
+  } finally {
+    ready = true;
     emit();
   }
 }
@@ -164,11 +169,23 @@ function emit() {
   listeners.forEach((f) => f());
 }
 window.addEventListener("storage", (event) => {
+  if (idb) return;
   if (event.key === key || event.key === null) {
     read();
     emit();
   }
 });
+
+// IndexedDB fires no storage event, so another tab's write is picked up when this tab is
+// looked at again.
+if (idb && typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    void readSnapshot(snapshotKey).then((raw) => {
+      if (raw !== null) loadRaw(raw);
+    });
+  });
+}
 export const store = {
   subscribe(fn: () => void) {
     listeners.add(fn);
@@ -181,6 +198,8 @@ export const store = {
   /** The last migration's report, including every conflict it flagged for review. */
   migration: () => report,
   send(action: Action | "reset", expected: Shop) {
+    // Writing before the stored snapshot is in memory would replace it with the seed.
+    if (!ready) throw new ShopError("The shop is still loading. Try again in a moment.");
     read();
     if (action !== "reset" && expected !== current) {
       emit();

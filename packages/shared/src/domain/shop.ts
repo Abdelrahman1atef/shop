@@ -135,6 +135,8 @@ export const detailsSchema = z.object({
 const product = detailsSchema.extend({
   id: text,
   version: z.int(),
+  /** When the listing was added, for "newest" ordering. Optional so stored rows still parse. */
+  addedAt: z.iso.datetime().optional(),
   /** Catalogue facts the marketplace owns; the commercial numbers live in the offers. */
   specs: z.array(z.string().trim().min(1).max(120)).optional(),
   offers: z.array(offerSchema).optional(),
@@ -271,8 +273,15 @@ export function parsePrice(value: string) {
 export function deliveryBook(shop: Shop) {
   return shop.delivery ? [shop.delivery, ...shop.addresses] : shop.addresses;
 }
-export const nextOrderId = (shop: Shop) =>
-  String(Number(shop.orders[0]?.id ?? 1000) + 1);
+export const nextOrderId = (shop: Shop) => {
+  // Imported orders carry ids like K-2048, so the next number comes from the highest numeric
+  // id rather than from whatever happens to be first.
+  const highest = shop.orders.reduce((max, order) => {
+    const value = Number(order.id);
+    return Number.isFinite(value) && value > max ? value : max;
+  }, 1000);
+  return String(highest + 1);
+};
 export const total = (items: { price: number; quantity: number }[]) =>
   items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 export const available = (p: Product) =>

@@ -247,3 +247,19 @@ describe("BUNDLE in the cart, checkout and returns", () => {
     expect(shipment.returns[0].sku).toBe(item.sku);
   });
 });
+
+describe("BUNDLE keeps the snapshot valid", () => {
+  it("BUNDLE a cart holding a bundle still parses", () => {
+    const shop = baseline();
+    const kit = bundle();
+    const withBundle = { ...shop, bundles: [kit], cart: [] };
+    const added = apply(withBundle, {
+      type: "quantity",
+      id: kit.id,
+      bundleId: kit.id,
+      value: 1,
+    } as never);
+    expect(shopSchema.safeParse(added).success).toBe(true);
+    expect(added.cart[0].bundleId).toBe(kit.id);
+  });
+});

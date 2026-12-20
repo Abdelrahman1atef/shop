@@ -59,7 +59,7 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
         <h1>
           {category ? label(category) : t(scope ?? "Home")}{" "}
           {screen.status === "success" && !emptySearch && (
-            <small>({products.length})</small>
+            <small>({screen.total})</small>
           )}
         </h1>
         {products.length > 0 && !emptySearch && (
