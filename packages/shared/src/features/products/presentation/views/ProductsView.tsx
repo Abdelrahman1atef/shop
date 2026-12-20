@@ -74,7 +74,7 @@ export function ProductsView({ role }: { role: Role }) {
           }}
         />
       )}
-      {reject && <RejectProductDialog product={reject} close={close} />}
+      {reject && <RejectProductDialog product={reject} role={role} close={close} />}
     </>
   );
 }

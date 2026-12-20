@@ -76,7 +76,7 @@ export function ProductRow({
               className="primary"
               onClick={() =>
                 send(
-                  { type: "review", target: p, approve: true },
+                  { type: "review", role, target: p, approve: true },
                   "Product approved",
                 )
               }
@@ -100,7 +100,7 @@ export function ProductRow({
               <button
                 className="inline"
                 onClick={() =>
-                  send({ type: "visibility", target: p }, "Product saved")
+                  send({ type: "visibility", role, target: p }, "Product saved")
                 }
               >
                 {p.status === "Hidden" ? (

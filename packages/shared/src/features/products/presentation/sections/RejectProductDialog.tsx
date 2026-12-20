@@ -2,13 +2,15 @@ import { useState } from "react";
 import { useLocale } from "@shop/core/i18n";
 import { Dialog } from "../../../../presentation/widgets/AppDialog";
 import { useShop } from "../../../../state/use_shop";
-import type { Product } from "../../../../domain/shop";
+import type { Product, Role } from "../../../../domain/shop";
 
 export function RejectProductDialog({
   product,
+  role,
   close,
 }: {
   product: Product;
+  role: Role;
   close: () => void;
 }) {
   const { t, label } = useLocale();
@@ -32,7 +34,7 @@ export function RejectProductDialog({
         onClick={() => {
           if (
             send(
-              { type: "review", target: product, approve: false, note },
+              { type: "review", role, target: product, approve: false, note },
               "Product rejected",
             )
           )
