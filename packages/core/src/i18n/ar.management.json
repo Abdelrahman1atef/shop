@@ -156,5 +156,7 @@
   "A bundle cannot contain a bundle.": "لا يمكن أن تحتوي الحقيبة على حقيبة.",
   "Component {{id}} is not an offer.": "المكوّن {{id}} ليس عرضًا.",
   "Component {{id}} belongs to another supplier.": "المكوّن {{id}} يخص مورّدًا آخر.",
-  "Check the offers in this bundle.": "راجع العروض في هذه الحقيبة."
+  "Check the offers in this bundle.": "راجع العروض في هذه الحقيبة.",
+  "Search and filter products": "ابحث وصفّي المنتجات",
+  "Search": "بحث"
 }

@@ -207,5 +207,6 @@
   "From {{price}}": "من {{price}}",
   "Up to {{price}}": "حتى {{price}}",
   "Category": "القسم",
-  "Brand": "الماركة"
+  "Brand": "الماركة",
+  "Applied filters": "الفلاتر المطبقة"
 }
