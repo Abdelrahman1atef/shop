@@ -19,7 +19,7 @@ import { useUiStore } from "@shop/shared/state/ui_store";
 import { collections } from "../features/catalog/data/model/enums/collections";
 
 export function StoreHeader() {
-  const { t, language } = useLocale();
+  const { t, language, number } = useLocale();
   const { shop } = useShop();
   const navigate = useNavigate();
   const location = useLocation();
@@ -103,12 +103,12 @@ export function StoreHeader() {
             <span>{t("Wishlist")}</span>
           </button>
           <button
-            aria-label={t("Cart") + " " + count}
+            aria-label={t("Cart") + " " + number(count)}
             onClick={() => navigate(routeNames.customer.cart)}
           >
             <i>
               <ShoppingCart />
-              {count > 0 && <b>{count}</b>}
+              {count > 0 && <b>{number(count)}</b>}
             </i>
             <span>{t("Cart")}</span>
           </button>

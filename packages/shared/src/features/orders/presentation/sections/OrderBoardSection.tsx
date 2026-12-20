@@ -18,7 +18,7 @@ import { OrderCard } from "../widgets/OrderCard";
 import { OrderDetailsSection } from "./OrderDetailsSection";
 
 export function OrderBoardSection({ role = "admin" }: { role?: Role } = {}) {
-  const { t } = useLocale();
+  const { t, number } = useLocale();
   const reload = useShopReload();
   const [stage, choose] = useState<(typeof orderStages)[number]>("All");
   const [search, filter] = useState("");
@@ -59,7 +59,7 @@ export function OrderBoardSection({ role = "admin" }: { role?: Role } = {}) {
           >
             {t(option)}{" "}
             <span>
-              {counts[option] ?? 0}
+              {number(counts[option] ?? 0)}
             </span>
           </button>
         ))}

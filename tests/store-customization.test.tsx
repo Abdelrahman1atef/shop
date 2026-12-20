@@ -218,8 +218,10 @@ it("positions discounts using the page direction and isolates only the percentag
     expect(badges.length).toBeGreaterThan(0);
     badges.forEach((badge) => {
       expect(badge.closest("[dir]")?.getAttribute("dir")).toBe(dir);
+      // The percentage is the only thing in the badge; its digits follow the language, so
+      // Arabic shows −١٧% and English −17%.
       expect(badge.querySelector('bdi[dir="ltr"]')?.textContent).toMatch(
-        /^−\d+%$/,
+        /^−[0-9\u0660-\u0669]+%$/,
       );
       expect(
         badge.parentElement

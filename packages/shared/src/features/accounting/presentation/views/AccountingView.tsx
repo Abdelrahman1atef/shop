@@ -22,7 +22,7 @@ import { lineKey } from "../../../../domain/options";
 import "../styles/accounting.css";
 
 function Breakdown({ orders }: { orders: Order[] }) {
-  const { date, t, label, money } = useLocale();
+  const { date, t, label, money, number } = useLocale();
   return (
     <div className="report-orders">
       {orders.map((o) => (
@@ -43,7 +43,7 @@ function Breakdown({ orders }: { orders: Order[] }) {
             >
               <Photo image={item.image} />
               <span>
-                <bdi>{label(item)}</bdi> × {item.quantity}
+                <bdi>{label(item)}</bdi> × {number(item.quantity)}
                 <LineOptions options={item.options} packSize={item.packSize} />
               </span>
               <bdi>{money(item.price * item.quantity)}</bdi>
@@ -56,7 +56,7 @@ function Breakdown({ orders }: { orders: Order[] }) {
 }
 export function AccountingView({ role }: { role: Role }) {
   const reload = useShopReload();
-  const { t, label, money, date, rtl } = useLocale();
+  const { t, label, money, date, rtl, number } = useLocale();
   // The filters live in the store so the report hook and the fields agree on one range.
   const { start, end, stage, view, setStart, setEnd, setStage, setView } =
     useAccountingStore();
@@ -89,8 +89,8 @@ export function AccountingView({ role }: { role: Role }) {
   const metrics = [
     { title: "Order value", value: money(gross), icon: ChartColumn },
     { title: "Delivered value", value: money(amounts.Delivered), icon: Truck },
-    { title: "Order count", value: orders.length, icon: ShoppingBag },
-    { title: "Units ordered", value: units, icon: Package },
+    { title: "Order count", value: number(orders.length), icon: ShoppingBag },
+    { title: "Units ordered", value: number(units), icon: Package },
   ];
   const dayFormat = new Intl.DateTimeFormat(rtl ? "ar-EG" : "en-GB", {
     month: "short",
@@ -111,13 +111,16 @@ export function AccountingView({ role }: { role: Role }) {
             ? "All store orders"
             : "Only your items from each order",
         )}
-        . {t("Payment and payout data is unavailable.")}
+        . {t("Payment and payout data is unavailable.")}{" "}
+        {t("Dates are day/month/year.")}
       </p>
       <div className="report-filters inline">
         <label>
           {t("From")}
           <input
             type="date"
+            lang={rtl ? "ar-EG" : "en-GB"}
+            dir="ltr"
             value={start}
             max={end || undefined}
             onChange={(e) => setStart(e.target.value)}
@@ -127,6 +130,8 @@ export function AccountingView({ role }: { role: Role }) {
           {t("To")}
           <input
             type="date"
+            lang={rtl ? "ar-EG" : "en-GB"}
+            dir="ltr"
             value={end}
             min={start || undefined}
             onChange={(e) => setEnd(e.target.value)}
@@ -285,7 +290,7 @@ export function AccountingView({ role }: { role: Role }) {
                             </span>
                           </div>
                         </th>
-                        <td>{units}</td>
+                        <td>{number(units)}</td>
                         <td>
                           <bdi>{money(value)}</bdi>
                         </td>

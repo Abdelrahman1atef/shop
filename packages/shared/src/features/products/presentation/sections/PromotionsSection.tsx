@@ -23,7 +23,7 @@ export function PromotionsSection({
 }) {
   const { shop } = useShop();
   const reload = useShopReload();
-  const { t, label, money } = useLocale();
+  const { t, label, money, number } = useLocale();
   const [filter, setFilter] = useState("All products");
   const [query, search] = useState("");
   const [pageSize, setPageSize] = usePageSize("promotions", 25);
@@ -161,7 +161,7 @@ export function PromotionsSection({
                     <small className="inline">
                       <Boxes size={16} />
                       {p.pack
-                        ? t("Pack of") + " " + p.pack.size
+                        ? t("Pack of") + " " + number(p.pack.size)
                         : t("Packages")}
                     </small>
                     {p.pack ? (

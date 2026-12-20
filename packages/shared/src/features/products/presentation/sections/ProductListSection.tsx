@@ -30,7 +30,7 @@ export function ProductListSection({
   onEdit: (product: Product) => void;
   onReject: (product: Product) => void;
 }) {
-  const { t } = useLocale();
+  const { t, number } = useLocale();
   const { shop } = useShop();
   const reload = useShopReload();
   const admin = role === "admin";
@@ -98,9 +98,11 @@ export function ProductListSection({
             >
               {t(name)}
               <span>
-                {key === "all"
-                  ? all.length
-                  : all.filter((p) => p.owner === key).length}
+                {number(
+                  key === "all"
+                    ? all.length
+                    : all.filter((p) => p.owner === key).length,
+                )}
               </span>
             </button>
           ))}

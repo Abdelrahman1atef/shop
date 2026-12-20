@@ -24,7 +24,7 @@ export function WorkspaceShell({
   tabs: WorkspaceTab[];
   children: ReactNode;
 }) {
-  const { t } = useLocale();
+  const { t, number } = useLocale();
   const navigate = useNavigate();
   const location = useLocation();
   const admin = role === "admin";
@@ -48,7 +48,7 @@ export function WorkspaceShell({
             >
               <Icon size={19} />
               {t(label)}
-              {!!badge && <b>{badge}</b>}
+              {!!badge && <b>{number(badge)}</b>}
             </button>
           ))}
         </div>

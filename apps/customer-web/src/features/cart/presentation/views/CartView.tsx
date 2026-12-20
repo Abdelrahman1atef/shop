@@ -11,7 +11,7 @@ import { CartLinesPanel } from "../sections/CartLinesPanel";
 import "../styles/checkout.css";
 
 export function CartView() {
-  const { t } = useLocale();
+  const { t, number } = useLocale();
   const screen = useCartScreen();
   const reload = useShopReload();
   const { openCheckout, openScope } = useStorefrontNavigation();
@@ -49,7 +49,7 @@ export function CartView() {
             <h2>{t("Order summary")}</h2>
             <div className="between muted">
               <span>{t("Items")}</span>
-              <b>{lines.reduce((n, line) => n + line.quantity, 0)}</b>
+              <b>{number(lines.reduce((n, line) => n + line.quantity, 0))}</b>
             </div>
             <CartTotals lines={lines} />
             <div className="payment-note stack">

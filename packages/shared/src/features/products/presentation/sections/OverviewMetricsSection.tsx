@@ -15,7 +15,7 @@ import { useProductsStore } from "../../state/products_store";
 import type { Role } from "../../../../domain/shop";
 
 export function OverviewMetricsSection({ role }: { role: Role }) {
-  const { t } = useLocale();
+  const { t, number } = useLocale();
   const { shop } = useShop();
   const navigate = useNavigate();
   const setStatus = useProductsStore((state) => state.setStatus);
@@ -70,7 +70,7 @@ export function OverviewMetricsSection({ role }: { role: Role }) {
             {t(title)}
             <Icon size={20} />
           </span>
-          <strong>{amount}</strong>
+          <strong>{number(amount)}</strong>
         </button>
       ))}
     </div>
