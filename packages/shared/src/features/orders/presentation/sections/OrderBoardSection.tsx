@@ -5,6 +5,10 @@ import { useShopReload } from "../../../../state/use_shop";
 import { SkeletonCards, SkeletonGroup } from "@shop/core/ui";
 import { ScreenState } from "../../../../presentation/widgets/ScreenState";
 import { useOrderBoardScreen } from "../../state/use_order_board_screen";
+import {
+  Pagination,
+  usePageSize,
+} from "../../../../presentation/widgets/Pagination";
 import { orderStages } from "../../data/model/enums/order_scopes";
 import { OrderCard } from "../widgets/OrderCard";
 import { OrderDetailsSection } from "./OrderDetailsSection";
@@ -12,25 +16,22 @@ import { OrderDetailsSection } from "./OrderDetailsSection";
 export function OrderBoardSection() {
   const { t } = useLocale();
   const reload = useShopReload();
-  const screen = useOrderBoardScreen();
   const [stage, choose] = useState<(typeof orderStages)[number]>("All");
   const [search, filter] = useState("");
   const [open, setOpen] = useState("");
-  const query = search.trim().replace(/^#/, "").toLowerCase();
-  const orders = screen.status === "success" ? screen.orders : [];
-  const visible = orders
-    .filter((order) =>
-      [
-        order.id,
-        order.delivery?.recipient,
-        order.delivery?.phone,
-        ...order.items.flatMap((i) => [i.name, i.ar]),
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(query),
-    )
-    .filter((order) => stage === "All" || order.stage === stage);
+  const [pageSize, setPageSize] = usePageSize("orders-board", 25);
+  const [page, setPage] = useState(0);
+  const screen = useOrderBoardScreen({
+    limit: pageSize,
+    offset: page * pageSize,
+    stage,
+    search,
+  });
+  const query = search.trim();
+  const visible = screen.status === "success" ? screen.orders : [];
+  const total = screen.status === "success" ? screen.total : 0;
+  // A new search or stage is a new result set, so it starts at the first page.
+  useEffect(() => setPage(0), [query, stage]);
   const active = visible.find((order) => order.id === open);
   useEffect(() => {
     if (!active && open) setOpen("");
@@ -54,8 +55,8 @@ export function OrderBoardSection() {
             {t(option)}{" "}
             <span>
               {option === "All"
-                ? orders.length
-                : orders.filter((order) => order.stage === option).length}
+                ? total
+                : visible.filter((order) => order.stage === option).length}
             </span>
           </button>
         ))}
@@ -102,6 +103,17 @@ export function OrderBoardSection() {
           ))}
         </div>
       </ScreenState>
+      <Pagination
+        page={page}
+        pageSize={pageSize}
+        total={total}
+        onPage={setPage}
+        onPageSize={(size) => {
+          setPageSize(size);
+          setPage(0);
+        }}
+        label={t("Order pages")}
+      />
       {active && (
         <Dialog title={t("Order") + " #" + active.id} close={() => setOpen("")}>
           <OrderDetailsSection order={active} manage />

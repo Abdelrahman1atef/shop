@@ -66,6 +66,8 @@ export function AccountingView({ role }: { role: Role }) {
     dates: [],
   };
   const byOrder = view === "order";
+  // A range or a stage is a filter; with neither, an empty report means nothing has sold.
+  const filtered = Boolean(start || end || stage !== "All");
   const metrics = [
     { title: "Order value", value: money(gross), icon: ChartColumn },
     { title: "Delivered value", value: money(amounts.Delivered), icon: Truck },
@@ -149,10 +151,12 @@ export function AccountingView({ role }: { role: Role }) {
           empty={
             orders.length
               ? undefined
-              : {
-                  title: t("No sales match these filters."),
-                  action: { label: t("Clear filters"), onClick: reset },
-                }
+              : filtered
+                ? {
+                    title: t("No sales match these filters."),
+                    action: { label: t("Clear filters"), onClick: reset },
+                  }
+                : { title: t("No sales yet.") }
           }
           errorTitle={t("We could not load the report.")}
           onRetry={reload}

@@ -1,7 +1,18 @@
 import type { Order } from "../../../../domain/shop";
 import type { OrderList } from "../model/responses/orders";
 
+/** One page of orders, or every order when no limit is given. The filters narrow before paging. */
+export type OrdersPage = {
+  limit?: number;
+  offset?: number;
+  /** The customer history tabs: Delivered, or everything not delivered yet. */
+  history?: string;
+  /** One order stage, or All. */
+  stage?: string;
+  search?: string;
+};
+
 export interface OrdersDataSource {
-  list(): OrderList;
+  list(page?: OrdersPage): OrderList;
   order(id: string): Order | undefined;
 }

@@ -410,9 +410,19 @@ it("keeps the admin overview on all owners and opens all products from View all"
   await waitFor(() =>
     expect(document.querySelectorAll(".record").length).toBeGreaterThan(0),
   );
+  // Each row names its own supplier, not one fixed seller.
+  const supplierName = (id: string) =>
+    store.snapshot().suppliers?.find((entry) => entry.id === id)?.name ?? id;
+  const firstSupplierProduct = store
+    .snapshot()
+    .products.find((product) => product.owner === "supplier");
   const overviewRows = [...document.querySelectorAll(".record")];
   expect(
-    overviewRows.some((row) => row.textContent?.includes("Nile Supply")),
+    overviewRows.some((row) =>
+      row.textContent?.includes(
+        supplierName(firstSupplierProduct!.offers![0].supplier),
+      ),
+    ),
   ).toBe(true);
   // Visiting the products screen leaves its owner filter behind; the overview ignores it.
   click("Products");
@@ -423,7 +433,9 @@ it("keeps the admin overview on all owners and opens all products from View all"
   await waitFor(() =>
     expect(
       [...document.querySelectorAll(".record")].some((row) =>
-        row.textContent?.includes("Nile Supply"),
+        row.textContent?.includes(
+          supplierName(firstSupplierProduct!.offers![0].supplier),
+        ),
       ),
     ).toBe(true),
   );

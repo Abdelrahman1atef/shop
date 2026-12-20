@@ -22,6 +22,18 @@ export function ProductRow({
   const { shop, send } = useShop();
   const admin = role === "admin";
   const pending = admin && p.status === "Pending";
+  // The row's own supplier, not one fixed name: a product's supplier is the one on its lead
+  // offer, and the demo registry holds four built-in sellers and as many more as the seed adds.
+  const supplierId = p.offers?.[0]?.supplier;
+  const supplier =
+    shop.suppliers?.find((entry) => entry.id === supplierId)?.name ??
+    supplierId ??
+    t("Supplier");
+  // The category may be missing on an imported record; the row degrades instead of throwing.
+  const category = shop.categories.find((entry) => entry.id === p.category);
+  // The price the customer sees: a product with a pack is sold at its pack price.
+  const price = p.pack ? p.pack.price : p.price;
+  const original = p.pack ? p.pack.original : p.original;
   const blocked = admin
     ? p.status === "Rejected"
     : paused ||
@@ -36,14 +48,14 @@ export function ProductRow({
             <bdi>{label(p)}</bdi>
           </strong>
           <small>
-            <bdi>{p.id}</bdi> · <bdi>{p.brand}</bdi> ·{" "}
-            {admin && p.owner === "supplier" && "Nile Supply · "}
-            <bdi>{label(shop.categories.find((c) => c.id === p.category)!)}</bdi>
+            <bdi>{p.id}</bdi> · <bdi>{p.brand}</bdi>
+            {admin && p.owner === "supplier" && <> · <bdi>{supplier}</bdi></>}
+            {category && <> · <bdi>{label(category)}</bdi></>}
           </small>
           {p.pack && (
             <small>
-              {t("Pack of")} {p.pack.size} · <bdi>{money(p.pack.price)}</bdi>{" "}
-              {p.pack.original && <del>{money(p.pack.original)}</del>}
+              {t("Pack of")} {p.pack.size} ·{" "}
+              {t("Unit price")} <bdi>{money(p.price)}</bdi>
             </small>
           )}
           {pending &&
@@ -57,12 +69,13 @@ export function ProductRow({
         </div>
       </div>
       <div>
-        <bdi>{money(p.price)}</bdi>
-        {p.original && (
+        <bdi>{money(price)}</bdi>
+        {original && (
           <small>
-            <del>{money(p.original)}</del>
+            <del>{money(original)}</del>
           </small>
         )}
+        {p.pack && <small className="muted">{t("Pack price")}</small>}
       </div>
       <span>
         {p.stock}

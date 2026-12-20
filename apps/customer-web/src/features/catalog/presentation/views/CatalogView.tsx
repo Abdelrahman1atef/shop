@@ -12,14 +12,17 @@ import {
   type SortOrder,
 } from "../../data/model/enums/collections";
 import { filtersActive, useCatalogStore } from "../../state/catalog_store";
-import { Pager } from "@shop/shared/presentation/widgets/Pager";
+import {
+  Pagination,
+  usePageSize,
+} from "@shop/shared/presentation/widgets/Pagination";
 import { useCatalogScreen } from "../../state/use_catalog_screen";
 import { ProductGridSection } from "@shop/shared/presentation/widgets/product/ProductGridSection";
 import { useStorefrontNavigation } from "@shop/shared/presentation/navigation/storefront_navigation";
 import { CatalogFiltersSection } from "../sections/CatalogFiltersSection";
 import "../styles/catalog.css";
 
-const pageSize = 24;
+
 
 function useKnownScope(fixed?: CatalogScope): CatalogScope | undefined {
   const { collection } = useParams();
@@ -45,6 +48,7 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
   const clearFilters = useCatalogStore((state) => state.clearFilters);
   const page = useCatalogStore((state) => state.page);
   const setPage = useCatalogStore((state) => state.setPage);
+  const [pageSize, setPageSize] = usePageSize("catalog", 24);
   const screen = useCatalogScreen(
     scope ?? "Home",
     search,
@@ -151,11 +155,16 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
         />
       </ScreenState>
       {screen.status === "success" && !emptySearch && (
-        <Pager
+        <Pagination
           page={page}
           pageSize={pageSize}
           total={screen.total}
           onPage={setPage}
+          onPageSize={(size) => {
+            setPageSize(size);
+            setPage(0);
+          }}
+          label={t("Product pages")}
         />
       )}
     </section>

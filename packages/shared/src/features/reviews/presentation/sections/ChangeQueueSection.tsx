@@ -63,10 +63,17 @@ export function ChangeQueueSection({
   const screen = useReviewsScreen();
   const [reason, setReason] = useState("");
   const [rejecting, reject] = useState("");
+  // An admin reviews everything still open. A supplier sees every change it has submitted: the
+  // categories and store-pages screens narrow to their own kind, and the reviews screen shows
+  // the whole queue rather than claiming there is nothing.
   const proposals =
     screen.status === "success"
       ? screen.proposals.filter((p) =>
-          role === "admin" ? !p.rejection : p.change.type === kind,
+          role === "admin"
+            ? !p.rejection
+            : kind
+              ? p.change.type === kind
+              : true,
         )
       : [];
   return (

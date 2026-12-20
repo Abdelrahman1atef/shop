@@ -1,5 +1,5 @@
 import type { ShopRepository } from "../../../../../data/repo/shop_repository";
-import type { OrdersDataSource } from "../orders_data_source";
+import type { OrdersDataSource, OrdersPage } from "../orders_data_source";
 import type { OrderList } from "../../model/responses/orders";
 
 export class OrdersLocalDataSource implements OrdersDataSource {
@@ -11,9 +11,34 @@ export class OrdersLocalDataSource implements OrdersDataSource {
     return result.value;
   }
 
-  list(): OrderList {
+  list({ limit, offset = 0, history, stage, search }: OrdersPage = {}): OrderList {
     const orders = this.snapshot().orders;
-    return { orders, total: orders.length };
+    const query = (search ?? "").trim().replace(/^#/, "").toLowerCase();
+    const visible = orders
+      .filter((order) => {
+        if (history === "Delivered") return order.stage === "Delivered";
+        if (history && history !== "All") return order.stage !== "Delivered";
+        return true;
+      })
+      .filter((order) => !stage || stage === "All" || order.stage === stage)
+      .filter(
+        (order) =>
+          !query ||
+          [
+            order.id,
+            order.delivery?.recipient,
+            order.delivery?.phone,
+            ...order.items.flatMap((item) => [item.id, item.name, item.ar]),
+          ]
+            .join(" ")
+            .toLowerCase()
+            .includes(query),
+      );
+    // The total is the whole filtered set, so the pager counts pages the reader has not asked for.
+    return {
+      orders: limit ? visible.slice(offset, offset + limit) : visible,
+      total: visible.length,
+    };
   }
 
   order(id: string) {

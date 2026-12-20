@@ -7,7 +7,10 @@ import { statuses, type Product, type Role } from "../../../../domain/shop";
 import { useProductsStore } from "../../state/products_store";
 import { useProductsScreen } from "../../state/use_products_screen";
 import { ProductRow } from "../widgets/ProductRow";
-import { Pager } from "../../../../presentation/widgets/Pager";
+import {
+  Pagination,
+  usePageSize,
+} from "../../../../presentation/widgets/Pagination";
 
 export function ProductListSection({
   role,
@@ -33,15 +36,22 @@ export function ProductListSection({
   const admin = role === "admin";
   const { owner, status, query, page, setOwner, setStatus, setQuery, setPage } =
     useProductsStore();
+  const [pageSize, setPageSize] = usePageSize("products", 25);
   const screen = useProductsScreen(role, {
     allOwners,
     limit,
     status: fixedStatus,
+    pageSize,
   });
   const products = screen.status === "success" ? screen.products : [];
   const all = shop.products.filter((p) => admin || p.owner === role);
   // A narrowed list that comes back empty is not the same as a list that never had anything.
-  const narrowed = Boolean(query.trim()) || (!fixedStatus && status !== "All");
+  // An owner tab narrows as surely as a search: "My products" empty while All products holds
+  // thousands is a narrowed list, not a store with nothing in it.
+  const narrowed =
+    Boolean(query.trim()) ||
+    (!fixedStatus && status !== "All") ||
+    (admin && !limit && owner !== "all");
   const empty = fixedStatus
     ? { title: t("No products waiting for review.") }
     : narrowed
@@ -52,6 +62,7 @@ export function ProductListSection({
             onClick: () => {
               setQuery("");
               setStatus("All");
+              if (admin) setOwner("all");
             },
           },
         }
@@ -145,12 +156,17 @@ export function ProductListSection({
           />
         ))}
       </ScreenState>
-      {!limit && !fixedStatus && screen.status === "success" && (
-        <Pager
+      {!limit && screen.status === "success" && (
+        <Pagination
           page={page}
-          pageSize={24}
+          pageSize={pageSize}
           total={screen.total}
           onPage={setPage}
+          onPageSize={(size) => {
+            setPageSize(size);
+            setPage(0);
+          }}
+          label={t("Product pages")}
         />
       )}
     </div>
