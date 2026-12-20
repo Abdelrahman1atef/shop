@@ -1,0 +1,60 @@
+/*
+ * The date field: one visible field in the marketplace's day/month/year shape, with the
+ * browser's own picker behind the calendar button.
+ *
+ * The native date input still exists, because it is the picker on a phone, but it is laid over
+ * the control invisibly: it takes no pointer events and no tab stop, so the field a person reads
+ * and types in is the one that carries our format.
+ */
+.date-field {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.date-field > label {
+  display: block;
+}
+.date-field-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.date-field .date-field-text {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  font-variant-numeric: tabular-nums;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+  border-inline-end: 0;
+}
+.date-field .date-field-picker {
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-sm);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  background: var(--surface);
+  color: var(--muted);
+}
+.date-field .date-field-picker:hover {
+  color: var(--accent-text);
+  border-color: var(--accent-text);
+}
+.date-field .date-field-native {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}

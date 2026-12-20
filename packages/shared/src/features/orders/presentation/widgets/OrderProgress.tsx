@@ -18,7 +18,7 @@ export function OrderProgress({
   order: Order;
   manage?: boolean;
 }) {
-  const { t, date, rtl } = useLocale();
+  const { t, date, time } = useLocale();
   const { send } = useShop();
   const current = order.receivedAt ? 3 : stages.indexOf(order.stage);
   const moments = [
@@ -55,17 +55,7 @@ export function OrderProgress({
                       <>
                         {" "}
                         ·{" "}
-                        <bdi>
-                          {new Date(at).toLocaleTimeString(
-                            rtl ? "ar-EG" : "en-GB",
-                            {
-                              hour: "2-digit",
-                              minute: "2-digit",
-                              timeZone: "UTC",
-                            },
-                          )}{" "}
-                          UTC
-                        </bdi>
+                        <bdi>{time(at)} UTC</bdi>
                       </>
                     )}
                   </small>
