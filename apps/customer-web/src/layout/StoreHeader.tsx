@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import {
   ChevronDown,
@@ -27,6 +27,25 @@ export function StoreHeader() {
   const open = useUiStore((state) => state.open);
   const onSearch = location.pathname === routeNames.customer.search;
   const [text, setText] = useState(() => (onSearch ? (params.get("q") ?? "") : ""));
+  const nav = useRef<HTMLElement>(null);
+  const [scrollable, setScrollable] = useState(false);
+  useEffect(() => {
+    const element = nav.current;
+    if (!element) return;
+    const measure = () =>
+      setScrollable(element.scrollWidth > element.clientWidth + 1);
+    measure();
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? undefined
+        : new ResizeObserver(measure);
+    observer?.observe(element);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
   useEffect(() => {
     if (onSearch) setText(params.get("q") ?? "");
   }, [onSearch, params]);
@@ -93,7 +112,11 @@ export function StoreHeader() {
         </div>
       </div>
       <div className="nav-border">
-        <nav className="wrap">
+        <nav
+          className="wrap"
+          ref={nav}
+          data-scrollable={scrollable ? "true" : undefined}
+        >
           {hasCategories && (
             <button className="all inline" onClick={() => open("categories")}>
               <LayoutGrid size={19} />

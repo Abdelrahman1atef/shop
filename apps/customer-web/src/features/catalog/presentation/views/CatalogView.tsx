@@ -55,7 +55,9 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
       <div className="between heading catalog-heading">
         <h1>
           {category ? label(category) : t(scope ?? "Home")}{" "}
-          {!emptySearch && <small>({products.length})</small>}
+          {screen.status === "success" && !emptySearch && (
+            <small>({products.length})</small>
+          )}
         </h1>
         {products.length > 0 && !emptySearch && (
         <select

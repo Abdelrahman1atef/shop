@@ -152,6 +152,7 @@ it("checks out a pack through full pages and follows the same order through admi
   fill("City", "Giza");
   fill("District", "Dokki");
   fill("Phone number", "12");
+  fill("Street, building and apartment", "25 Sample Street");
   click("Place demo order");
   expect(screen.getByText("Check your delivery details.")).toBeTruthy();
   expect(store.snapshot().orders.length).toBe(6);
@@ -230,6 +231,7 @@ it("supports denied or superseded GPS requests without overwriting manual locati
   );
   fill("Recipient name", "Test buyer");
   fill("Phone number", "01000000000");
+  fill("Street, building and apartment", "25 Sample Street");
   click("Place demo order");
   expect(stored().delivery).toBeUndefined();
   expect(stored().orders[0].delivery?.district).toBe("Nasr City");
@@ -404,6 +406,7 @@ it("picks a delivery area in Arabic and requires review after a cart price chang
   click("Accept updated cart");
   fill("Recipient name", "Test buyer");
   fill("Phone number", "01000000000");
+  fill("Street, building and apartment", "25 Sample Street");
   click("Place demo order");
   expect(stored().orders[0].items[1].price).toBe(26000);
   expect(stored().orders[0].delivery?.district).toBe("سموحة");

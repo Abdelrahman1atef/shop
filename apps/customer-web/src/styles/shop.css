@@ -481,7 +481,9 @@ footer {
     scrollbar-width: none;
     height: 46px;
     font-size: 13px;
-    /* The strip scrolls sideways; fade the trailing edge so it reads as more. */
+  }
+  /* Only fade the trailing edge when the strip actually overflows. */
+  nav[data-scrollable] {
     mask-image: linear-gradient(
       to right,
       #000 0,
@@ -489,7 +491,7 @@ footer {
       transparent 100%
     );
   }
-  [dir="rtl"] nav {
+  [dir="rtl"] nav[data-scrollable] {
     mask-image: linear-gradient(
       to left,
       #000 0,

@@ -147,6 +147,7 @@ it("shares demo orders and shipping progress", () => {
   click("Checkout");
   fill("Recipient name", "Test buyer");
   fill("Phone number", "01000000000");
+  fill("Street, building and apartment", "25 Sample Street");
   click("Place demo order");
   expect(screen.getByText(/Order placed #1049/)).toBeTruthy();
   mount(<Admin />);

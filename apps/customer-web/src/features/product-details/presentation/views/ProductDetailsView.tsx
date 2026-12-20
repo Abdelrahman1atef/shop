@@ -30,6 +30,22 @@ function ProductDetailsScreen({ id, packed }: { id: string; packed: boolean }) {
   const details = screen.status === "success" ? screen.details : undefined;
   const p = details?.product;
   const pack = p?.pack?.size === packSize ? p?.pack : undefined;
+  if (screen.status === "loading")
+    return (
+      <div className="stack empty" ref={root}>
+        <p className="muted" role="status">
+          {t("Loading product…")}
+        </p>
+      </div>
+    );
+  if (screen.status === "error")
+    return (
+      <div className="stack empty" ref={root}>
+        <p className="warning" role="alert">
+          {t("We could not load this product. Reload to try again.")}
+        </p>
+      </div>
+    );
   if (!p)
     return (
       <div className="stack empty" ref={root}>

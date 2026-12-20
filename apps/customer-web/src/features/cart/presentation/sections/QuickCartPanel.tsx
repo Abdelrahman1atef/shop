@@ -14,6 +14,18 @@ export function QuickCartPanel() {
   const close = useUiStore((state) => state.close);
   const { openCart, openCheckout, openScope } = useStorefrontNavigation();
   const lines = screen.status === "success" ? screen.lines : [];
+  if (screen.status === "loading")
+    return (
+      <p className="muted empty" role="status">
+        {t("Loading cart…")}
+      </p>
+    );
+  if (screen.status === "error")
+    return (
+      <p className="warning" role="alert">
+        {t("We could not load your cart. Reload to try again.")}
+      </p>
+    );
   if (!lines.length)
     return (
       <div className="stack">

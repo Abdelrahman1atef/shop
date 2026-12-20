@@ -33,7 +33,7 @@ const sample: Delivery = {
   phone: "",
   city: "Cairo",
   district: "Maadi",
-  address: "12 Nile Street",
+  address: "",
   notes: "",
 };
 export function DeliveryFields({

@@ -1,5 +1,4 @@
-import { useEffect } from "react";
-import { useNavigate, useParams } from "react-router";
+import { Navigate, useParams } from "react-router";
 import { useShop } from "@shop/shared/state/use_shop";
 import { isCollection } from "../features/catalog/data/model/enums/collections";
 import { CatalogView } from "../features/catalog/presentation/views/CatalogView";
@@ -9,16 +8,12 @@ import { NotFoundView } from "./NotFoundView";
 export function CollectionRouteView() {
   const { collection } = useParams();
   const { shop } = useShop();
-  const navigate = useNavigate();
   const name = decodeURIComponent(collection ?? "");
   const known =
     shop.categories.some((category) => category.id === name) ||
     isCollection(name) ||
     name === "Wishlist";
   const removed = !known && name.startsWith("cat-");
-  useEffect(() => {
-    if (removed) navigate("/", { replace: true });
-  }, [removed, navigate]);
   if (known) return <CatalogView />;
-  return removed ? null : <NotFoundView />;
+  return removed ? <Navigate to="/" replace /> : <NotFoundView />;
 }
