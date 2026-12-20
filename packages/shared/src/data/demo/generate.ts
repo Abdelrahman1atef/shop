@@ -627,7 +627,7 @@ export function demoShop(options: DemoOptions = {}): Shop {
     lists: [
       {
         id: "6f0a2c1e-9f3b-4b1a-8d2e-0c5f7a1b3d90",
-        name: "Monthly clinic restock",
+        name: "طلبيات العيادة الشهرية",
         createdAt: new Date(newest - 6 * 24 * 60 * 60 * 1000).toISOString(),
         items: products
           .filter((product) => product.status === "Published" && (product.offers?.length ?? 0) > 0)

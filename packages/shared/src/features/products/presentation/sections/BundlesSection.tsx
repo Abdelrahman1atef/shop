@@ -85,7 +85,7 @@ export function BundlesSection({
                   </span>
                 </div>
                 {bundle.year && (
-                  <small>{t("Year {{year}}", { year: bundle.year })}</small>
+                  <small>{t("Year {{year}}", { year: number(bundle.year) })}</small>
                 )}
                 {problems.length > 0 && (
                   <small className="warning">

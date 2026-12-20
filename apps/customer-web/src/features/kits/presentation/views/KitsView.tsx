@@ -77,7 +77,7 @@ export function KitsView() {
           <div className="between heading">
             <h2 className="inline">
               <GraduationCap size={20} />
-              {year ? t("Year {{year}}", { year }) : t("Every year")}
+              {year ? t("Year {{year}}", { year: number(year) }) : t("Every year")}
             </h2>
           </div>
           <div className="kit-grid">
@@ -124,7 +124,7 @@ export function KitsView() {
                       </span>
                       <small>
                         {sellable
-                          ? t("{{count}} in stock", { count: room })
+                          ? t("{{count}} in stock", { count: number(room) })
                           : t("Out of stock")}
                       </small>
                     </div>

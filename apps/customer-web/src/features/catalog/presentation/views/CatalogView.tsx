@@ -37,7 +37,7 @@ function useKnownScope(fixed?: CatalogScope): CatalogScope | undefined {
 }
 
 export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
-  const { t, label } = useLocale();
+  const { t, label, number } = useLocale();
   const { shop } = useShop();
   const [params, setParams] = useSearchParams();
   const scope = useKnownScope(fixed);
@@ -136,7 +136,7 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
         <h1>
           {category ? label(category) : t(scope ?? "Home")}{" "}
           {screen.status === "success" && !emptySearch && (
-            <small>({screen.total})</small>
+            <small>({number(screen.total)})</small>
           )}
         </h1>
         {screen.status === "success" && !emptySearch && (

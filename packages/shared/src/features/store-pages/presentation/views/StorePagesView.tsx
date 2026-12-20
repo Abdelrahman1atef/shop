@@ -212,7 +212,7 @@ export function StorePagesView({
       ? pageIds
       : [...pageIds, ...shop.banners.map((b) => b.id)];
   const [creating, create] = useState(false);
-  const { t, rtl } = useLocale();
+  const { t, rtl, number } = useLocale();
   const [selected, choose] = useState<ContentId>(sections[0]);
   const page = sections.includes(selected) ? selected : sections[0];
   const [language, select] = useState<LanguageCode>(rtl ? "ar" : "en");
@@ -244,8 +244,8 @@ export function StorePagesView({
       {banners && role === "admin" && (
         <div className="between">
           <strong>
-            {t("On homepage")} · {shop.banners.filter((b) => b.visible).length}{" "}
-            / {shop.banners.length}
+            {t("On homepage")} · {number(shop.banners.filter((b) => b.visible).length)}{" "}
+            / {number(shop.banners.length)}
           </strong>
           <button className="primary" onClick={() => create(true)}>
             <Plus size={17} />

@@ -143,7 +143,7 @@ export function BundleEditorView({
             <option value="">{t("Not a student set")}</option>
             {[1, 2, 3, 4, 5, 6].map((option) => (
               <option key={option} value={option}>
-                {t("Year {{year}}", { year: option })}
+                {t("Year {{year}}", { year: number(option) })}
               </option>
             ))}
           </select>

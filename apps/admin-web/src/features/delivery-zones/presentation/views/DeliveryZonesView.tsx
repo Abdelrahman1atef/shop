@@ -151,7 +151,7 @@ export function DeliveryZonesView() {
   const { clear } = useShop();
   const reload = useShopReload();
   const screen = useDeliveryZonesScreen();
-  const { t, label, money } = useLocale();
+  const { t, label, money, number } = useLocale();
   const [country, setCountry] = useState("");
   const [city, setCity] = useState("");
   const [edit, open] = useState<Draft>();
@@ -202,7 +202,7 @@ export function DeliveryZonesView() {
                 <h2 className="inline">
                   <Icon size={19} />
                   {t(headings[level])}
-                  <small>{rows.length}</small>
+                  <small>{number(rows.length)}</small>
                 </h2>
                 <button
                   className="text-link"

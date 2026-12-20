@@ -286,6 +286,19 @@ describe("DEMO catalogue quality", () => {
     expect(clinics.size).toBeGreaterThan(1);
   });
 
+  it("DEMO names the shopper's list in Arabic, because the storefront opens in Arabic", () => {
+    // The list is the shopper's own copy, so nothing formats it: whatever the seed writes is
+    // what an Arabic screen shows. "Monthly clinic restock" in English was the leak.
+    const ARABIC = /[\u0600-\u06FF]/;
+    const LATIN = /[A-Za-z]/;
+    const shop = small();
+    expect(shop.lists.length).toBeGreaterThan(0);
+    for (const list of shop.lists) {
+      expect(list.name).toMatch(ARABIC);
+      expect(list.name).not.toMatch(LATIN);
+    }
+  });
+
   it("DEMO has one unique listing for every SKU the blueprint can supply", () => {
     const catalogue = demoCatalogue();
     const names = catalogue.map((row) => row.name);
