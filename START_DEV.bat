@@ -41,7 +41,7 @@ if not exist "node_modules" (
 echo Starting the dev server in a separate window...
 start "Shop dev server" /D "%~dp0" cmd /k "npm run dev"
 echo Waiting up to 30 seconds for port 5170...
-for /l %%i in (1,1,30) do (
+for /l %%i in (1,1,15) do (
     call :checkApp
     if not errorlevel 1 goto open_apps
     timeout /t 1 /nobreak >nul

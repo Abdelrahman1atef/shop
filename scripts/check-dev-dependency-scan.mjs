@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
 
 const apps = ["customer-web", "admin-web", "supplier-web"];
@@ -83,7 +83,7 @@ async function checkApp(name) {
     new URL(`../apps/${name}/package.json`, import.meta.url),
   );
   const { createLogger, createServer } = await import(
-    appRequire.resolve("vite")
+    pathToFileURL(appRequire.resolve("vite")).href
   );
   const errors = [];
   const logger = createLogger("info", { allowClearScreen: false });

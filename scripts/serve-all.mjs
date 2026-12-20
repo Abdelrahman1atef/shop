@@ -26,8 +26,9 @@ if (preview) {
   for (const app of APPS) {
     if (
       !existsSync(
-        new URL(`../apps/${app.name}/dist/index.html`, import.meta.url)
-          .pathname,
+        fileURLToPath(
+          new URL(`../apps/${app.name}/dist/index.html`, import.meta.url),
+        ),
       )
     ) {
       console.error(
@@ -93,10 +94,27 @@ if (preview) {
         ],
         {
           cwd: appDirectory,
-          stdio: "inherit",
+          stdio: ["inherit", "pipe", "pipe"],
         },
       );
-      const entry = { app, child, startupError: null };
+      const entry = {
+        app,
+        child,
+        startupError: null,
+        viteReady: false,
+        output: "",
+      };
+      const forwardOutput = (stream, chunk) => {
+        const text = chunk.toString();
+        entry.output = (entry.output + text).slice(-8_000);
+        if (stream === "stdout") process.stdout.write(chunk);
+        else process.stderr.write(chunk);
+        entry.viteReady =
+          /\bVITE v[\d.]+\s+ready in/.test(entry.output) &&
+          entry.output.includes(`http://localhost:${app.port}${app.prefix}`);
+      };
+      child.stdout.on("data", (chunk) => forwardOutput("stdout", chunk));
+      child.stderr.on("data", (chunk) => forwardOutput("stderr", chunk));
       child.once("error", (error) => {
         entry.startupError = error;
       });

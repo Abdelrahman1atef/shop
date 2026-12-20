@@ -92,9 +92,9 @@ unless that asset belongs to the app serving it.
 A single app can still run on its own, at its own path prefix:
 
 ```bash
-npm run dev --workspace @shop/customer-web   # http://localhost:5173/
-npm run dev --workspace @shop/admin-web      # http://localhost:5174/admin/
-npm run dev --workspace @shop/supplier-web   # http://localhost:5175/supplier/
+npm run dev --workspace @shop/customer-web -- --port 5173 --strictPort   # http://localhost:5173/
+npm run dev --workspace @shop/admin-web -- --port 5174 --strictPort      # http://localhost:5174/admin/
+npm run dev --workspace @shop/supplier-web -- --port 5175 --strictPort  # http://localhost:5175/supplier/
 ```
 
 ## Start with a double-click

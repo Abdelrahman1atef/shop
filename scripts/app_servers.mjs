@@ -7,7 +7,8 @@
  */
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer, request as httpRequest } from "node:http";
-import { extname, join, normalize } from "node:path";
+import { extname, isAbsolute, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 
 export const APPS = [
@@ -63,9 +64,14 @@ export async function waitForDevApps(children, timeoutMs = 30_000) {
         );
       }
       if (entry.child.exitCode !== null) {
+        const tail = entry.output?.trim().split(/\r?\n/).slice(-5).join(" | ");
         throw new Error(
-          `${name} exited before answering ${item.app.prefix} on port ${item.app.port} (code ${entry.child.exitCode})`,
+          `${name} exited before answering ${item.app.prefix} on port ${item.app.port} (code ${entry.child.exitCode})${tail ? `: ${tail}` : ""}`,
         );
+      }
+      if (!entry.viteReady) {
+        item.last = "Vite has not announced its expected local URL";
+        continue;
       }
       const result = await probeDevApp(item.app);
       item.last = result.status
@@ -106,7 +112,9 @@ const MIME = {
 
 /** Serves one app's build output under its own base prefix, with SPA fallback. */
 export function startPreviewServer(app, { port = app.port } = {}) {
-  const dist = new URL(`../apps/${app.name}/dist/`, import.meta.url).pathname;
+  const dist = fileURLToPath(
+    new URL(`../apps/${app.name}/dist/`, import.meta.url),
+  );
   const server = createServer((request, response) => {
     const url = new URL(request.url ?? "/", "http://localhost");
     let pathname = decodeURIComponent(url.pathname);
@@ -117,8 +125,9 @@ export function startPreviewServer(app, { port = app.port } = {}) {
       }
       pathname = "/" + pathname.slice(app.prefix.length);
     }
-    let file = normalize(join(dist, pathname));
-    if (!file.startsWith(dist)) {
+    let file = resolve(dist, `.${pathname}`);
+    const relativePath = relative(dist, file);
+    if (relativePath.startsWith("..") || isAbsolute(relativePath)) {
       response.writeHead(403).end("forbidden");
       return;
     }

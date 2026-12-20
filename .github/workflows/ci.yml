@@ -38,3 +38,5 @@ jobs:
         run: npm run bundle-check
       - name: One origin, three paths (/ , /admin/ , /supplier/)
         run: npm run app-paths
+      - name: Vite dependency scan
+        run: npm run dev:dependency-scan
