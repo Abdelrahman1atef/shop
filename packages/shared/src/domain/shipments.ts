@@ -45,8 +45,12 @@ export const shipmentSchema = z.object({
   supplier: supplierId,
   stage: z.enum(stages),
   deliveryFee: z.int().nonnegative(),
-  /** Where the fee came from, so a later change to the supplier or the zone cannot rewrite it. */
-  feeSource: z.enum(["supplier", "zone"]),
+  /**
+   * Where the fee came from, so a later change to the supplier or the zone cannot rewrite it.
+   * "imported" is a fee that arrived with a migrated order: it was charged by the previous
+   * store, so it is neither the supplier's current fee nor the zone's.
+   */
+  feeSource: z.enum(["supplier", "zone", "imported"]),
   shippedAt: at,
   deliveredAt: at,
   receivedAt: at,

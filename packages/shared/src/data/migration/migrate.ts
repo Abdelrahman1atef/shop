@@ -148,8 +148,16 @@ function withShipments(order: Order, shop: Shop, suppliers: Supplier[]): Order {
  * Pure and repeatable: running it twice on its own output returns the same snapshot, because
  * every record it creates is keyed by a deterministic id and an existing one is never replaced.
  * The caller keeps the previous snapshot, which is what makes the migration reversible.
+ *
+ * The only value it cannot derive from its input is the moment of the import, which dates a
+ * delivered shipment so its return window opens there. That clock is a parameter, so the same
+ * input and the same clock still give the same snapshot.
  */
-export function migrate(shop: Shop, preview?: PreviewShape | null): Migration {
+export function migrate(
+  shop: Shop,
+  preview?: PreviewShape | null,
+  now: () => string = () => new Date().toISOString(),
+): Migration {
   const suppliers = shop.suppliers?.length ? shop.suppliers : defaultSuppliers();
   const conflicts: MigrationConflict[] = [];
   const products = shop.products.map(withOffers);
@@ -288,7 +296,7 @@ export function migrate(shop: Shop, preview?: PreviewShape | null): Migration {
   // flagged and left out rather than pointed at a default supplier or product.
   const cancelled: string[] = [];
   // One timestamp for the import, so every shipment it brings in shares the same delivery time.
-  const importedAt = new Date().toISOString();
+  const importedAt = now();
   for (const order of preview?.orders ?? []) {
     if (orders.some((existing) => existing.id === order.id)) continue;
     if (order.deliveries.some((delivery) => delivery.stage === "Cancelled")) {
@@ -343,14 +351,11 @@ export function migrate(shop: Shop, preview?: PreviewShape | null): Migration {
       shipments.push({
         supplier,
         stage,
-        // The preview charged its own per-seller fee and that amount is kept. The source is
-        // labelled the way the registry reads it: the supplier's own fee when it sets one, the
-        // zone fee otherwise, so a shipment never claims a fee its supplier does not charge.
+        // The preview charged its own per-seller fee. The amount is frozen as it was charged and
+        // the source says so: an imported fee is neither today's supplier fee nor today's zone
+        // fee, and claiming either would misstate where the money came from.
         deliveryFee: delivery.fee,
-        feeSource: feeFor(
-          suppliers.find((candidate) => candidate.id === supplier),
-          shop,
-        ).source,
+        feeSource: "imported" as const,
         // Imported orders share one date, so a delivered shipment opens its return window when
         // the order is imported. A fixed calendar date would already be past and the customer
         // could never return anything on an imported delivered order.

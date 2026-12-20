@@ -139,6 +139,29 @@ describe("MIGRATE shipments and fees", () => {
 });
 
 describe("MIGRATE the marketplace preview", () => {
+  // A preview order that already arrived, which is the case a fixed delivery date broke.
+  const deliveredPreview = {
+    orders: [
+      {
+        id: "K-9002",
+        deliveries: [
+          {
+            seller: 1,
+            fee: 2000,
+            stage: "Delivered" as const,
+            lines: [
+              {
+                choice: { product: 2, value: 0, format: 0, pack: false },
+                price: 78000,
+                quantity: 2,
+              },
+            ],
+          },
+        ],
+      },
+    ],
+    offers: {},
+  };
   const preview = {
     orders: [
       {
@@ -208,43 +231,22 @@ describe("MIGRATE the marketplace preview", () => {
     expect(twice.shop.orders.length).toBe(once.shop.orders.length);
   });
 
-  it("MIGRATE labels an imported shipment's fee the way the registry reads it", () => {
+  it("MIGRATE marks an imported fee as imported, not as a supplier or zone fee", () => {
     const shop = migrate(seed(), preview).shop;
     const shipment = shop.orders.find((order) => order.id === "K-9001")!.shipments![0];
-    // The amount the preview charged is kept, but the source is not claimed as a supplier fee
-    // the supplier does not set.
+    // The amount the preview charged is frozen as it was charged. Cairo Dental sets no fee and
+    // the zone fee is a different number, so neither label would be true.
     expect(shipment.supplier).toBe("cairo-dental");
     expect(
       shop.suppliers!.find((supplier) => supplier.id === "cairo-dental")!.fee,
     ).toBeUndefined();
+    expect(shop.zones[0].fee).not.toBe(2000);
     expect(shipment.deliveryFee).toBe(2000);
-    expect(shipment.feeSource).toBe("zone");
+    expect(shipment.feeSource).toBe("imported");
   });
 
   it("MIGRATE opens an imported delivered order's return window at import", () => {
-    const delivered = {
-      orders: [
-        {
-          id: "K-9002",
-          deliveries: [
-            {
-              seller: 1,
-              fee: 2000,
-              stage: "Delivered" as const,
-              lines: [
-                {
-                  choice: { product: 2, value: 0, format: 0, pack: false },
-                  price: 78000,
-                  quantity: 2,
-                },
-              ],
-            },
-          ],
-        },
-      ],
-      offers: {},
-    };
-    const shop = migrate(seed(), delivered).shop;
+    const shop = migrate(seed(), deliveredPreview).shop;
     const order = shop.orders.find((candidate) => candidate.id === "K-9002")!;
     const shipment = order.shipments![0];
     expect(shipment.stage).toBe("Delivered");
@@ -264,6 +266,16 @@ describe("MIGRATE the marketplace preview", () => {
       returned.orders.find((candidate) => candidate.id === order.id)!.shipments![0]
         .returns,
     ).toHaveLength(1);
+  });
+
+  it("MIGRATE dates the import from the clock it is given, so the same input repeats", () => {
+    const clock = () => "2026-12-20T09:00:00.000Z";
+    const once = migrate(seed(), deliveredPreview, clock);
+    const twice = migrate(seed(), deliveredPreview, clock);
+    const shipment = once.shop.orders.find((order) => order.id === "K-9002")!
+      .shipments![0];
+    expect(shipment.deliveredAt).toBe("2026-12-20T09:00:00.000Z");
+    expect(JSON.stringify(twice.shop)).toBe(JSON.stringify(once.shop));
   });
 
   it("MIGRATE flags a duplicate preview mapping instead of overwriting the product", () => {
