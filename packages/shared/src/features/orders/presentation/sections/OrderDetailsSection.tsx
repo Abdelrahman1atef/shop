@@ -3,6 +3,7 @@ import type { Order } from "../../../../domain/shop";
 import { OrderDeliveryPanel } from "../widgets/OrderDeliveryPanel";
 import { OrderItems } from "../widgets/OrderItems";
 import { OrderProgress } from "../widgets/OrderProgress";
+import "../styles/orders.css";
 
 export function OrderDetailsSection({
   order,

@@ -1,6 +1,7 @@
 import { Banknote, MapPin } from "lucide-react";
 import { useLocale } from "@shop/core/i18n";
 import type { Order } from "../../../../domain/shop";
+import "../styles/orders.css";
 
 export function OrderDeliveryPanel({ order }: { order: Order }) {
   const { t } = useLocale();

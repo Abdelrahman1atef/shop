@@ -5,7 +5,6 @@ import { useOrdersRepository } from "../../di/orders_di";
 import { OrderDetailsSection } from "../sections/OrderDetailsSection";
 import { useStorefrontNavigation } from "../../../../presentation/navigation/storefront_navigation";
 import { useShop } from "../../../../state/use_shop";
-import "../styles/orders.css";
 
 export function OrderDetailView() {
   const { t } = useLocale();
