@@ -1,15 +1,8 @@
-import {
-  hasIndexedDb,
-  readSnapshot,
-  snapshotKey,
-  writeSnapshot,
-} from "../snapshot_db";
+import { hasIndexedDb, readSnapshot, snapshotKey, writeSnapshot } from "../snapshot_db";
 import { shopStorageKey } from "../storage_keys";
 import { demoDatasetMarker } from "./marker";
 import { demoShop, DEMO_PRODUCTS, DEMO_SELLERS, type DemoOptions } from "./generate";
 
-/** Below this many products a stored snapshot is still the small hand-written sample. */
-const SAMPLE_SIZE = 200;
 /** The localStorage fallback's sizes, largest first, for browsers without IndexedDB. */
 const LADDER = [DEMO_PRODUCTS, 4000, 3000, 2400, 1800, 1400, 1000, 600];
 /** A scratch key, so a size is only accepted once a second copy of it also fits. */
@@ -37,16 +30,6 @@ export function demoShopJson(options: DemoOptions = {}): string {
     cachedKey = key;
   }
   return cached;
-}
-
-function productCount(raw: string | null): number | undefined {
-  if (!raw) return undefined;
-  try {
-    const data = JSON.parse(raw) as { products?: unknown[] };
-    return Array.isArray(data.products) ? data.products.length : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 function mark(products: number) {
@@ -87,41 +70,52 @@ function fitsTwice(json: string): boolean {
   }
 }
 
+/** A snapshot at least this long is a generated catalogue, not the small hand-written sample. */
+const INSTALLED_HINT = 200_000;
+
+/**
+ * The install marker, and whether localStorage can hold it at all. A browser that blocks
+ * localStorage cannot remember the install, so the caller falls back to looking at the snapshot.
+ */
+function marker(): { value: string | null; usable: boolean } {
+  try {
+    localStorage.getItem(demoDatasetMarker);
+    return { value: localStorage.getItem(demoDatasetMarker), usable: true };
+  } catch {
+    return { value: null, usable: false };
+  }
+}
+
 /**
  * Put the generated marketplace where the app reads its demo data.
  *
- * IndexedDB holds the snapshot now, so the full five thousand products fit with room to spare.
- * The installer only takes over an empty store or the small hand-written sample, never a store
- * somebody has been working in. Without IndexedDB it falls back to localStorage, where the demo
- * store keeps two copies of the snapshot, so it steps down the size ladder until both fit.
+ * Nothing is generated or read when the marker says the dataset is already installed: booting the
+ * app must not build and stringify four megabytes to throw them away. IndexedDB holds the
+ * snapshot, so the full five thousand products fit with room to spare; without it the demo store
+ * falls back to localStorage, where two copies have to fit, so the size steps down a ladder.
  */
-export async function installDemoSeed(
+export async function writeDemoSnapshot(
   options: DemoOptions & { force?: boolean } = {},
 ): Promise<InstallResult> {
   const requested = options.products ?? DEMO_PRODUCTS;
-  if (import.meta.env.MODE === "test") {
-    // Tests keep their own fixtures; the installer never rewrites the store under them.
-    return { installed: false, reason: "test", storage: "none", products: requested, characters: 0 };
+  const installed = marker();
+  if (!options.force) {
+    if (installed.value !== null) {
+      return { installed: false, reason: "own-store", storage: "none", products: requested, characters: 0 };
+    }
+    // Without a usable marker, the snapshot itself is the evidence: anything that long is
+    // already the generated catalogue, so a browser that blocks localStorage does not rebuild
+    // four megabytes on every load.
+    if (!installed.usable && hasIndexedDb()) {
+      const existing = await readSnapshot(snapshotKey).catch(() => null);
+      if (existing !== null && existing.length >= INSTALLED_HINT) {
+        return { installed: false, reason: "own-store", storage: "indexeddb", products: requested, characters: 0 };
+      }
+    }
   }
 
   if (hasIndexedDb()) {
     const json = demoShopJson({ ...options, products: requested });
-    let existing: string | null = null;
-    try {
-      existing = await readSnapshot(snapshotKey);
-    } catch {
-      existing = null;
-    }
-    const stored = productCount(existing);
-    if (!options.force && stored !== undefined && stored >= SAMPLE_SIZE) {
-      return {
-        installed: false,
-        reason: "own-store",
-        storage: "indexeddb",
-        products: stored,
-        characters: 0,
-      };
-    }
     try {
       await writeSnapshot(snapshotKey, json);
       mark(requested);
@@ -141,10 +135,6 @@ export async function installDemoSeed(
   if (typeof localStorage === "undefined") {
     return { installed: false, reason: "no-storage", storage: "none", products: requested, characters: 0 };
   }
-  const existing = productCount(localStorage.getItem(shopStorageKey));
-  if (!options.force && existing !== undefined && existing >= SAMPLE_SIZE) {
-    return { installed: false, reason: "own-store", storage: "localstorage", products: existing, characters: 0 };
-  }
   for (const products of options.products ? [options.products] : LADDER) {
     const json = demoShopJson({ ...options, products });
     if (!fitsTwice(json)) continue;
@@ -160,6 +150,22 @@ export async function installDemoSeed(
     return { installed: true, reason: "installed", storage: "localstorage", products, characters: json.length };
   }
   return { installed: false, reason: "failed", storage: "localstorage", products: requested, characters: 0 };
+}
+
+/** The installer the app boots with: skipped in tests, where the fixtures are their own. */
+export async function installDemoSeed(
+  options: DemoOptions & { force?: boolean } = {},
+): Promise<InstallResult> {
+  if (import.meta.env.MODE === "test") {
+    return {
+      installed: false,
+      reason: "test",
+      storage: "none",
+      products: options.products ?? DEMO_PRODUCTS,
+      characters: 0,
+    };
+  }
+  return writeDemoSnapshot(options);
 }
 
 export type DemoStats = {

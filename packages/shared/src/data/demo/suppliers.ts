@@ -56,11 +56,38 @@ const trades: [string, string][] = [
 const areas = [
   "Cairo & Giza",
   "Greater Cairo",
-  "Cairo & the Delta",
   "Nile Delta",
   "Alexandria & the coast",
+  "Red Sea coast",
   "Upper Egypt",
 ] as const;
+
+/** A distributor sits in the region its name says it does. */
+const placeArea: Record<string, (typeof areas)[number]> = {
+  Cairo: "Cairo & Giza",
+  Giza: "Cairo & Giza",
+  "6th of October": "Cairo & Giza",
+  "Nasr City": "Greater Cairo",
+  Maadi: "Greater Cairo",
+  Heliopolis: "Greater Cairo",
+  Zamalek: "Greater Cairo",
+  Alexandria: "Alexandria & the coast",
+  Hurghada: "Red Sea coast",
+  "Sharm El Sheikh": "Red Sea coast",
+  Damietta: "Nile Delta",
+  Mansoura: "Nile Delta",
+  Tanta: "Nile Delta",
+  Zagazig: "Nile Delta",
+  "Port Said": "Nile Delta",
+  Ismailia: "Nile Delta",
+  Fayoum: "Upper Egypt",
+  "Beni Suef": "Upper Egypt",
+  Minya: "Upper Egypt",
+  Sohag: "Upper Egypt",
+  Qena: "Upper Egypt",
+  Luxor: "Upper Egypt",
+  Aswan: "Upper Egypt",
+};
 
 const policies = [
   "Sealed packs only",
@@ -97,6 +124,8 @@ export function demoSellers(count: number, seed = DEMO_SEED): Supplier[] {
     if (coreSupplierCount + extra.length >= wanted) break;
     const name = `${combo.place} ${combo.trade}`;
     const id = demoSellerId(name);
+    // Nothing invented may read as, or sit one slug away from, a built-in supplier.
+    if (builtInSupplierIds.some((known) => id === known || id.startsWith(`${known}-`))) continue;
     if (used.has(id)) continue;
     used.add(id);
     const fee = chance(rng, 0.4) ? int(rng, 2000, 7500) : undefined;
@@ -114,11 +143,16 @@ export function demoSellers(count: number, seed = DEMO_SEED): Supplier[] {
       fee,
       prepDays,
       rating: Number((4.3 + rng() * 0.7).toFixed(1)),
-      area: pick(rng, areas),
+      area: placeArea[combo.place] ?? pick(rng, areas),
       policy: pick(rng, policies),
       returnWindowDays,
       returnPolicy: `Unopened items within ${returnWindowDays} days of delivery.`,
     });
+  }
+  if (coreSupplierCount + extra.length < wanted) {
+    throw new Error(
+      `The demo roster can name ${coreSupplierCount + extra.length} suppliers from this vocabulary, not ${wanted}.`,
+    );
   }
   return supplierRegistry(extra);
 }

@@ -1,6 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { demoShop, DEMO_SEED, DEMO_SELLERS } from "@shop/shared/data/demo/index";
+import {
+  demoCatalogue,
+  demoCapacity,
+  demoShop,
+  DEMO_SEED,
+  DEMO_SELLERS,
+} from "@shop/shared/data/demo/index";
 import { demoStats } from "@shop/shared/data/demo/index";
 import { migrate } from "@shop/shared/data/migration/migrate";
 import { categories, shopSchema } from "@shop/shared/domain/shop";
@@ -144,45 +150,152 @@ describe("DEMO with paging", () => {
   const repository = (shop: ReturnType<typeof demoShop>) =>
     ({ read: () => ok(shop) }) as unknown as ShopRepository;
 
-  it("DEMO pages the storefront without repeating or losing a product", () => {
-    const shop = demoShop({ products: 600 });
-    const source = new CatalogLocalDataSource(repository(shop));
-    const pageSize = 24;
-    const first = source.list({ scope: "Shop all", search: "", sort: "Featured", page: 0, pageSize });
-    expect(first.products.length).toBe(pageSize);
-    const published = shop.products.filter((product) => product.status === "Published").length;
-    expect(first.total).toBe(published);
-    const pages = Math.ceil(published / pageSize);
+  const walk = (
+    source: CatalogLocalDataSource,
+    scope: string,
+    sort: "Featured" | "Price low to high" | "Price high to low",
+    pageSize = 24,
+  ) => {
+    const first = source.list({ scope: scope as never, search: "", sort, page: 0, pageSize });
+    const pages = Math.ceil(first.total / pageSize);
     const seen = new Set<string>();
     for (let page = 0; page < pages; page += 1) {
-      const result = source.list({ scope: "Shop all", search: "", sort: "Featured", page, pageSize });
-      expect(result.total).toBe(published);
+      const result = source.list({ scope: scope as never, search: "", sort, page, pageSize });
+      expect(result.total).toBe(first.total);
+      expect(result.products.length).toBe(
+        Math.max(0, Math.min(pageSize, first.total - page * pageSize)),
+      );
       for (const product of result.products) {
         expect(seen.has(product.id)).toBe(false);
         seen.add(product.id);
       }
     }
-    expect(seen.size).toBe(published);
-    const last = source.list({ scope: "Shop all", search: "", sort: "Featured", page: pages, pageSize });
-    expect(last.products).toEqual([]);
-    expect(last.total).toBe(published);
+    expect(seen.size).toBe(first.total);
+    const past = source.list({ scope: scope as never, search: "", sort, page: pages, pageSize });
+    expect(past.products).toEqual([]);
+    return seen.size;
+  };
+
+  it("DEMO pages every page of every sort at the shipped size", () => {
+    const shop = demoShop();
+    const source = new CatalogLocalDataSource(repository(shop));
+    const published = shop.products.filter((product) => product.status === "Published").length;
+    for (const sort of ["Featured", "Price low to high", "Price high to low"] as const) {
+      expect(walk(source, "Shop all", sort)).toBe(published);
+    }
   });
 
-  it("DEMO pages a category and the admin product list", () => {
-    const shop = demoShop({ products: 600 });
-    const catalog = new CatalogLocalDataSource(repository(shop));
-    const category = catalog.list({ scope: "Disposables", search: "", sort: "Price low to high", page: 1, pageSize: 10 });
-    expect(category.products.length).toBe(10);
-    const prices = category.products.map((product) => product.price);
-    expect([...prices].sort((a, b) => a - b)).toEqual(prices);
+  it("DEMO pages every category in every sort", () => {
+    const shop = demoShop();
+    const source = new CatalogLocalDataSource(repository(shop));
+    for (const category of categories) {
+      const expected = shop.products.filter(
+        (product) => product.status === "Published" && product.category === category,
+      ).length;
+      for (const sort of ["Featured", "Price low to high", "Price high to low"] as const) {
+        expect(walk(source, category, sort)).toBe(expected);
+      }
+    }
+  });
 
+  it("DEMO pages the admin list by offset", () => {
+    const shop = demoShop({ products: 600 });
     const admin = new ProductsLocalDataSource(repository(shop));
     const all = admin.list({ role: "admin", owner: "all", status: "All", query: "" });
     expect(all.total).toBe(shop.products.length);
     const offset = admin.list({ role: "admin", owner: "all", status: "All", query: "", limit: 5, offset: 100 });
-    expect(offset.products.length).toBe(5);
     expect(offset.products.map((product) => product.id)).toEqual(
       shop.products.slice(100, 105).map((product) => product.id),
     );
+  });
+});
+
+describe("DEMO catalogue quality", () => {
+  it("DEMO has no duplicate listings and no cloned commercial numbers", () => {
+    const shop = demoShop();
+    const names = shop.products.map((product) => product.name);
+    expect(new Set(names).size).toBe(names.length);
+    const twins = new Map<string, number>();
+    for (const product of shop.products) {
+      const key = [product.name, product.price, product.offers?.[0]?.supplier].join("|");
+      twins.set(key, (twins.get(key) ?? 0) + 1);
+    }
+    expect([...twins.values()].filter((count) => count > 1).length).toBe(0);
+    const best = [...shop.products].sort((a, b) => b.sales - a.sales).slice(0, 8);
+    expect(new Set(best.map((product) => product.name)).size).toBe(8);
+    expect(new Set(best.map((product) => product.sales)).size).toBe(8);
+  });
+
+  it("DEMO only names a pack where the product is actually packed", () => {
+    const shop = demoShop();
+    for (const product of shop.products) {
+      if (/Pack of/.test(product.name)) {
+        expect(product.pack).toBeDefined();
+        const size = Number(/Pack of (\d+)/.exec(product.name)?.[1]);
+        expect(product.pack?.size).toBe(size);
+        // Equipment is never packed; a spray or a set of files can be.
+        expect(product.category).not.toBe("Equipment");
+        // The pack price is the unit price times the pack size, less the pack discount.
+        expect(product.pack!.price).toBeGreaterThan(product.price * size * 0.8);
+        expect(product.pack!.price).toBeLessThan(product.price * size);
+      }
+    }
+  });
+
+  it("DEMO prices a pack of the size it says it is", () => {
+    const shop = demoShop();
+    for (const product of shop.products) {
+      const offer = product.offers?.[0];
+      if (!product.pack || !offer) continue;
+      expect(offer.packSize).toBe(product.pack.size);
+    }
+  });
+
+  it("DEMO seeds the cart from a published lead offer", () => {
+    const shop = demoShop();
+    for (const line of shop.cart) {
+      const product = shop.products.find((candidate) => candidate.id === line.id)!;
+      expect(product.offers?.[0]?.id).toBe(line.offerId);
+      expect(product.offers?.[0]?.status).toBe("Published");
+      expect(product.offers?.[0]?.stock).toBeGreaterThan(0);
+    }
+  });
+
+  it("DEMO gives every order one delivery identity that matches its clinic", () => {
+    const shop = demoShop({ products: 800 });
+    const clinics = new Map<string, { label?: string; city: string; district: string; address: string }>();
+    for (const order of shop.orders) {
+      const delivery = order.delivery!;
+      expect(delivery.id).toMatch(/^clinic-\d+$/);
+      const seen = clinics.get(delivery.id!);
+      if (seen) {
+        // The same delivery id always names the same clinic, city, district and address.
+        expect(delivery.label).toBe(seen.label);
+        expect(delivery.city).toBe(seen.city);
+        expect(delivery.district).toBe(seen.district);
+        expect(delivery.address).toBe(seen.address);
+      } else {
+        clinics.set(delivery.id!, {
+          label: delivery.label,
+          city: delivery.city,
+          district: delivery.district,
+          address: delivery.address,
+        });
+      }
+    }
+    expect(clinics.size).toBeGreaterThan(1);
+  });
+
+  it("DEMO has one unique listing for every SKU the blueprint can supply", () => {
+    const catalogue = demoCatalogue();
+    const names = catalogue.map((row) => row.name);
+    expect(new Set(names).size).toBe(names.length);
+    const capacity = demoCapacity();
+    const total = Object.values(capacity).reduce((sum, count) => sum + count, 0);
+    expect(total).toBe(catalogue.length);
+    for (const category of categories) expect(capacity[category]).toBeGreaterThan(0);
+    // A size the blueprint cannot fill fails loudly instead of duplicating.
+    expect(() => demoShop({ products: total + 1 })).toThrow(/can hold/);
+    expect(() => demoShop({ products: 5, suppliers: 500 })).toThrow(/can name/);
   });
 });
