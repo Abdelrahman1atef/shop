@@ -3,6 +3,7 @@
 
 @import "./tokens.css";
 @import "./layout.css";
+@import "./primitives.css";
 
 :root {
   font: 15px/1.5 var(--font-body);
@@ -72,20 +73,7 @@ button:enabled:hover {
   outline: 3px solid var(--accent-text);
   outline-offset: 3px;
 }
-input,
-select,
-textarea {
-  border: 1px solid var(--field-border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  padding: var(--space-2) var(--space-3);
-  min-width: 0;
-  max-width: 100%;
-  font-weight: 450;
-}
-input::placeholder {
-  color: var(--muted);
-}
+/* Field and control styling lives in primitives.css. */
 svg {
   flex: none;
   stroke-width: 1.85;
@@ -138,64 +126,17 @@ small {
   justify-content: center;
   flex: none;
 }
-.icon {
-  border-radius: 50%;
-  width: 40px;
-  height: 40px;
-}
-.icon:hover {
-  background: var(--accent-soft);
-}
-.primary,
-.secondary,
+/* A button keeps its own width: only the text field beside it grows. */
 .grow {
   flex: 1;
   min-width: 0;
 }
-.danger {
-  border-radius: var(--radius-sm);
-  min-height: 44px;
-  padding: var(--space-2) var(--space-4);
-  font-weight: 630;
-  font-size: 14px;
-}
-.primary {
-  background: var(--action);
-  color: var(--on-action);
-}
-.primary:enabled:hover {
-  background: var(--action-hover);
-  color: var(--on-action);
-}
-.secondary {
-  background: var(--surface);
-  border: 1px solid var(--border);
-}
-.secondary:enabled:hover {
-  background: var(--accent-soft);
-}
-/* The destructive action reads as destructive: it never borrows the primary colour,
-   and a dialog always offers a plain cancel beside it. */
-.danger {
-  background: var(--red);
-  border: 1px solid var(--red);
-  color: var(--surface);
-}
-.danger:enabled:hover {
-  color: var(--surface);
-  filter: brightness(0.93);
-}
+/* Buttons, fields, cards, chips and menus are defined once, in primitives.css. */
 .dialog-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
   justify-content: flex-end;
-}
-.text-link {
-  color: var(--accent-text);
-  font-size: 14px;
-  font-weight: 600;
-  gap: var(--space-1);
 }
 .text-link:enabled:hover {
   text-decoration: underline;
@@ -427,10 +368,6 @@ dialog::backdrop {
   .apps {
     gap: var(--space-3);
   }
-  .primary,
-  .secondary {
-    padding: var(--space-2) var(--space-3);
-  }
 }
 
 .photo.uploaded,
@@ -613,15 +550,10 @@ dialog::backdrop {
 
 /* Card panel used by the cart, checkout and order screens in every app. */
 .purchase-panel {
-  min-width: 0;
-  padding: clamp(var(--space-4), 2.2vw, var(--space-6));
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  /* Same surface, padding and radius as .card: one card in the whole app. */
   box-shadow: 0 5px 18px var(--shadow);
   align-content: start;
   grid-template-columns: minmax(0, 1fr);
-  overflow-wrap: anywhere;
 }
 .purchase-panel h2 {
   font-size: 20px;

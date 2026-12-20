@@ -1,0 +1,679 @@
+/*
+ * One control language for the storefront, the admin and the supplier portal.
+ *
+ * Everything a person presses, types in or reads a card from is defined here
+ * once: three control heights, one radius, one card padding, one menu. A screen
+ * cannot invent a fourth button size, because it has no button rule of its own
+ * to write. The older class names (.primary, .secondary, .danger, .icon, .card,
+ * .panel, .purchase-panel) are kept as aliases of these primitives, so a screen
+ * that has not moved onto the component yet still renders with the same
+ * metrics as one that has.
+ *
+ * Sizes are logical (inline/block), so the same rule is correct in RTL and LTR.
+ */
+
+/* ------------------------------------------------------------------ buttons */
+
+.btn,
+.primary,
+.secondary,
+.danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  block-size: var(--control-h);
+  min-block-size: var(--control-h);
+  padding-block: 0;
+  padding-inline: var(--control-pad);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 620;
+  line-height: 1.1;
+  text-align: center;
+  white-space: nowrap;
+  flex: 0 0 auto;
+  max-inline-size: 100%;
+}
+.btn:disabled,
+.primary:disabled,
+.secondary:disabled,
+.danger:disabled {
+  opacity: 0.53;
+  cursor: not-allowed;
+}
+.btn--primary,
+.primary {
+  background: var(--action);
+  color: var(--on-action);
+  border-color: transparent;
+}
+.btn--primary:enabled:hover,
+.primary:enabled:hover {
+  background: var(--action-hover);
+  color: var(--on-action);
+}
+.btn--secondary,
+.secondary {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--ink);
+}
+.btn--secondary:enabled:hover,
+.secondary:enabled:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+.btn--ghost {
+  background: transparent;
+  color: var(--ink);
+}
+.btn--ghost:enabled:hover {
+  background: var(--soft);
+}
+.btn--danger,
+.danger {
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--surface);
+}
+.btn--danger:enabled:hover,
+.danger:enabled:hover {
+  color: var(--surface);
+  filter: brightness(0.93);
+}
+.btn--text,
+.text-link {
+  background: none;
+  border-color: transparent;
+  color: var(--accent-text);
+  padding-inline: var(--space-1);
+  font-weight: 600;
+  font-size: 14px;
+}
+.btn--text:enabled:hover,
+.text-link:enabled:hover {
+  text-decoration: underline;
+}
+/* Sizes. Two classes deep, so a size beats the legacy alias it ships beside. */
+.btn.btn--sm {
+  block-size: var(--control-h-sm);
+  min-block-size: var(--control-h-sm);
+  padding-inline: var(--control-pad-sm);
+  font-size: 13px;
+  gap: var(--space-1);
+  border-radius: var(--radius-sm);
+}
+.btn.btn--lg {
+  block-size: var(--control-h-lg);
+  min-block-size: var(--control-h-lg);
+  padding-inline: var(--space-5);
+  font-size: 15px;
+}
+.btn.btn--block {
+  inline-size: 100%;
+  flex: 1 1 auto;
+}
+.btn.btn--icon,
+.icon {
+  inline-size: var(--control-h);
+  block-size: var(--control-h);
+  min-inline-size: var(--control-h);
+  padding-inline: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+}
+.btn.btn--icon:enabled:hover,
+.icon:hover {
+  background: var(--accent-soft);
+}
+.btn.btn--icon.btn--sm {
+  inline-size: var(--control-h-sm);
+  min-inline-size: var(--control-h-sm);
+  block-size: var(--control-h-sm);
+  min-block-size: var(--control-h-sm);
+}
+/* A row of buttons keeps one height and one gap, whatever each button does. */
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.btn-row--end {
+  justify-content: flex-end;
+}
+
+/* -------------------------------------------------------------------- cards */
+
+/*
+ * One card. The same padding, radius and border in the catalogue, the lists,
+ * the kits and the staff panels, so a card is never bigger next to a smaller
+ * one because it happens to live on a different screen.
+ */
+.card,
+.panel,
+.purchase-panel {
+  min-inline-size: 0;
+  padding: var(--card-pad);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+.card--compact {
+  padding: var(--card-pad-sm);
+  border-radius: var(--radius-sm);
+}
+.card--flush {
+  padding: 0;
+  overflow: hidden;
+}
+.card--interactive {
+  transition: border-color 120ms ease;
+}
+.card--interactive:hover {
+  border-color: var(--accent-border);
+}
+/* A card that stands in a row of cards fills the row: equal heights, always. */
+.grid-cards > *,
+.card-grid > * {
+  block-size: 100%;
+}
+
+/* ------------------------------------------------------------------ toolbar */
+
+/*
+ * The sort and filter bar. It spans the content column, keeps its controls on
+ * one line while they fit and wraps them by halves and then by whole when the
+ * screen narrows, instead of leaving a fixed-width control stranded at one end
+ * of an empty row.
+ */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-4);
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-block-end: var(--space-5);
+}
+.toolbar--flush {
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 0;
+}
+.toolbar__field {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1 1 168px;
+  min-inline-size: 0;
+}
+.toolbar__field--tight {
+  flex: 0 0 auto;
+}
+.toolbar__field--wide {
+  flex: 2 1 260px;
+}
+.toolbar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+.toolbar__note {
+  font-size: 13px;
+  color: var(--muted);
+}
+.toolbar .btn,
+.toolbar .primary,
+.toolbar .secondary {
+  flex: 0 0 auto;
+}
+@media (max-width: 720px) {
+  .toolbar {
+    padding: var(--space-3);
+    gap: var(--space-3);
+  }
+  .toolbar__field {
+    flex: 1 1 calc(50% - var(--space-2));
+  }
+}
+@media (max-width: 460px) {
+  .toolbar__field {
+    flex: 1 1 100%;
+  }
+  .toolbar__actions {
+    inline-size: 100%;
+    margin-inline-start: 0;
+  }
+}
+
+/* ------------------------------------------------------------------- fields */
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+.field__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.field__hint {
+  font-size: 12px;
+  color: var(--muted);
+}
+.field__error {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--red);
+}
+.field--inline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+input,
+select,
+textarea {
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  padding: var(--space-2) var(--space-3);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  font-weight: 450;
+}
+/* A field in a toolbar row is exactly as tall as the button beside it. */
+.toolbar input,
+.toolbar select,
+.field input,
+.field select {
+  block-size: var(--control-h);
+}
+input::placeholder {
+  color: var(--muted);
+}
+
+/* ----------------------------------------------------------------- checkbox */
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--control-h);
+  font-size: 14px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.check input[type="checkbox"],
+.check input[type="radio"] {
+  inline-size: var(--space-5);
+  block-size: var(--space-5);
+  min-inline-size: var(--space-5);
+  margin: 0;
+  padding: 0;
+  accent-color: var(--action);
+  cursor: pointer;
+}
+
+/* ------------------------------------------------------------------- select */
+
+.select {
+  position: relative;
+  min-inline-size: 0;
+}
+.select__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  inline-size: 100%;
+  block-size: var(--control-h);
+  min-block-size: var(--control-h);
+  padding-inline: var(--space-3) var(--space-2);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 550;
+  cursor: pointer;
+  text-align: start;
+}
+.select__trigger[aria-expanded="true"] {
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.select__trigger[aria-disabled="true"] {
+  opacity: 0.53;
+  cursor: not-allowed;
+}
+.select__label {
+  display: grid;
+  min-inline-size: 0;
+}
+.select__caption {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  line-height: 1.2;
+}
+.select__value {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.select__chevron {
+  flex: none;
+  color: var(--muted);
+  transition: transform 120ms ease;
+}
+.select__trigger[aria-expanded="true"] .select__chevron {
+  transform: rotate(180deg);
+}
+.select__menu,
+.menu__panel {
+  position: absolute;
+  z-index: var(--z-menu);
+  inset-block-start: calc(100% + var(--space-1));
+  inset-inline: 0;
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-menu);
+  box-shadow: var(--menu-shadow);
+  max-block-size: 304px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.select__option,
+.menu__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  inline-size: 100%;
+  min-block-size: var(--space-6);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+}
+.select__option[data-active="true"],
+.menu__item:enabled:hover,
+.menu__item:focus-visible {
+  background: var(--soft);
+}
+.select__option[aria-selected="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 650;
+}
+.menu__item--danger {
+  color: var(--red);
+}
+.menu__item--danger:enabled:hover {
+  background: var(--danger-bg);
+}
+.menu__separator {
+  block-size: 1px;
+  margin: var(--space-1) 0;
+  background: var(--border);
+}
+.menu {
+  position: relative;
+  display: inline-flex;
+}
+.menu__panel {
+  inset-inline: auto;
+  inset-inline-end: 0;
+  min-inline-size: 200px;
+  inline-size: max-content;
+}
+
+/* -------------------------------------------------------------------- chips */
+
+/*
+ * An applied filter, shown beside the sort so the row says what is narrowing
+ * the list without opening anything. The × is a 24px target inside the chip.
+ */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: var(--space-6);
+  padding-inline: var(--space-3) var(--space-1);
+  border: 1px solid var(--accent-border);
+  border-radius: 30px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 13px;
+  font-weight: 600;
+  max-inline-size: 100%;
+}
+.chip--plain {
+  padding-inline: var(--space-3);
+  border-color: var(--border);
+  background: var(--soft);
+  color: var(--ink);
+}
+.chip__value {
+  color: var(--ink);
+  font-weight: 550;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chip__x {
+  display: grid;
+  place-items: center;
+  inline-size: var(--space-5);
+  block-size: var(--space-5);
+  border-radius: 50%;
+  color: inherit;
+  background: none;
+}
+.chip__x:enabled:hover {
+  background: var(--highlight);
+}
+/* A toggle chip: a facet value that is on or off. */
+.chip-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: var(--space-6);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 30px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.chip-toggle[aria-pressed="true"] {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+/* ------------------------------------------------------------------- facets */
+
+/*
+ * A facet is one collapsible group of the filter panel: a heading that opens
+ * and closes it, and inside it the options with the count each one would leave.
+ */
+.facet {
+  border-block-end: 1px solid var(--border);
+}
+.facet:last-child {
+  border-block-end: 0;
+}
+.facet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  inline-size: 100%;
+  min-block-size: var(--control-h);
+  padding-block: var(--space-2);
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.facet__head svg {
+  color: var(--muted);
+  transition: transform 120ms ease;
+}
+.facet__head[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.facet__body {
+  display: grid;
+  gap: var(--space-1);
+  padding-block-end: var(--space-3);
+}
+.facet__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  inline-size: 100%;
+  min-block-size: var(--space-6);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  text-align: start;
+}
+.facet__option:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+.facet__option[aria-checked="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 650;
+}
+.facet__option small {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.facet__more {
+  justify-self: start;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-text);
+  padding-inline: var(--space-2);
+}
+.facet-panel {
+  display: grid;
+  gap: 0 var(--space-6);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  inline-size: 100%;
+  padding: var(--space-2) var(--space-4) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-block-start: 0;
+  border-end-start-radius: var(--radius);
+  border-end-end-radius: var(--radius);
+  margin-block-end: var(--space-5);
+}
+/* The toolbar and the panel that hangs off it are one object. */
+.toolbar:has(+ .facet-panel) {
+  margin-block-end: 0;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
+/* ------------------------------------------------------------------ density */
+
+/* Touch screens get the 44px control, at every width a thumb can reach. */
+@media (max-width: 768px) {
+  .btn,
+  .primary,
+  .secondary,
+  .danger,
+  .btn.btn--icon,
+  .icon,
+  .select__trigger,
+  .check,
+  .toolbar input,
+  .toolbar select,
+  .field input,
+  .field select {
+    block-size: var(--control-h-lg);
+    min-block-size: var(--control-h-lg);
+  }
+  .btn.btn--icon,
+  .icon {
+    inline-size: var(--control-h-lg);
+    min-inline-size: var(--control-h-lg);
+  }
+  .select__option,
+  .menu__item,
+  .facet__option,
+  .chip,
+  .chip-toggle {
+    min-block-size: var(--control-h);
+  }
+}
+
+/* The count of active filters, inside the button that opens them. */
+.toolbar__badge {
+  display: grid;
+  place-items: center;
+  min-inline-size: 20px;
+  block-size: 20px;
+  padding-inline: var(--space-1);
+  border-radius: 30px;
+  background: var(--action);
+  color: var(--on-action);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+.toolbar .chips {
+  flex: 1 1 240px;
+}
+/* The price facet: two fields side by side, stacked when the panel is narrow. */
+.facet__price {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.facet__price .field__label {
+  font-size: 12px;
+}

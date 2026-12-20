@@ -195,5 +195,18 @@
   "offers in stock": "عرضًا متوفرًا",
   "Recently viewed": "شوهدت مؤخرًا",
   "From suppliers you follow": "من موردين تتابعهم",
-  "View product": "عرض المنتج"
+  "View product": "عرض المنتج",
+  "Sort and filter products": "رتّب وصفّي المنتجات",
+  "Filters": "الفلاتر",
+  "Clear all": "مسح الكل",
+  "Every product in this list.": "كل المنتجات في القائمة دي.",
+  "Remove the {{filter}} filter": "إزالة فلتر {{filter}}",
+  "Show all {{count}} brands": "كل الماركات ({{count}})",
+  "Show fewer brands": "ماركات أقل",
+  "Availability": "التوفر",
+  "Price": "السعر",
+  "From {{price}}": "من {{price}}",
+  "Up to {{price}}": "حتى {{price}}",
+  "Category": "القسم",
+  "Brand": "الماركة"
 }
