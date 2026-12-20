@@ -13,10 +13,11 @@
     "build": "npm run build --workspaces --if-present",
     "boundaries": "node scripts/check-boundaries.mjs",
     "bundle-check": "node scripts/check-app-bundles.mjs",
-    "verify": "npm run typecheck && npm run boundaries && npm test && npm run build && npm run bundle-check && npm run app-paths",
+    "verify": "npm run typecheck && npm run boundaries && npm test && npm run build && npm run bundle-check && npm run app-paths && npm run dev:dependency-scan",
     "preview": "node scripts/serve-all.mjs --preview",
     "dev": "node scripts/serve-all.mjs",
-    "app-paths": "node scripts/check-app-paths.mjs"
+    "app-paths": "node scripts/check-app-paths.mjs",
+    "dev:dependency-scan": "node scripts/check-dev-dependency-scan.mjs"
   },
   "devDependencies": {
     "@types/node": "24.19.4",

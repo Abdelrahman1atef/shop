@@ -4,7 +4,19 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./*": "./src/*"
+    "./*.json": {
+      "types": "./src/*.json",
+      "default": "./src/*.json"
+    },
+    "./*": {
+      "types": [
+        "./src/*.ts",
+        "./src/*.tsx",
+        "./src/*/index.ts",
+        "./src/*/index.tsx"
+      ],
+      "default": "./src/*"
+    }
   },
   "dependencies": {
     "@shop/core": "1.0.0",
