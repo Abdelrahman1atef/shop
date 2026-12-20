@@ -57,15 +57,7 @@ function HomeSections({
   const { home, banners, categories, bestSellers, pages } = highlights;
   const section = (id: HomeSectionId) => homeSection(home, id);
   const rows: Record<HomeSectionId, ReactNode> = {
-    hero: (
-      <HeroSection
-        key="hero"
-        banners={banners}
-        categories={categories}
-        bestSellers={bestSellers}
-        pages={pages}
-      />
-    ),
+    hero: <HeroSection key="hero" banners={banners} pages={pages} />,
     categories: categories.length ? (
       <section key="categories">
         <RowHeading
