@@ -8,16 +8,15 @@ import {
   waitFor,
   act,
 } from "@testing-library/react";
-import { ShopProvider } from "../core/ui/ShopProvider";
-import { Storefront } from "../customer-web/features/Storefront";
-import { Admin } from "../admin-web/features/Admin";
-import { Supplier } from "../supplier-web/features/Supplier";
-import { store } from "../core/data/store";
-import { seed } from "../core/data/seed";
-import { apply, ShopError } from "../core/application/commands";
-import { shopSchema, total } from "../core/domain/shop";
-import { salesReport } from "../core/domain/sales";
-import { cartCount } from "../core/domain/options";
+import { Storefront } from "../apps/customer-web/src/App";
+import { Admin } from "../apps/admin-web/src/App";
+import { Supplier } from "../apps/supplier-web/src/App";
+import { store } from "@shop/shared/data/shop_storage";
+import { seed } from "@shop/shared/data/seed";
+import { apply, ShopError } from "@shop/shared/data/shop_commands";
+import { shopSchema, total } from "@shop/shared/domain/shop";
+import { salesReport } from "@shop/shared/domain/sales";
+import { cartCount } from "@shop/shared/domain/options";
 
 const delivery = {
   recipient: "Test",
@@ -42,9 +41,7 @@ function mount(App = Storefront, hash = "") {
   cleanup();
   history.replaceState(null, "", "/" + hash);
   render(
-    <ShopProvider>
       <App />
-    </ShopProvider>,
   );
 }
 function stored() {
@@ -328,7 +325,7 @@ it("lets the admin publish, reorder, hide and restore homepage banners with thei
   click("Next slide");
   expect(document.querySelector(".hero img")?.getAttribute("src")).toBe(data);
   click("Shop now");
-  expect(location.hash).toBe("#Offers");
+  expect(location.hash).toBe("#/Offers");
   mount(Admin);
   click("Home banners");
   click("Main banner");

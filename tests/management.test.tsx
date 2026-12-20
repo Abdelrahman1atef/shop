@@ -7,17 +7,16 @@ import {
   within,
   waitFor,
 } from "@testing-library/react";
-import { Admin } from "../admin-web/features/Admin";
-import { Supplier } from "../supplier-web/features/Supplier";
-import { Storefront } from "../customer-web/features/Storefront";
-import { ShopProvider } from "../core/ui/ShopProvider";
-import { store } from "../core/data/store";
-import { shopSchema, optionGroupsSchema } from "../core/domain/shop";
-import { salesReport } from "../core/domain/sales";
-import { seed } from "../core/data/seed";
-import { apply } from "../core/application/commands";
-import { defaults } from "../core/domain/options";
-import { preparePhoto } from "../management/features/ImagePicker";
+import { Admin } from "../apps/admin-web/src/App";
+import { Supplier } from "../apps/supplier-web/src/App";
+import { Storefront } from "../apps/customer-web/src/App";
+import { store } from "@shop/shared/data/shop_storage";
+import { shopSchema, optionGroupsSchema } from "@shop/shared/domain/shop";
+import { salesReport } from "@shop/shared/domain/sales";
+import { seed } from "@shop/shared/data/seed";
+import { apply } from "@shop/shared/data/shop_commands";
+import { defaults } from "@shop/shared/domain/options";
+import { preparePhoto } from "@shop/shared/presentation/widgets/ImagePicker";
 import type { ReactNode } from "react";
 
 beforeEach(() => {
@@ -36,9 +35,15 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
+function mountAt(hash: string, app: ReactNode) {
+  cleanup();
+  history.replaceState(null, "", hash);
+  render(app);
+}
 function mount(app: ReactNode) {
   cleanup();
-  render(<ShopProvider>{app}</ShopProvider>);
+  history.replaceState(null, "", "/");
+  render(app);
 }
 const click = (name: string | RegExp) =>
   fireEvent.click(screen.getByRole("button", { name }));
@@ -69,8 +74,7 @@ it("configures a supplier option through review, storefront and checkout", async
     .closest(".record") as HTMLElement;
   expect(row.textContent).toContain("S / M / XL");
   fireEvent.click(within(row).getByText("Approve"));
-  history.replaceState(null, "", "/#/product/" + product.id);
-  mount(<Storefront />);
+  mountAt("/#/product/" + product.id, <Storefront />);
   expect(screen.getByRole("radio", { name: "XL", checked: true })).toBeTruthy();
   expect(screen.queryByRole("radio", { name: "L" })).toBeNull();
   fireEvent.click(
@@ -179,8 +183,7 @@ it("accepts a dropped image, saves its preview and uses it on the product page",
     JSON.parse(localStorage.getItem("dentora.demo.v1")!),
   ).products[0];
   expect(product.image).toBe(data);
-  history.replaceState(null, "", "/#/product/" + product.id);
-  mount(<Storefront />);
+  mountAt("/#/product/" + product.id, <Storefront />);
   expect(document.querySelector(".gallery img")?.getAttribute("src")).toBe(
     data,
   );
@@ -315,8 +318,7 @@ it("prefers the selected color to a sample product specification", () => {
     },
     store.snapshot(),
   );
-  history.replaceState(null, "", "/#/product/D103");
-  mount(<Storefront />);
+  mountAt("/#/product/D103", <Storefront />);
   fireEvent.click(screen.getByRole("radio", { name: "Pink" }));
   const specs = screen.getByText("Specifications").closest("section")!;
   expect(within(specs).getByText("Pink")).toBeTruthy();
@@ -338,4 +340,50 @@ it("keeps the last saved catalog when photo storage is full", () => {
     ),
   ).toThrow("Storage is full");
   expect(store.snapshot()).toBe(shop);
+});
+
+it("filters the product list from an overview metric card, across owners", async () => {
+  mount(<Admin />);
+  const published = store
+    .snapshot()
+    .products.filter((product) => product.status === "Published").length;
+  const all = store.snapshot().products.length;
+  expect(published).toBeLessThan(all);
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: /^Published/ })).toBeTruthy(),
+  );
+  fireEvent.click(screen.getByRole("button", { name: /^Published/ }));
+  await waitFor(() =>
+    expect((screen.getByLabelText("Status") as HTMLSelectElement).value).toBe(
+      "Published",
+    ),
+  );
+  const rows = [...document.querySelectorAll(".record")].filter((row) =>
+    row.querySelector(".pill"),
+  );
+  expect(rows.length).toBe(published);
+  expect(
+    rows.every((row) => row.querySelector(".pill")?.textContent === "Published"),
+  ).toBe(true);
+});
+
+it("keeps a paused supplier's pending product read-only on the reviews screen", async () => {
+  mount(<Admin />);
+  click("Settings");
+  fireEvent.click(
+    screen.getByRole("switch", { name: "Allow supplier submissions" }),
+  );
+  const pending = store
+    .snapshot()
+    .products.find(
+      (product) => product.owner === "supplier" && product.status === "Pending",
+    );
+  expect(pending).toBeTruthy();
+  mount(<Supplier />);
+  click(/^Reviews/);
+  const row = await waitFor(
+    () => screen.getByText(pending!.id).closest(".record") as HTMLElement,
+  );
+  expect(within(row).queryByRole("button", { name: "Edit" })).toBeNull();
+  expect(row.textContent).toContain("—");
 });

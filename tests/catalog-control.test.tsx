@@ -8,14 +8,13 @@ import {
   within,
   waitFor,
 } from "@testing-library/react";
-import { Admin } from "../admin-web/features/Admin";
-import { Supplier } from "../supplier-web/features/Supplier";
-import { Storefront } from "../customer-web/features/Storefront";
-import { ShopProvider } from "../core/ui/ShopProvider";
-import { store } from "../core/data/store";
-import { apply } from "../core/application/commands";
-import { shopSchema } from "../core/domain/shop";
-import { seed } from "../core/data/seed";
+import { Admin } from "../apps/admin-web/src/App";
+import { Supplier } from "../apps/supplier-web/src/App";
+import { Storefront } from "../apps/customer-web/src/App";
+import { store } from "@shop/shared/data/shop_storage";
+import { apply } from "@shop/shared/data/shop_commands";
+import { shopSchema } from "@shop/shared/domain/shop";
+import { seed } from "@shop/shared/data/seed";
 
 beforeEach(() => {
   history.replaceState(null, "", "/");
@@ -32,9 +31,7 @@ afterEach(cleanup);
 function mount(App: typeof Admin) {
   cleanup();
   render(
-    <ShopProvider>
       <App />
-    </ShopProvider>,
   );
 }
 function click(name: string | RegExp) {
@@ -92,6 +89,7 @@ it("approves supplier categories before use in both editors, storefront search, 
     version: 1,
   });
   for (const App of [Supplier, Admin]) {
+    history.replaceState(null, "", "/");
     mount(App);
     click("Add product");
     choose("Category", created.id);
@@ -105,7 +103,7 @@ it("approves supplier categories before use in both editors, storefront search, 
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   mount(Storefront);
   click("Rotary care");
-  expect(location.hash).toBe("#" + created.id);
+  expect(location.hash).toBe("#/" + created.id);
   mount(Storefront);
   expect(screen.getByRole("heading", { level: 1 }).textContent).toContain(
     "Rotary care",
@@ -139,7 +137,7 @@ it("renames, reorders and removes a category from navigation without unpublishin
     "Manual tools",
   );
   click("Manual tools");
-  expect(location.hash).toBe("#Instruments");
+  expect(location.hash).toBe("#/Instruments");
   expect(screen.getByText("Mirror & Probe Set")).toBeTruthy();
   mount(Admin);
   click("Categories");
@@ -317,8 +315,8 @@ it("recovers the storefront when an open custom category is removed by a reset",
   store.send({ type: "category", role: "admin", item }, current);
   mount(Storefront);
   click("Cosmetic");
-  expect(location.hash).toBe("#" + item.id);
+  expect(location.hash).toBe("#/" + item.id);
   act(() => store.send("reset", store.snapshot()));
-  expect(location.hash).toBe("");
+  expect(location.hash).toBe("#/");
   expect(screen.getByText("Shop by category")).toBeTruthy();
 });

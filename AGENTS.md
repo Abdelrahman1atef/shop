@@ -5,8 +5,9 @@
 Dental e-commerce single-seller pilot.
 
 Applications:
-- Customer Web: React
-- Super Admin: React
+- Customer Web: React, `apps/customer-web`
+- Super Admin: React, `apps/admin-web`
+- Supplier Portal: React, `apps/supplier-web`
 - Customer Mobile: Flutter
 - Backend: Laravel
 - Database: MySQL
@@ -109,8 +110,9 @@ Read [Testing and Architecture Verification Standard](docs/development/TESTING_A
 
 ## Frontend UI guardrails
 
-This repository contains two React 19 + Vite applications, `admin-web` and `customer-web`. They use the existing CSS
-variable/token theme, shared local primitives, Tailwind 4 tooling, Cairo typography, and RTL/LTR localization.
+This repository contains three React 19 + Vite applications under `apps/` — `customer-web`, `admin-web` and
+`supplier-web` — plus two workspace packages, `packages/core` and `packages/shared`. They use the existing CSS
+variable/token theme, shared local primitives, Cairo typography, and RTL/LTR localization.
 
 - Reuse existing design tokens, CSS variables, shared primitives, and application patterns before adding new styles or abstractions.
 - Use logical CSS properties and utilities for direction-sensitive layout (`ms-*`, `me-*`, `ps-*`, `pe-*`, `start`, and `end`); do not introduce physical `left`/`right` margins, padding, or alignment rules.
@@ -118,4 +120,28 @@ variable/token theme, shared local primitives, Tailwind 4 tooling, Cairo typogra
 - Maintain a clear typographic hierarchy, consistent spacing, accessible contrast, visible keyboard/focus states, and equivalent AR/EN behavior.
 - Avoid generic AI-template layouts, redundant wrapper elements, one-off visual systems, and unrequested UI libraries.
 - Keep UI changes inside the owning React application and preserve API, authorization, business-logic, and architectural boundaries.
+- The three apps are separate applications, not one app with three routers. A customer bundle must never carry admin or
+  supplier code. `npm run boundaries`, `npm run bundle-check` and `tests/architecture.test.ts` enforce this; do not weaken
+  them to make a change fit.
+- One origin, three paths: `/` is the storefront, `/admin/` and `/supplier/` are the staff apps (`base` in each
+  `vite.config.ts`). `npm run dev` and `npm run preview` serve all three from `http://localhost:5170`.
 - For both `admin-web` and `customer-web`, require Playwright checks at desktop and mobile viewports in both LTR and RTL; when Playwright/browser inspection is unavailable or not authorized, run the strongest applicable automated checks and report the limitation.
+
+## Monorepo layout and checks (React applications)
+
+```
+apps/customer-web   apps/admin-web   apps/supplier-web   each: package.json, vite.config.ts, index.html, src/
+packages/core       http, result, query, router, theme, ui, utils, i18n, config, validation
+packages/shared     domain, data, state, di, presentation, features/ (the features two or more apps use)
+```
+
+Features are vertical slices: `data` (data source, model, repository), `state`, `di`, `router`,
+`presentation` (views, sections, widgets). A feature used by one app lives in that app under
+`src/features`; the moment a second app needs it, it moves to `packages/shared/src/features`.
+No feature imports another feature. `core` knows no feature. A View is layout, a Section talks
+to the store, a Widget is presentation only.
+
+Run `npm run verify` before calling any React change done: typecheck for every workspace and the
+tests, workspace boundaries, the full test suite, all three builds, bundle isolation, and the
+path check that `/`, `/admin/` and `/supplier/` each serve their own app. Report the exact result;
+never mark an unexecuted check as passed.

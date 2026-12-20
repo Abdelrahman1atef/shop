@@ -7,22 +7,19 @@ import {
   fireEvent,
   waitFor,
 } from "@testing-library/react";
-import { Admin } from "../admin-web/features/Admin";
-import { Storefront } from "../customer-web/features/Storefront";
-import { Supplier } from "../supplier-web/features/Supplier";
-import { ShopProvider } from "../core/ui/ShopProvider";
-import { store } from "../core/data/store";
-import { templates } from "../core/domain/options";
-import { apply } from "../core/application/commands";
-import { shopSchema } from "../core/domain/shop";
+import { Admin } from "../apps/admin-web/src/App";
+import { Storefront } from "../apps/customer-web/src/App";
+import { Supplier } from "../apps/supplier-web/src/App";
+import { store } from "@shop/shared/data/shop_storage";
+import { templates } from "@shop/shared/domain/options";
+import { apply } from "@shop/shared/data/shop_commands";
+import { shopSchema } from "@shop/shared/domain/shop";
 import { readFileSync } from "node:fs";
 
 function mount(App: typeof Admin) {
   cleanup();
   render(
-    <ShopProvider>
       <App />
-    </ShopProvider>,
   );
 }
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
@@ -240,7 +237,7 @@ it("positions discounts using the page direction and isolates only the percentag
   check("rtl");
   click("English");
   check("ltr");
-  const css = readFileSync("customer-web/features/shop.css", "utf8");
+  const css = readFileSync("apps/customer-web/src/styles/shop.css", "utf8");
   expect(css).toMatch(/\.sale\s*\{[^}]*inset-inline-start/);
   expect(css).toMatch(/\.favorite\s*\{[^}]*inset-inline-end/);
 });

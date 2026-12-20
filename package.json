@@ -1,36 +1,32 @@
 {
-  "name": "dentora-web",
+  "name": "kelancare",
   "private": true,
   "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
-    "dev": "vite",
-    "build": "npm run typecheck && vite build",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:architecture": "vitest run tests/architecture.test.ts",
-    "preview": "vite preview"
-  },
-  "dependencies": {
-    "@fontsource-variable/cairo": "5.3.1",
-    "@fontsource-variable/inter": "5.3.1",
-    "lucide-react": "1.55.0",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "react-hook-form": "7.92.0",
-    "zod": "4.6.7",
-    "i18next": "26.4.4",
-    "react-i18next": "17.0.16"
+    "build": "npm run build --workspaces --if-present",
+    "boundaries": "node scripts/check-boundaries.mjs",
+    "bundle-check": "node scripts/check-app-bundles.mjs",
+    "verify": "npm run typecheck && npm run boundaries && npm test && npm run build && npm run bundle-check && npm run app-paths",
+    "preview": "node scripts/serve-all.mjs --preview",
+    "dev": "node scripts/serve-all.mjs",
+    "app-paths": "node scripts/check-app-paths.mjs"
   },
   "devDependencies": {
-    "@testing-library/dom": "10.4.2",
-    "@testing-library/react": "16.3.3",
     "@types/node": "24.19.4",
-    "@types/react": "19.3.4",
-    "@types/react-dom": "19.3.0",
-    "jsdom": "27.4.0",
     "prettier": "3.10.2",
     "typescript": "6.0.3",
-    "vite": "8.3.4",
-    "vitest": "5.1.0"
+    "vitest": "5.1.0",
+    "jsdom": "27.4.0",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0"
   }
 }

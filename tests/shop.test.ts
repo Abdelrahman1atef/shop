@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { seed } from "../core/data/seed";
+import { seed } from "@shop/shared/data/seed";
 import {
   parsePrice,
   shopSchema,
   total,
   type Details,
-} from "../core/domain/shop";
-import { apply, ShopError } from "../core/application/commands";
+} from "@shop/shared/domain/shop";
+import { apply, ShopError } from "@shop/shared/data/shop_commands";
 const data: Details = {
   name: "New mask",
   stock: 2,

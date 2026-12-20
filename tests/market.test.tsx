@@ -7,11 +7,11 @@ import {
   within,
   waitFor,
 } from "@testing-library/react";
-import { Marketplace, market } from "../core/ui/Market";
-import { ShopProvider } from "../core/ui/ShopProvider";
-import { MarketStore } from "../customer-web/features/MarketStore";
-import { MarketAdmin } from "../admin-web/features/MarketAdmin";
-import { SupplierPortal } from "../supplier-web/features/SupplierPortal";
+import { market } from "@shop/shared/features/market-preview/presentation/widgets/market";
+import { Marketplace } from "@shop/shared/features/market-preview/presentation/views/MarketplaceView";
+import { MarketStoreView } from "@shop/shared/features/market-preview/presentation/views/MarketStoreView";
+import { MarketAdminView } from "@shop/shared/features/market-preview/presentation/views/MarketAdminView";
+import { SupplierPortalView } from "@shop/shared/features/market-preview/presentation/views/SupplierPortalView";
 import {
   catalog,
   defaultChoice,
@@ -21,30 +21,28 @@ import {
   quote,
   samplePreview,
   subtotal,
-} from "../core/domain/market";
-import { store } from "../core/data/store";
+} from "@shop/shared/features/market-preview/data/model/responses/market_preview";
+import { store } from "@shop/shared/data/shop_storage";
 
 const key = "kelancare.market.preview.1";
 function mount(app: "store" | "supplier" | "admin", page = "") {
   cleanup();
   history.replaceState(null, "", "/" + market + page);
   render(
-    <ShopProvider>
       <Marketplace
         app={app}
         preview={
           app === "store" ? (
-            <MarketStore />
+            <MarketStoreView />
           ) : app === "admin" ? (
-            <MarketAdmin />
+            <MarketAdminView />
           ) : (
-            <SupplierPortal />
+            <SupplierPortalView />
           )
         }
       >
         Original store
       </Marketplace>
-    </ShopProvider>,
   );
 }
 function snapshot() {

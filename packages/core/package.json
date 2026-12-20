@@ -1,0 +1,23 @@
+{
+  "name": "@shop/core",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*",
+    "./theme/tokens.css": "./src/theme/tokens.css",
+    "./theme/base.css": "./src/theme/base.css"
+  },
+  "dependencies": {
+    "axios": "1.22.0",
+    "neverthrow": "8.2.0",
+    "@tanstack/react-query": "5.108.9",
+    "react-router": "7.18.8",
+    "zod": "4.6.7",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "i18next": "26.4.4",
+    "react-i18next": "17.0.16",
+    "lucide-react": "1.55.0"
+  }
+}
