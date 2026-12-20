@@ -127,9 +127,11 @@ it("shows the supplier's return window and policy, and requests a return", async
   mount("#/orders/" + id);
   await screen.findByRole("heading", { name: /Order #/ });
   expect(screen.getByText(/Returns open until/)).toBeTruthy();
+  // The day count lives in one place, the window line; the policy sentence beside it does not
+  // repeat it, so the two can never drift apart.
   expect(screen.getByText(/14-day return window/)).toBeTruthy();
   expect(
-    screen.getByText("Unopened items within 14 days of delivery."),
+    screen.getByText("Unopened items in their original packaging."),
   ).toBeTruthy();
   expect(screen.getByText(item.sku)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Request a return" }));

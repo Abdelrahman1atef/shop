@@ -77,6 +77,48 @@ it("RETURN-WINDOW follows the admin's window and says nothing when the supplier 
   expect(facts.querySelectorAll("small").length).toBe(0);
 });
 
+it("RETURN-WINDOW every supplier leaves the day count to the window line", () => {
+  // One home for the number: `returnWindowDays`, which the screen prints as "N-day return
+  // window". A sentence that repeats it is a second source of truth that can drift.
+  const suppliers = store.snapshot().suppliers ?? [];
+  expect(suppliers.length).toBeGreaterThan(2);
+  for (const supplier of suppliers) {
+    expect(supplier.returnWindowDays).toBeGreaterThan(0);
+    expect(supplier.returnPolicy).not.toMatch(/[0-9]/);
+    expect(supplier.returnPolicyAr).not.toMatch(/[0-9\u0660-\u0669]/);
+  }
+});
+
+it("RETURN-WINDOW prints each supplier's own window on its product page", () => {
+  const shop = store.snapshot();
+  const seen = new Set<string>();
+  for (const product of shop.products) {
+    const offer = (product.offers ?? [])[0];
+    if (!offer || product.status !== "Published") continue;
+    const supplier = shop.suppliers!.find((row) => row.id === offer.supplier);
+    if (!supplier || seen.has(supplier.id)) continue;
+    seen.add(supplier.id);
+    cleanup();
+    history.replaceState({}, "", "/#/product/" + product.id);
+    render(<Storefront />);
+    const facts = document.querySelector(".delivery-facts") as HTMLElement;
+    expect(facts).toBeTruthy();
+    expect(facts.textContent).toContain(String(supplier.returnWindowDays));
+    expect(facts.textContent).toContain(returnPolicyFor(supplier, "en"));
+    expect(facts.textContent).not.toMatch(/[0-9]+ days of delivery/);
+  }
+  // Every seller the sample store actually sells from, so the window and the sentence were
+  // read per record rather than from one.
+  const sellers = new Set(
+    shop.products
+      .filter((p) => p.status === "Published")
+      .map((p) => (p.offers ?? [])[0]?.supplier)
+      .filter(Boolean),
+  );
+  expect(seen.size).toBe(sellers.size);
+  expect(seen.size).toBeGreaterThanOrEqual(2);
+});
+
 it("RETURN-WINDOW shows the Arabic sentence and Arabic-Indic digits in Arabic", async () => {
   const shop = store.snapshot();
   const product = shop.products.find(
