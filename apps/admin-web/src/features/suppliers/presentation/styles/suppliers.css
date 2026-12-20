@@ -1,5 +1,7 @@
 /* The supplier registry: one card per supplier, with its commercial promises. */
 .supplier-cards {
+  display: grid;
+  gap: var(--grid-gap);
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
 }
 
@@ -19,4 +21,9 @@
   border-radius: var(--radius-sm);
   background: var(--soft);
   font-weight: 600;
+}
+
+/* The action keeps to one line so a narrow card does not split "Edit terms" in two. */
+.supplier-card .text-link {
+  white-space: nowrap;
 }
