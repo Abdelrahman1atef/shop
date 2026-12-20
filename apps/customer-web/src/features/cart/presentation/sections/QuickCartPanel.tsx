@@ -12,9 +12,23 @@ export function QuickCartPanel() {
   const { t } = useLocale();
   const screen = useCartScreen();
   const close = useUiStore((state) => state.close);
-  const { openCart, openCheckout } = useStorefrontNavigation();
+  const { openCart, openCheckout, openScope } = useStorefrontNavigation();
   const lines = screen.status === "success" ? screen.lines : [];
-  if (!lines.length) return null;
+  if (!lines.length)
+    return (
+      <div className="stack">
+        <p className="muted empty">{t("Your cart is empty.")}</p>
+        <button
+          className="secondary"
+          onClick={() => {
+            close();
+            openScope("Shop all");
+          }}
+        >
+          {t("Browse the catalogue")}
+        </button>
+      </div>
+    );
   return (
     <>
       <CartLinesList lines={lines} />

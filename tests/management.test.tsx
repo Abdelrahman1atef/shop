@@ -83,6 +83,8 @@ it("configures a supplier option through review, storefront and checkout", async
     ),
   );
   click("Checkout");
+  fill("Recipient name", "Test buyer");
+  fill("Phone number", "01000000000");
   click("Place demo order");
   const entry = salesReport(store.snapshot(), "supplier").orders[0];
   expect(entry.items).toHaveLength(1);

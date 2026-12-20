@@ -228,6 +228,8 @@ it("supports denied or superseded GPS requests without overwriting manual locati
   fireEvent.click(
     screen.getByRole("checkbox", { name: "Remember for next time" }),
   );
+  fill("Recipient name", "Test buyer");
+  fill("Phone number", "01000000000");
   click("Place demo order");
   expect(stored().delivery).toBeUndefined();
   expect(stored().orders[0].delivery?.district).toBe("Nasr City");
@@ -400,6 +402,8 @@ it("picks a delivery area in Arabic and requires review after a cart price chang
       .hasAttribute("disabled"),
   ).toBe(true);
   click("Accept updated cart");
+  fill("Recipient name", "Test buyer");
+  fill("Phone number", "01000000000");
   click("Place demo order");
   expect(stored().orders[0].items[1].price).toBe(26000);
   expect(stored().orders[0].delivery?.district).toBe("سموحة");

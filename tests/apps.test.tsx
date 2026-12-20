@@ -145,6 +145,8 @@ it("shares demo orders and shipping progress", () => {
   mount(<Storefront />);
   click("Cart 2");
   click("Checkout");
+  fill("Recipient name", "Test buyer");
+  fill("Phone number", "01000000000");
   click("Place demo order");
   expect(screen.getByText(/Order placed #1049/)).toBeTruthy();
   mount(<Admin />);
