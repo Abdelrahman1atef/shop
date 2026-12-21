@@ -57,7 +57,7 @@ export function OrderSupportSection({
       </div>
       {order.cancelledAt && (
         <p className="muted">
-          {t("Cancelled on {{date}}", {
+          {t("Cancelled on {{date}}.", {
             date: date(order.cancelledAt),
           })}{" "}
           {t("The order never shipped, and the stock went back.")}

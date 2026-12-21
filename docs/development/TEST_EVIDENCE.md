@@ -219,3 +219,8 @@ left in the cancel window.
   stored snapshot on load and the demo installer then replaces it, so every order-page capture showed
   the same "Order unavailable" screen; the files were deleted rather than reported. The screens are
   proven by the tests above, not by a screenshot.
+- Placing a demo order from a scripted browser needs one extra click that a person also needs:
+  after the first paint the demo store finishes reading its snapshot, which moves the cart
+  signature once, so CheckoutView shows "Your cart changed" with "Accept updated cart" and keeps
+  the submit disabled until it is accepted. That is the guard working, not a dead checkout; with
+  the accept clicked, the order places.
