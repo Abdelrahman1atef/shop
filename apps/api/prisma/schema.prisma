@@ -581,7 +581,7 @@ model Address {
   city        String
   district    String
   addressLine String @db.Text
-  notes       String          @default("") @db.Text
+  notes       String          @db.Text
   lat         Float?
   lng         Float?
   isDefault   Boolean         @default(false)

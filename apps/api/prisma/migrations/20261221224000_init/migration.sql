@@ -390,7 +390,7 @@ CREATE TABLE `Address` (
     `city` VARCHAR(191) NOT NULL,
     `district` VARCHAR(191) NOT NULL,
     `addressLine` TEXT NOT NULL,
-    `notes` TEXT NOT NULL DEFAULT '',
+    `notes` TEXT NOT NULL,
     `lat` DOUBLE NULL,
     `lng` DOUBLE NULL,
     `isDefault` BOOLEAN NOT NULL DEFAULT false,
