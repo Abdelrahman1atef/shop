@@ -108,9 +108,13 @@ function CategoryEditor({
         <ImagePicker
           title="Category image"
           image={draft.image}
+          photos={draft.photos}
           busy={busy}
           setBusy={setBusy}
-          choose={(image) => setValue("image", image, { shouldDirty: true })}
+          choose={(image, photos) => {
+            setValue("image", image, { shouldDirty: true });
+            setValue("photos", photos, { shouldDirty: true });
+          }}
         />
         <div>
           <label className="inline">

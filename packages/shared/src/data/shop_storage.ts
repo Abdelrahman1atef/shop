@@ -4,6 +4,7 @@ import { migrate, type MigrationReport } from "./migration/migrate";
 import { samplePages } from "./pages";
 import { seed, sampleCategories } from "./seed";
 import { previousShopStorageKey, previewStorageKey, shopStorageKey } from "./storage_keys";
+import { demoInstalling } from "./demo/pending";
 import {
   brokenSnapshotKey,
   hasIndexedDb,
@@ -199,8 +200,14 @@ export const store = {
     };
   },
   snapshot: () => current,
-  /** False until the stored snapshot has been read into memory. */
-  ready: () => ready,
+  /**
+   * False until the stored snapshot has been read into memory, and while a first visit is still
+   * generating the demo dataset: the sample is not a state worth painting if it is about to be
+   * replaced by the catalogue.
+   */
+  ready: () => ready && !demoInstalling(),
+  /** Asks every listener to read the session again, for a state that changed outside the store. */
+  refresh: () => emit(),
   warning: () => warning,
   /**
    * "kept" when an unreadable payload was copied under the broken key, "lost" when even that

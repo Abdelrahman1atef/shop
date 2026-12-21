@@ -1,9 +1,10 @@
 import { QueryClient } from "@tanstack/react-query";
+import { forgetReads } from "./read";
 
 /**
- * One cache for every repository read. The local datasource resolves
- * synchronously, so entries are revalidated on each mount and invalidated
- * whenever the shared shop snapshot changes.
+ * The query cache for repository reads that come from the API. Reads that the demo store
+ * answers synchronously go through the read-through cache in `read.ts`, which is cleared by the
+ * same invalidation whenever the shared shop snapshot changes.
  */
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -18,5 +19,7 @@ export const queryClient = new QueryClient({
 });
 
 export function invalidateAll() {
+  // The store changed, so every read-through answer that was built from it is wrong now.
+  forgetReads();
   return queryClient.invalidateQueries();
 }

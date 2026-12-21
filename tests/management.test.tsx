@@ -18,7 +18,7 @@ import { salesReport } from "@shop/shared/domain/sales";
 import { seed } from "@shop/shared/data/seed";
 import { apply } from "@shop/shared/data/shop_commands";
 import { defaults } from "@shop/shared/domain/options";
-import { preparePhoto } from "@shop/shared/presentation/widgets/ImagePicker";
+import { encodePhoto } from "@shop/shared/presentation/widgets/photo_encode";
 import type { ReactNode } from "react";
 
 beforeEach(() => {
@@ -184,7 +184,8 @@ it("accepts a dropped image, saves its preview and uses it on the product page",
   expect(zone.classList.contains("dragging")).toBe(true);
   fireEvent.drop(zone, { dataTransfer: { files: [file] } });
   await screen.findByText("Replace photo");
-  expect(drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 960, 768);
+  // The full size is capped at 1200px on its long edge, so a 2000x1600 upload is drawn 1200x960.
+  expect(drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 1200, 960);
   expect(close).toHaveBeenCalled();
   click("Publish product");
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -212,13 +213,13 @@ it("rejects invalid, corrupt and oversized uploads without losing the current ph
   const decode = vi.fn().mockRejectedValue(new Error("Bad data"));
   vi.stubGlobal("createImageBitmap", decode);
   await expect(
-    preparePhoto(
+    encodePhoto(
       new File([new Uint8Array(5242881)], "big.png", { type: "image/png" }),
     ),
   ).rejects.toThrow();
   expect(decode).not.toHaveBeenCalled();
   await expect(
-    preparePhoto(new File(["bad"], "bad.png", { type: "image/png" })),
+    encodePhoto(new File(["bad"], "bad.png", { type: "image/png" })),
   ).rejects.toThrow();
 });
 it("reports only the supplier share of mixed orders and uses snapshot prices and ownership", () => {

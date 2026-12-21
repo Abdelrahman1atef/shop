@@ -24,7 +24,7 @@ function ChangeDetails({ change }: { change: StoreChange }) {
           </small>
         )}
         <div className="inline">
-          <Photo image={c.image} />
+          <Photo image={c.image} photos={c.photos} sizes="96px" />
           <div>
             <strong>
               <bdi>{c.name}</bdi> · <bdi>{c.ar}</bdi>

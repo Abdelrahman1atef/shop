@@ -62,7 +62,7 @@ export function BundlesSection({
               <article className="purchase-panel stack bundle-card" key={bundle.id}>
                 <div className="inline">
                   <span className="bundle-picture">
-                    <Photo image={bundle.image} />
+                    <Photo image={bundle.image} photos={bundle.photos} sizes="96px" />
                   </span>
                   <div className="stack">
                     <strong>

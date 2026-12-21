@@ -28,6 +28,7 @@ export const categories = [
 ] as const;
 export const statuses = ["Published", "Pending", "Rejected", "Hidden"] as const;
 export { stages } from "./stages";
+import { photoSetSchema } from "@shop/core/validation/image";
 import { stages } from "./stages";
 export type Role = "admin" | "supplier";
 export type Category = (typeof categories)[number];
@@ -45,6 +46,7 @@ export const bannerSettings = z.object({
   id: bannerId,
   visible: z.boolean(),
   image: upload.optional(),
+  photos: photoSetSchema.optional(),
   target: z.union([
     categoryId,
     z.enum(["Packages", "Shop all", "Offers", "Best sellers", "New arrivals"]),
@@ -63,6 +65,7 @@ export const categorySchema = z.object({
   name: categoryLabel,
   ar: categoryLabel,
   image,
+  photos: photoSetSchema.optional(),
   template: z.enum(categories),
   listed: z.boolean(),
   version: z.int().nonnegative(),
@@ -131,6 +134,7 @@ export const detailsSchema = z.object({
   category: categoryId,
   optionGroups: optionGroupsSchema.optional(),
   image,
+  photos: photoSetSchema.optional(),
   price,
   original: price.optional(),
   pack: packSchema.optional(),

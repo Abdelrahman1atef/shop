@@ -7,6 +7,10 @@ export function BannerImage({ banner }: { banner: Banner }) {
       className={banner.image ? "backdrop custom-banner" : "backdrop"}
       src={banner.image ?? bannerArt(banner.id)}
       alt=""
+      width={banner.photos?.width}
+      height={banner.photos?.height}
+      fetchPriority="high"
+      decoding="async"
     />
   );
 }

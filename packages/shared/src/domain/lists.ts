@@ -1,3 +1,4 @@
+import type { PhotoSet } from "@shop/core/validation/image";
 import { lineKey, validOptions } from "./options";
 import {
   available,
@@ -40,6 +41,7 @@ export type ListLine = {
   name: string;
   ar?: string;
   image: Product["image"];
+  photos?: PhotoSet;
   price: number;
   supplier?: string;
   supplierName?: string;
@@ -66,6 +68,7 @@ export function listLine(shop: Shop, item: ListItem): ListLine {
     name: product?.name ?? item.id,
     ar: product?.ar,
     image: product?.image ?? 0,
+    photos: product?.photos,
     price,
     supplier: offer?.supplier,
     supplierName: shop.suppliers?.find((row) => row.id === offer?.supplier)?.name,

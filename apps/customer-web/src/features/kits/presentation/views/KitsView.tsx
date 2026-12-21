@@ -91,7 +91,7 @@ export function KitsView() {
                   <article className="purchase-panel stack kit-card" key={kit.id}>
                     <div className="kit-head">
                       <span className="kit-picture">
-                        <Photo image={kit.image} />
+                        <Photo image={kit.image} photos={kit.photos} />
                       </span>
                       <div className="stack">
                         <strong>

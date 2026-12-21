@@ -7,6 +7,7 @@ import {
 } from "./options";
 import { available, total, type Product, type Shop } from "./shop";
 import { bundleAvailable, bundleStock, type BundleIndex } from "./bundles";
+import type { PhotoSet } from "@shop/core/validation/image";
 
 /** The offers and bundles a cart line can be resolved against. */
 export function bundleIndex(shop: Shop): BundleIndex {
@@ -32,6 +33,7 @@ export type CartLine = {
   name: string;
   ar?: string;
   image: Product["image"];
+  photos?: PhotoSet;
   status: Product["status"];
   price: number;
   original?: number;
@@ -60,6 +62,7 @@ export function resolveCartLines(shop: Shop): CartLine[] {
         name: kit?.name ?? bundleId,
         ar: kit?.ar,
         image: kit?.image ?? 0,
+        photos: kit?.photos,
         status: kit?.status ?? "Hidden",
         price: kit?.price ?? 0,
         original: kit?.original,
@@ -100,6 +103,7 @@ export function resolveCartLines(shop: Shop): CartLine[] {
       name: product.name,
       ar: product.ar,
       image: product.image,
+      photos: product.photos,
       status: product.status,
       price: packSize ? (product.pack?.price ?? 0) : product.price,
       original: product.original,
