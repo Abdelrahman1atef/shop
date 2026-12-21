@@ -145,7 +145,9 @@ export function demoSellers(count: number, seed = DEMO_SEED): Supplier[] {
     if (used.has(id)) continue;
     used.add(id);
     const fee = chance(rng, 0.4) ? int(rng, 2000, 7500) : undefined;
-    const prepDays = int(rng, 1, 4);
+    // Some distributors dispatch the same day, which is what the storefront's countdown and its
+    // "arrives tomorrow" filter are about; the rest take one to three days to pick an order.
+    const prepDays = int(rng, 0, 3);
     const returnWindowDays = pick(rng, [7, 10, 14, 21]);
     extra.push({
       id,

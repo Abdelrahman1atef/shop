@@ -318,6 +318,41 @@ dialog .categories button {
   gap: var(--space-1);
   margin-block-start: auto;
 }
+/* What buyers said about this listing, and a shelf that is nearly empty. Both are facts about
+   the product, so they sit together under its name and above its price. */
+.product-signals {
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--muted);
+}
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--muted);
+}
+.rating b {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+.stars {
+  display: inline-flex;
+  gap: 1px;
+  color: var(--border);
+}
+.star--on {
+  color: var(--warning-mark);
+}
+.low-stock {
+  color: var(--amber);
+  background: var(--warning-bg);
+  border-radius: 30px;
+  padding-block: 1px;
+  padding-inline: var(--space-2);
+  font-weight: 650;
+}
 .picture {
   display: grid;
   place-items: center;

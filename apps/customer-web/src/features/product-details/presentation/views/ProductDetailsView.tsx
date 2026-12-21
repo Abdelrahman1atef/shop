@@ -14,6 +14,7 @@ import { useProductDetailsStore } from "../../state/product_details_store";
 import { useProductDetails } from "../../state/use_product_details";
 import { useStorefrontNavigation } from "@shop/shared/presentation/navigation/storefront_navigation";
 import { PurchaseSection } from "../sections/PurchaseSection";
+import { ReviewsSection } from "../sections/ReviewsSection";
 import { ProductGallery } from "../widgets/ProductGallery";
 import { OfferComparison } from "../widgets/OfferComparison";
 import "../styles/details.css";
@@ -128,6 +129,7 @@ function ProductPage({
         <PurchaseSection p={p} offer={offer} />
       </div>
       <OfferComparison p={p} chosen={offer?.id} choose={pick} />
+      <ReviewsSection product={p} />
       {!!details.related.length && (
         <section className="related">
           <h2>{t("You may also like")}</h2>

@@ -148,7 +148,7 @@ export function CategoryManagerView({ role }: { role: Role }) {
   const { shop, send, clear, error } = useShop();
   const reload = useShopReload();
   const screen = useCategoriesScreen();
-  const { t, label, rtl, number } = useLocale();
+  const { t, label, number } = useLocale();
   const [editing, edit] = useState<CatalogCategory | null>(null);
   const [query, search] = useState("");
   const paused = role === "supplier" && !shop.settings.submissions;
@@ -230,12 +230,12 @@ export function CategoryManagerView({ role }: { role: Role }) {
                 <div className="inline">
                   <Photo image={c.image} />
                   <div>
+                    {/* One name, in the language the screen is being read in. The other
+                        language belongs in the editor, not under the name as a subtitle: an
+                        Arabic card does not carry a Latin line beneath it. */}
                     <h3>
                       <bdi>{label(c)}</bdi>
                     </h3>
-                    <small>
-                      <bdi>{rtl ? c.name : c.ar}</bdi>
-                    </small>
                   </div>
                 </div>
                 <div className="between">

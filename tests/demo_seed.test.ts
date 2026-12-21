@@ -138,11 +138,19 @@ describe("DEMO supplier roster", () => {
       expect(seller.name.length).toBeGreaterThan(2);
       expect(seller.ar.length).toBeGreaterThan(2);
       expect(seller.initials.length).toBe(2);
-      expect(seller.prepDays).toBeGreaterThanOrEqual(1);
+      expect(seller.prepDays).toBeGreaterThanOrEqual(0);
       expect(seller.returnWindowDays).toBeGreaterThan(0);
       expect(seller.rating).toBeGreaterThanOrEqual(4);
     }
     expect(JSON.stringify(demoSellers(DEMO_SELLERS))).toBe(JSON.stringify(sellers));
+  });
+
+  it("DEMO includes distributors that dispatch the same day", () => {
+    // The countdown and the catalogue's "arrives tomorrow" filter are about the sellers that
+    // pick an order the day it is placed; without one of them both surfaces would be empty.
+    const sellers = demoSellers(DEMO_SELLERS);
+    expect(sellers.filter((seller) => seller.prepDays === 0).length).toBeGreaterThan(0);
+    expect(sellers.filter((seller) => seller.prepDays > 0).length).toBeGreaterThan(0);
   });
 });
 

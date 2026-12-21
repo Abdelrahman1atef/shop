@@ -11,6 +11,9 @@ import {
   shipsOn,
 } from "../../../../domain/order_service";
 import { ReturnRequestDialog } from "../widgets/ReturnRequestDialog";
+import { RateLineDialog } from "../widgets/RateLineDialog";
+import { reviewedLine } from "../../../../domain/ratings";
+import { Stars } from "../../../../presentation/widgets/product/RatingLine";
 import "../styles/orders.css";
 
 /**
@@ -39,6 +42,7 @@ export function OrderShipmentsSection({
     item: ShipmentItem;
     left: number;
   }>();
+  const [rating, setRating] = useState<ShipmentItem>();
   const shipments = order.shipments ?? [];
   const processing = (supplier: Supplier | undefined) => {
     const days = supplier?.prepDays ?? 1;
@@ -153,6 +157,14 @@ export function OrderShipmentsSection({
                         {t("Request a return")}
                       </button>
                     )}
+                    {!manage && (
+                      <LineReview
+                        order={order}
+                        item={item}
+                        delivered={shipment.stage === "Delivered"}
+                        ask={() => setRating(item)}
+                      />
+                    )}
                   </span>
                   <bdi>{money(item.price * item.quantity)}</bdi>
                 </div>
@@ -218,6 +230,50 @@ export function OrderShipmentsSection({
           close={() => setAsking(undefined)}
         />
       )}
+      {rating && (
+        <RateLineDialog
+          order={order}
+          item={rating}
+          close={() => setRating(undefined)}
+        />
+      )}
     </section>
+  );
+}
+
+/**
+ * The review state of one delivered line: the rating already written, or the way to write one.
+ * A line that was not delivered offers neither, because a review of it is not something the
+ * store would accept.
+ */
+function LineReview({
+  order,
+  item,
+  delivered,
+  ask,
+}: {
+  order: Order;
+  item: ShipmentItem;
+  delivered: boolean;
+  ask: () => void;
+}) {
+  const { shop } = useShop();
+  const { t, number } = useLocale();
+  if (!delivered) return null;
+  const written = reviewedLine(shop.reviews, order.id, item.offerId);
+  if (written) {
+    return (
+      <small className="reviewed inline">
+        <Stars value={written.rating} />
+        {t("You rated this {{count}} out of 5", {
+          count: number(written.rating),
+        })}
+      </small>
+    );
+  }
+  return (
+    <button className="secondary reorder" onClick={ask}>
+      {t("Rate this item")}
+    </button>
   );
 }

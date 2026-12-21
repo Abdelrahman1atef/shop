@@ -533,3 +533,130 @@ dialog:has(.zoom-shot) {
     grid-column: 1 / -1;
   }
 }
+
+/* ------------------------------------------------------------------ signals */
+
+/* The rating and the rank sit under the product's name: what other buyers said, and where this
+   listing stands in its own category. */
+.purchase-signals {
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  align-items: center;
+  margin-block-end: var(--space-2);
+}
+.rank {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  border-radius: 30px;
+  padding-block: 1px;
+  padding-inline: var(--space-3);
+  font-weight: 650;
+}
+/* The countdown to the courier, under the seller's terms. */
+.dispatch-note {
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--amber);
+  background: var(--warning-bg);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  margin-block-start: var(--space-3);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ options */
+
+/* A size the shelf does not hold: still readable, clearly not choosable. */
+.choice-item {
+  display: contents;
+}
+.choice-gone span {
+  opacity: 0.6;
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+.choice-list small {
+  display: inline;
+  margin: 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+.choice-list small.sold-out {
+  color: var(--red);
+  background: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* ------------------------------------------------------------------ reviews */
+
+.reviews {
+  margin-block-start: var(--section-gap);
+}
+.reviews-summary {
+  gap: var(--space-3);
+  align-items: center;
+  margin-block: var(--space-3) var(--space-4);
+}
+.reviews-summary strong {
+  font-size: 28px;
+  font-weight: 720;
+}
+.review-list {
+  display: grid;
+  gap: var(--space-3);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.review-list li {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.review-list p {
+  margin: 0;
+  max-width: 70ch;
+  line-height: 1.6;
+}
+.reviews-empty {
+  max-width: 60ch;
+}
+/* The rating a person gives a line, as five buttons a thumb can hit. */
+.rating-picker {
+  display: flex;
+  gap: var(--space-2);
+}
+.rating-picker label {
+  position: relative;
+  cursor: pointer;
+  color: var(--border);
+}
+.rating-picker label.on {
+  color: var(--warning-mark);
+}
+.rating-picker input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+.rating-picker label:focus-within {
+  outline: 3px solid var(--accent-text);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+/* The rating already written on a delivered line. */
+.reviewed {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--muted);
+}
