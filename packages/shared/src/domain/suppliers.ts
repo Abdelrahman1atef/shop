@@ -122,11 +122,24 @@ export function supplierById(
 export const activeSupplierId: SupplierId = "nile-supply";
 
 /** The policy sentence for the language being read, or nothing when the supplier wrote none. */
+/**
+ * The supplier's return policy in the reader's language.
+ *
+ * Both values are guaranteed by the data and checked by
+ * `tests/supplier-languages.test.ts`: every built-in and every generated demo
+ * supplier carries both, so this never has to choose. The fallback is for a
+ * snapshot written before the Arabic field existed, where printing the other
+ * language is better than printing nothing; it is not a licence to ship one.
+ */
 export function returnPolicyFor(
   supplier: Supplier,
   language: "en" | "ar",
 ): string {
-  return language === "ar" ? supplier.returnPolicyAr : supplier.returnPolicy;
+  const wanted =
+    language === "ar" ? supplier.returnPolicyAr : supplier.returnPolicy;
+  const other =
+    language === "ar" ? supplier.returnPolicy : supplier.returnPolicyAr;
+  return wanted?.trim() ? wanted : (other ?? "");
 }
 
 export function supplierName(id: SupplierId, suppliers: Supplier[]): string {
