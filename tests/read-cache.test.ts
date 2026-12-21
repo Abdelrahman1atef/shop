@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ok } from "@shop/core/result/result";
+import { ok, type Result } from "@shop/core/result/result";
+import type { Failure } from "@shop/core/result/failure";
 import { forgetReads, isReading, readThrough } from "@shop/core/query/read";
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -25,16 +26,18 @@ describe("READ-CACHE one answer per question", () => {
   });
 
   it("joins a read that is already in flight instead of starting a second one", async () => {
-    let release: (value: ReturnType<typeof ok>) => void = () => {};
+    type Answer = Result<string, Failure>;
+    let release: (value: Answer) => void = () => {};
     const load = vi.fn(
-      () => new Promise<ReturnType<typeof ok>>((done) => {
-        release = done;
-      }),
+      () =>
+        new Promise<Answer>((done) => {
+          release = done;
+        }),
     );
     const first = readThrough(["orders", "mine"], load);
     const second = readThrough(["orders", "mine"], load);
     expect(isReading(["orders", "mine"])).toBe(true);
-    release(ok("order-1"));
+    release(ok("order-1") as Answer);
     await expect(first).resolves.toEqual(ok("order-1"));
     await expect(second).resolves.toEqual(ok("order-1"));
     expect(load).toHaveBeenCalledTimes(1);

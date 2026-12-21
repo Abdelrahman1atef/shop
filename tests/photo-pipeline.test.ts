@@ -5,7 +5,6 @@ import {
   fitEdge,
   isPhotoFile,
   photoLadder,
-  photoQualities,
 } from "@shop/shared/presentation/widgets/photo_encode";
 import { photoSetSchema } from "@shop/core/validation/image";
 
