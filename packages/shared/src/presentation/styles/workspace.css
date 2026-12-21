@@ -854,11 +854,25 @@ dialog:has(.pricing-editor) {
 }
 
 @media (max-width: 600px) {
+  /*
+   * A phone row here exists to set prices: the name, the status and the two amounts. The photo
+   * goes, and each amount flattens onto one line with its label; the struck-through original is
+   * history rather than a number anyone acts on at this size.
+   */
   .promo-card .photo {
     display: none;
   }
   .promo-card {
     gap: var(--space-2);
     padding: var(--space-3);
+  }
+  .promo-card .promo-prices > div {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+  }
+  .promo-card .promo-prices del {
+    display: none;
   }
 }
