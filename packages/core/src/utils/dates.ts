@@ -1,13 +1,14 @@
 import { createCoreConfig, type CoreConfig, type LocaleProfile } from "@shop/web-core/config/core_config";
-import { createFormatters, type Formatters } from "@shop/web-core/config/formatters";
+import { createFormatters, wallClockParts, type Formatters } from "@shop/web-core/config/formatters";
 
 /**
  * One date formatter for the three apps, and it is not written here.
  *
  * The marketplace writes a date day first: 20/12/2026 in English and ٢٠/١٢/٢٠٢٦ in Arabic. That is
  * the owner's rule, so the shape cannot come from the browser's own idea of a date. The
- * implementation lives in `@shop/web-core` (`config/formatters.ts`), which formats through Intl
- * and fills a pattern, so there is one formatter in the codebase rather than two that drift.
+ * implementation lives in `@shop/web-core` (`config/formatters.ts`), which formats through the
+ * platform's date formatter and fills a pattern, so there is one formatter in the codebase
+ * rather than two that drift.
  *
  * This file is the adapter: it hands web-core the shop's locales, its UTC reading of a calendar
  * day, and the three patterns the product uses. Every caller keeps the signature it had.
@@ -65,18 +66,17 @@ export function wallClock(
   value: string,
   timeZone: string,
 ): { year: string; month: string; day: string; hour: string; minute: string } {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(new Date(value));
-  const found: Record<string, string> = {};
-  for (const part of parts) found[part.type] = part.value;
-  return found as { year: string; month: string; day: string; hour: string; minute: string };
+  // Latin digits, always: the dispatch rule reads this hour with `Number()`, and
+  // a padded Arabic-Indic "٠٣" would parse as zero there.
+  const parts = wallClockParts(value, { timeZone, locale: "en-GB", numberingSystem: "latn" });
+  if (!parts) throw new RangeError(`wallClock: "${value}" is not a date.`);
+  return {
+    year: parts.year,
+    month: parts.month,
+    day: parts.day,
+    hour: parts.hour,
+    minute: parts.minute,
+  };
 }
 
 /** The same day without the year, for a chart axis where a full date would not fit. */
