@@ -7,6 +7,7 @@ import { useShop } from "../../../../state/use_shop";
 import { bannerArt, bannerCopy, languages } from "../../../../domain/content";
 import { Dialog } from "../../../../presentation/widgets/AppDialog";
 import { ImagePicker } from "../../../../presentation/widgets/ImagePicker";
+import type { PhotoSet } from "@shop/core/validation/image";
 
 const destinations = [
   "Shop all",
@@ -91,17 +92,20 @@ export function BannerControls({
         <ImagePicker
           title="Banner image"
           image={image ?? 0}
+          photos={watch("photos")}
           busy={busy}
           setBusy={setBusy}
           clearable
-          clear={() =>
-            setValue("image", undefined, { shouldDirty: true })
-          }
-          choose={(img) =>
+          clear={() => {
+            setValue("image", undefined, { shouldDirty: true });
+            setValue("photos", undefined, { shouldDirty: true });
+          }}
+          choose={(img, photos) => {
             setValue("image", typeof img === "string" ? img : undefined, {
               shouldDirty: true,
-            })
-          }
+            });
+            setValue("photos", photos, { shouldDirty: true });
+          }}
         />
       </div>
       <label className="stack">
@@ -155,6 +159,7 @@ export function NewBanner({
   const { shop, send, clear } = useShop();
   const [busy, wait] = useState(false);
   const [image, setImage] = useState<string>();
+  const [photos, setPhotos] = useState<PhotoSet>();
   const {
     register,
     handleSubmit,
@@ -172,6 +177,7 @@ export function NewBanner({
       visible,
       version: 1,
       image,
+      photos,
     };
     if (
       send({ type: "newBanner", role: "admin", banner, copy }, "Banner saved")
@@ -221,9 +227,16 @@ export function NewBanner({
           busy={busy}
           setBusy={wait}
           image={image ?? 0}
+          photos={photos}
           clearable
-          clear={() => setImage(undefined)}
-          choose={(img) => setImage(typeof img === "string" ? img : undefined)}
+          clear={() => {
+            setImage(undefined);
+            setPhotos(undefined);
+          }}
+          choose={(img, set) => {
+            setImage(typeof img === "string" ? img : undefined);
+            setPhotos(set);
+          }}
         />
         {!image && (
           <small>

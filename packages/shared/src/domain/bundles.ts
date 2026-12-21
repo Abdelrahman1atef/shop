@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { offerStatuses, type Offer } from "./offers";
 import { supplierId } from "./suppliers";
+import { photoSetSchema } from "@shop/core/validation/image";
 
 /**
  * A bundle is its own sellable unit: several different products sold together, priced once,
@@ -25,6 +26,7 @@ export const bundleSchema = z.object({
   price,
   original: price.optional(),
   image: z.union([z.int().min(0).max(11), z.string()]),
+  photos: photoSetSchema.optional(),
   status: z.enum(offerStatuses),
   /** At least one component, and never a bundle: a component names an offer, not a bundle. */
   components: z.array(bundleComponentSchema).min(1).max(20),

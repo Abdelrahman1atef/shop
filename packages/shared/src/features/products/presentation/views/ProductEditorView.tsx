@@ -13,6 +13,7 @@ import {
 import { Dialog } from "../../../../presentation/widgets/AppDialog";
 import { useLocale } from "@shop/core/i18n";
 import { useShop } from "../../../../state/use_shop";
+import type { PhotoSet } from "@shop/core/validation/image";
 
 type Fields = {
   offer: boolean;
@@ -28,6 +29,7 @@ type Fields = {
   price: string;
   stock: number;
   image: Product["image"];
+  photos?: PhotoSet;
   ar: string;
 };
 export function ProductEditorView({
@@ -70,6 +72,7 @@ export function ProductEditorView({
       stock: p?.stock ?? 1,
       price: p ? String((p.original ?? p.price) / 100) : "",
       image: p?.image ?? 0,
+      photos: p?.photos,
     },
   });
   const [busy, setBusy] = useState(false);
@@ -141,6 +144,7 @@ export function ProductEditorView({
             category: fields.category,
             brand: fields.brand,
             image: fields.image,
+            photos: fields.photos,
             stock: fields.stock,
             optionGroups: groups.data,
           }),
@@ -365,7 +369,11 @@ export function ProductEditorView({
         {!pricing && (
           <ImagePicker
             image={photo}
-            choose={(value) => setValue("image", value, { shouldDirty: true })}
+            photos={watch("photos")}
+            choose={(value, photos) => {
+              setValue("image", value, { shouldDirty: true });
+              setValue("photos", photos, { shouldDirty: true });
+            }}
             busy={busy}
             setBusy={setBusy}
           />

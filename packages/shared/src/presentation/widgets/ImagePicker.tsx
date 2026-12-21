@@ -2,39 +2,15 @@ import { useRef, useState } from "react";
 import { ImagePlus, Trash2 } from "lucide-react";
 import { Photo } from "@shop/core/ui";
 import { useLocale } from "@shop/core/i18n";
+import type { PhotoSet } from "@shop/core/validation/image";
 import type { Product } from "../../domain/shop";
-
-// Decode and re-encode local images to strip metadata and keep demo storage small.
-export async function preparePhoto(file: File): Promise<string> {
-  if (
-    !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
-    file.size === 0 ||
-    file.size > 5 * 1024 * 1024
-  )
-    throw Error("Invalid image");
-  const bitmap = await createImageBitmap(file);
-  try {
-    const canvas = document.createElement("canvas");
-    const context = canvas.getContext("2d");
-    if (!context || !bitmap.width || !bitmap.height)
-      throw Error("Invalid image");
-    for (const edge of [960, 720, 480, 320]) {
-      const ratio = Math.min(1, edge / Math.max(bitmap.width, bitmap.height));
-      canvas.width = Math.max(1, Math.round(bitmap.width * ratio));
-      canvas.height = Math.max(1, Math.round(bitmap.height * ratio));
-      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      const data = canvas.toDataURL("image/webp", 0.82);
-      if (data.startsWith("data:image/") && data.length <= 240000) return data;
-    }
-    throw Error("Image too large");
-  } finally {
-    bitmap.close();
-  }
-}
+import { encodePhoto } from "./photo_encode";
 type Props = {
   title?: "Product photo" | "Category image" | "Banner image";
   image: Product["image"];
-  choose: (image: Product["image"]) => void;
+  /** The sizes generated at upload; an older photo has none and is drawn as it always was. */
+  photos?: PhotoSet;
+  choose: (image: Product["image"], photos?: PhotoSet) => void;
   busy: boolean;
   setBusy: (busy: boolean) => void;
   /**
@@ -51,6 +27,7 @@ type Props = {
  */
 export function ImagePicker({
   image,
+  photos,
   choose,
   busy,
   setBusy,
@@ -77,7 +54,8 @@ export function ImagePicker({
     fail(false);
     setBusy(true);
     try {
-      choose(await preparePhoto(file));
+      const encoded = await encodePhoto(file);
+      choose(encoded.image, encoded.photos);
     } catch {
       fail(true);
     } finally {
@@ -113,7 +91,11 @@ export function ImagePicker({
           void upload(e.dataTransfer.files);
         }}
       >
-        {uploaded || sample ? <Photo image={image} /> : <ImagePlus size={27} />}
+        {uploaded || sample ? (
+          <Photo image={image} photos={photos} sizes="96px" priority />
+        ) : (
+          <ImagePlus size={27} />
+        )}
         <strong>
           {t(
             busy

@@ -44,7 +44,7 @@ export function ListView() {
         {lines.length ? (
           lines.map((line) => (
             <div className="line list-line" key={line.key}>
-              <Photo image={line.image} />
+              <Photo image={line.image} photos={line.photos} sizes="96px" />
               <span>
                 <bdi>{label(line)}</bdi>
                 {!line.available && (

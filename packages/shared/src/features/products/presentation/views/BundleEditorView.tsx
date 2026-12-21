@@ -9,6 +9,7 @@ import { offerStatuses } from "../../../../domain/offers";
 import { activeSupplierId } from "../../../../domain/suppliers";
 import type { Role, Shop } from "../../../../domain/shop";
 import { parsePrice } from "../../../../domain/shop";
+import type { PhotoSet } from "@shop/core/validation/image";
 
 type Component = { offerId: string; quantity: number };
 
@@ -58,6 +59,7 @@ export function BundleEditorView({
   const [status, setStatus] = useState<Bundle["status"]>(bundle?.status ?? "Published");
   const [year, setYear] = useState(bundle?.year ? String(bundle.year) : "");
   const [image, setImage] = useState<Bundle["image"]>(bundle?.image ?? 0);
+  const [photos, setPhotos] = useState<PhotoSet | undefined>(bundle?.photos);
   const [busy, setBusy] = useState(false);
   const [rows, setRows] = useState<Component[]>(bundle?.components ?? []);
   const choices = offerChoices(shop, supplier);
@@ -74,6 +76,7 @@ export function BundleEditorView({
       supplier,
       price: parsePrice(price.trim()),
       image,
+      photos,
       status,
       components: rows.filter((row) => row.offerId && row.quantity > 0),
       year: year ? Number(year) : undefined,
@@ -150,7 +153,11 @@ export function BundleEditorView({
         </label>
         <ImagePicker
           image={image}
-          choose={setImage}
+          photos={photos}
+          choose={(value, set) => {
+            setImage(value);
+            setPhotos(set);
+          }}
           busy={busy}
           setBusy={setBusy}
           title="Product photo"

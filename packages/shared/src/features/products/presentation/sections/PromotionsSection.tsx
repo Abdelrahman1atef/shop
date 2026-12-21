@@ -126,7 +126,7 @@ export function PromotionsSection({
             return (
               <article key={p.id} className="panel stack promo-card">
                 <div className="inline">
-                  <Photo image={p.image} />
+                  <Photo image={p.image} photos={p.photos} sizes="96px" />
                   <div>
                     <small>
                       {p.brand} · {p.id}

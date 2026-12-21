@@ -208,6 +208,14 @@ a[aria-label],
 .photo-loading img {
   opacity: 0;
 }
+/* An uploaded photo brings its own 24px placeholder, so the brand mark is not needed under it. */
+.photo.has-placeholder::before {
+  display: none;
+}
+.photo.has-placeholder {
+  background-position: center;
+  background-size: cover;
+}
 .photo-loading::before {
   content: "";
   position: absolute;

@@ -40,7 +40,7 @@ export function CartLinesList({
         const bad = !line.available || line.quantity > line.limit;
         return (
           <div key={line.key} className="line cart-line">
-            <Photo image={line.image} />
+            <Photo image={line.image} photos={line.photos} sizes="96px" />
             <div>
               <strong>
                 {configuredName(label(line), line.options)}{" "}

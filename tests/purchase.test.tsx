@@ -332,7 +332,7 @@ it("lets the admin publish, reorder, hide and restore homepage banners with thei
   expect(stored().banners[1].id).toBe("hero");
   mount();
   expect(document.querySelector(".hero img")?.getAttribute("src")).toBe(
-    "/endo.png",
+    "/endo.webp",
   );
   click("Next slide");
   expect(document.querySelector(".hero img")?.getAttribute("src")).toBe(data);

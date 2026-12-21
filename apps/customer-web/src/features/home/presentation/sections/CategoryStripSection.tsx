@@ -14,7 +14,7 @@ export function CategoryStripSection({
     <div className="categories">
       {categories.map((category) => (
         <button key={category.id} onClick={() => openScope(category.id)}>
-          <Photo image={category.image} />
+          <Photo image={category.image} photos={category.photos} />
           <bdi>{label(category)}</bdi>
         </button>
       ))}

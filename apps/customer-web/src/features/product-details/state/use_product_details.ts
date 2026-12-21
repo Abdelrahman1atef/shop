@@ -1,4 +1,6 @@
 import { useEffect, useMemo } from "react";
+import { readThrough } from "@shop/core/query/read";
+import { queryKeys } from "@shop/core/query/query_keys";
 import { useShop } from "@shop/shared/state/use_shop";
 import { useProductDetailsRepository } from "../di/product_details_di";
 import type { ProductDetailsState } from "./product_details_states";
@@ -10,7 +12,11 @@ export function useProductDetails(id: string, packed: boolean): ProductDetailsSt
   const setScreen = useProductDetailsStore((state) => state.setScreen);
   const choosePack = useProductDetailsStore((state) => state.choosePack);
   const screen = useMemo<ProductDetailsState>(() => {
-    const answer = repository.load(id, 4);
+    const answer = readThrough(
+      [...queryKeys.catalog.product(id), "details"],
+      () => repository.load(id, 4),
+      { staleTime: 10_000 },
+    );
     if (answer instanceof Promise) return { status: "loading" };
     return answer.isOk()
       ? { status: "success", details: answer.value }

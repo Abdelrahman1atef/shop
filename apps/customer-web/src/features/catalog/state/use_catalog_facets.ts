@@ -1,4 +1,6 @@
 import { useMemo } from "react";
+import { readThrough } from "@shop/core/query/read";
+import { queryKeys } from "@shop/core/query/query_keys";
 import { useShop } from "@shop/shared/state/use_shop";
 import { useCatalogRepository } from "../di/catalog_di";
 import type { CatalogScope } from "../data/model/enums/collections";
@@ -23,12 +25,14 @@ export function useCatalogFacets(
   const repository = useCatalogRepository();
   const { shop } = useShop();
   return useMemo(() => {
-    const answer = repository.facets({
-      scope,
-      search,
-      sort: "Featured",
-      filters,
-    });
+    // The counts are the expensive part of a filter change: two passes over the whole
+    // catalogue. They are cached per scope and filter set, and every panel that asks for the
+    // same set shares the one answer.
+    const answer = readThrough(
+      [...queryKeys.catalog.list(scope), "facets", search, filters],
+      () => repository.facets({ scope, search, sort: "Featured", filters }),
+      { staleTime: 10_000 },
+    );
     if (answer instanceof Promise) return undefined;
     return answer.isOk() ? answer.value : undefined;
   }, [repository, scope, search, filters, shop]);

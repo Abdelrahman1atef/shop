@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
 import { Photo } from "@shop/core/ui";
+import { rowSizes, stageSizes } from "@shop/core/ui/photo_sources";
 import { Dialog } from "@shop/shared/presentation/widgets/AppDialog";
 import { useLocale } from "@shop/core/i18n";
 import { configuredName, defaults } from "@shop/shared/domain/options";
@@ -15,11 +16,16 @@ export function ProductGallery({ p, packed }: { p: Product; packed: boolean }) {
   const uploaded = typeof p.image === "string";
   const view = uploaded ? 0 : index;
   const [zoom, expand] = useState(false);
-  const picture = (index: number) => (
+  // The stage photo is on screen when the page opens, so it is fetched eagerly and at the
+  // size it is drawn; the thumbnails under it stay lazy.
+  const picture = (index: number, stage = false) => (
     <span key={index} className={"shot shot-" + index}>
       <Photo
         image={p.image}
+        photos={p.photos}
         sheet={index === 0 ? "studio" : index === 2 ? "macro" : "products"}
+        sizes={stage ? stageSizes : rowSizes}
+        priority={stage}
       />
     </span>
   );
@@ -55,7 +61,7 @@ export function ProductGallery({ p, packed }: { p: Product; packed: boolean }) {
           className="large-shot"
           onClick={() => expand(true)}
         >
-          {picture(view)}
+          {picture(view, true)}
           <span className="icon">
             <Maximize2 size={18} />
           </span>
@@ -93,7 +99,7 @@ export function ProductGallery({ p, packed }: { p: Product; packed: boolean }) {
           title={configuredName(label(p), defaults(p))}
           close={() => expand(false)}
         >
-          <div className="zoom-shot">{picture(view)}</div>
+          <div className="zoom-shot">{picture(view, true)}</div>
           {!uploaded && thumbnails}
         </Dialog>
       )}
