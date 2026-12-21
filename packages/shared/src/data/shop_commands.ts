@@ -198,6 +198,8 @@ export type Action =
       delivery: Delivery;
       remember: boolean;
       expectedFee?: number;
+      /** The signed-in person, when there is one; the order keeps it so it can be found later. */
+      placedBy?: { id: string; name: string; ar?: string };
     }
   | {
       type: "delivery";
@@ -1526,6 +1528,7 @@ export function apply(current: Shop, action: Action): Shop {
         date: action.date,
         delivery: details.data,
         deliveryFee: charged,
+        placedBy: action.placedBy,
         shipments,
         items,
       });

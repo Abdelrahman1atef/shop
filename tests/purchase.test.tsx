@@ -20,6 +20,7 @@ import { apply, ShopError } from "@shop/shared/data/shop_commands";
 import { shopSchema, total } from "@shop/shared/domain/shop";
 import { salesReport } from "@shop/shared/domain/sales";
 import { cartCount } from "@shop/shared/domain/options";
+import { signInFor } from "./session";
 
 const delivery = {
   recipient: "Test",
@@ -42,6 +43,7 @@ const fill = (name: string, value: string) =>
   fireEvent.change(screen.getByLabelText(name), { target: { value } });
 function mount(App = Storefront, hash = "") {
   cleanup();
+  signInFor(App);
   history.replaceState(null, "", "/" + hash);
   render(
       <App />

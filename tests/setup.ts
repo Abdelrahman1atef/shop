@@ -1,5 +1,6 @@
 import { beforeEach } from "vitest";
 import { forgetReads } from "@shop/core/query/read";
+import { useSessionStore } from "@shop/shared/state/session";
 
 /**
  * The suite pins the interface language to English before any test file is imported.
@@ -19,4 +20,12 @@ if (typeof localStorage !== "undefined") {
  */
 beforeEach(() => {
   forgetReads();
+});
+
+/**
+ * Every case starts signed out, like a fresh browser: a session is part of the state under test,
+ * so a test that needs one asks for it (`tests/session.ts`) and one that does not stays a guest.
+ */
+beforeEach(() => {
+  useSessionStore.getState().signOut();
 });

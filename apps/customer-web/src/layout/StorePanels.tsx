@@ -6,14 +6,17 @@ import { Dialog } from "@shop/shared/presentation/widgets/AppDialog";
 import { AppLinks } from "@shop/shared/presentation/widgets/AppLinks";
 import { useShop } from "@shop/shared/state/use_shop";
 import { useUiStore } from "@shop/shared/state/ui_store";
+import { useSession, useSessionStore } from "@shop/shared/state/session";
 import { QuickCartPanel } from "../features/cart/presentation/sections/QuickCartPanel";
 import { CategoryStripSection } from "../features/home/presentation/sections/CategoryStripSection";
 import { useNavigate } from "react-router";
 
 /** Shell dialogs shared by the header: quick cart, categories and account. */
 export function StorePanels() {
-  const { t } = useLocale();
+  const { t, label } = useLocale();
   const { shop } = useShop();
+  const session = useSession("customer");
+  const signOut = useSessionStore((state) => state.signOut);
   const panel = useUiStore((state) => state.panel);
   const close = useUiStore((state) => state.close);
   const navigate = useNavigate();
@@ -31,6 +34,19 @@ export function StorePanels() {
       )}
       {panel === "account" && (
         <div className="stack">
+          {session ? (
+            <strong className="account-name">{label(session)}</strong>
+          ) : (
+            <button
+              className="primary"
+              onClick={() => {
+                close();
+                navigate(routeNames.customer.signIn);
+              }}
+            >
+              {t("Log in or sign up")}
+            </button>
+          )}
           <button
             className="secondary"
             onClick={() => {
@@ -62,6 +78,17 @@ export function StorePanels() {
             <LanguageSwitch />
             <AppearanceToggle />
           </div>
+          {session && (
+            <button
+              className="secondary"
+              onClick={() => {
+                signOut();
+                close();
+              }}
+            >
+              {t("Sign out")}
+            </button>
+          )}
           <AppLinks />
         </div>
       )}

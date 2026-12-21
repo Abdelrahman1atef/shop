@@ -23,10 +23,15 @@ export function OrderDetailsSection({
   role?: Role;
   buyAgain?: boolean;
 }) {
-  const { t } = useLocale();
+  const { t, label } = useLocale();
   return (
     <div className="order-detail stack">
       <OrderProgress order={order} manage={manage} />
+      {order.placedBy && (
+        <small className="placed-by">
+          {t("Placed by {{name}}", { name: label(order.placedBy) })}
+        </small>
+      )}
       <div className="receipt-columns">
         <section className="purchase-panel stack">
           <h2>{t("Order summary")}</h2>

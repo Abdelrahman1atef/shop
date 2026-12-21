@@ -232,5 +232,8 @@
   "Today's dispatch has closed. This filter opens again tomorrow morning.": "انتهى موعد الشحن اليوم. الفلتر يرجع بكرة الصبح.",
   "The courier is collected at {{hour}}:{{minute}} every day": "المندوب يمر يوميًا الساعة {{hour}}:{{minute}}",
   "This phone number is blocked. Contact the store to place an order.": "رقم الهاتف هذا محظور. تواصل مع المتجر لتنفيذ الطلب.",
-  "One of these items is no longer offered. Remove it and try again.": "أحد الأصناف لم يعد معروضًا. احذفه وحاول مرة أخرى."
+  "One of these items is no longer offered. Remove it and try again.": "أحد الأصناف لم يعد معروضًا. احذفه وحاول مرة أخرى.",
+  "Sign in to place the order": "سجّل الدخول لإتمام الطلب",
+  "Signing in places this order. Your cart and this address stay exactly as they are.": "تسجيل الدخول يتمّم هذا الطلب. سلّتك وهذا العنوان يبقيان كما هما.",
+  "Not now": "ليس الآن"
 }

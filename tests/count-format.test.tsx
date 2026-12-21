@@ -6,6 +6,7 @@ import { cleanup, render, waitFor } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { store } from "@shop/shared/data/shop_storage";
 import { writeDemoSnapshot } from "@shop/shared/data/demo/install";
+import { useSessionStore } from "@shop/shared/state/session";
 
 /**
  * COUNT-FORMAT: a count is written by the same formatter as a price.
@@ -140,6 +141,11 @@ describe("COUNT-FORMAT", () => {
       history.replaceState(null, "", "/?lang=ar#/packages");
       cleanup();
       store.send("reset", store.snapshot());
+      // The staff apps are gated; this file loads them dynamically on purpose, so the role is
+      // set through the store rather than through the helper that imports them statically.
+      useSessionStore
+        .getState()
+        .signIn(App === apps.Admin ? "admin" : "supplier");
       render(<App />);
       await waitFor(() =>
         expect(document.querySelectorAll(".order-filters button").length).toBe(3),

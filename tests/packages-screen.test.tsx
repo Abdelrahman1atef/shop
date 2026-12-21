@@ -13,6 +13,7 @@ import { Supplier } from "../apps/supplier-web/src/App";
 import { store } from "@shop/shared/data/shop_storage";
 import { routeNames } from "@shop/core/router/route_names";
 import { uploadPhoto } from "./photo";
+import { signInFor } from "./session";
 
 /**
  * The two supplier/admin surfaces this branch changes: the supplier portal no longer carries a
@@ -28,6 +29,7 @@ const root = resolve(__dirname, "..");
 
 function mount(App: typeof Admin) {
   cleanup();
+  signInFor(App);
   render(<App />);
 }
 const button = (name: string | RegExp) => screen.getByRole("button", { name });

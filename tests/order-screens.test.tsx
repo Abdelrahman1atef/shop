@@ -14,6 +14,7 @@ import { shopSchema, type Shop } from "@shop/shared/domain/shop";
 import { apply } from "@shop/shared/data/shop_commands";
 import { Storefront } from "../apps/customer-web/src/App";
 import { Admin } from "../apps/admin-web/src/App";
+import { signInFor } from "./session";
 
 /**
  * ORDER-SCREENS: the customer's order page and the staff board, driven through the store.
@@ -67,6 +68,7 @@ function install(shop: Shop) {
 
 function mount(hash: string, App = Storefront) {
   cleanup();
+  signInFor(App);
   history.replaceState(null, "", "/" + hash);
   render(<App />);
 }
