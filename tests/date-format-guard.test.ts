@@ -24,7 +24,13 @@ import { describe, expect, it } from "vitest";
 
 const root = resolve(__dirname, "..");
 const DATE_FIELD = "packages/shared/src/presentation/widgets/DateField.tsx";
-const FORMATTER = "packages/core/src/utils/dates.ts";
+/**
+ * The single implementation moved into the reusable base: `@shop/web-core` owns the formatter,
+ * and `packages/core/src/utils/dates.ts` is a thin adapter that hands it the shop's locales, its
+ * UTC reading of a calendar day, and the three patterns the product uses. The allowlist follows
+ * the implementation, so a second formatter anywhere is still a failure.
+ */
+const FORMATTER = "packages/web-core/src/config/formatters.ts";
 
 function sources(): { path: string; text: string }[] {
   const files: { path: string; text: string }[] = [];

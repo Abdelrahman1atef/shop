@@ -14,7 +14,11 @@
       "types": "./src/react/index.ts",
       "default": "./src/react/index.ts"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./*": {
+      "types": "./src/*.ts",
+      "default": "./src/*.ts"
+    }
   },
   "files": [
     "src",

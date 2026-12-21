@@ -33,6 +33,17 @@ function numberingSystemOf(digits: DigitSet | undefined): "latn" | "arab" | unde
 
 export type FormatOptions = { language?: string };
 
+/**
+ * A date pattern, for the one case a locale cannot express: a product rule that
+ * a date reads day first in every language. Intl gives the parts in the locale's
+ * own digits; the pattern decides their order. Tokens: yyyy yy MM M dd d HH H
+ * mm m ss s.
+ */
+export type DatePatternOptions = FormatOptions & {
+  pattern?: string;
+  timeZone?: string;
+};
+
 export type MoneyOptions = FormatOptions & {
   currency?: string;
   /** `auto` drops ".00", `always` keeps it, `never` hides the fraction. */
@@ -46,7 +57,7 @@ export type Formatters = {
   number(value: number, options?: FormatOptions): string;
   money(minorUnits: number, options?: MoneyOptions): string;
   percent(ratio: number, options?: FormatOptions & { decimals?: number }): string;
-  date(value: Date | string | number, options?: FormatOptions & Intl.DateTimeFormatOptions): string;
+  date(value: Date | string | number, options?: DatePatternOptions & Intl.DateTimeFormatOptions): string;
   /** Applies the profile's digit shape to text that was formatted elsewhere. */
   digits(text: string): string;
 };
@@ -104,17 +115,65 @@ export function createFormatters(config: CoreConfig, language?: string): Formatt
       }).format(ratio);
     },
     date(value, options) {
-      const { language, ...intl } = options ?? {};
+      const { language, pattern, timeZone, ...intl } = options ?? {};
       const target = profileOf(language);
       const date = value instanceof Date ? value : new Date(value);
       if (Number.isNaN(date.getTime())) return "";
+      const zone = timeZone ?? config.timeZone;
+      if (pattern) {
+        return formatPattern(date, pattern, target.locale, numberingSystemOf(target.digits), zone);
+      }
       return new Intl.DateTimeFormat(target.locale, {
         numberingSystem: numberingSystemOf(target.digits),
-        timeZone: config.timeZone,
+        timeZone: zone,
         ...intl,
       }).format(date);
     },
   };
+}
+
+/**
+ * Fills a pattern from Intl's own parts, so the digits and the pad width come
+ * from the locale and only the order comes from the pattern.
+ */
+export function formatPattern(
+  date: Date,
+  pattern: string,
+  locale: string,
+  numberingSystem: "latn" | "arab" | undefined,
+  timeZone: string | undefined,
+): string {
+  const format = new Intl.DateTimeFormat(locale, {
+    numberingSystem,
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  });
+  const parts: Record<string, string> = {};
+  for (const part of format.formatToParts(date)) {
+    if (part.type !== "literal") parts[part.type] = part.value;
+  }
+  const strip = (text: string | undefined) => (text ?? "").replace(/^[0٠]/, "");
+  const tokens: Record<string, () => string> = {
+    yyyy: () => parts.year ?? "",
+    yy: () => (parts.year ?? "").slice(-2),
+    MM: () => parts.month ?? "",
+    M: () => strip(parts.month),
+    dd: () => parts.day ?? "",
+    d: () => strip(parts.day),
+    HH: () => parts.hour ?? "",
+    H: () => strip(parts.hour),
+    mm: () => parts.minute ?? "",
+    m: () => strip(parts.minute),
+    ss: () => parts.second ?? "",
+    s: () => strip(parts.second),
+  };
+  return pattern.replace(/yyyy|yy|MM|M|dd|d|HH|H|mm|m|ss|s/g, (token) => tokens[token]?.() ?? token);
 }
 
 /**

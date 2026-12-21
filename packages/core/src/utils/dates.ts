@@ -1,54 +1,56 @@
-/**
- * One date formatter for the three apps.
- *
- * The marketplace writes a date day first: 20/12/2026 in English and ٢٠/١٢/٢٠٢٦ in Arabic. That
- * is the owner's rule, so the shape cannot come from the browser's own idea of a date. A browser
- * running in English prints 12/20/2026 for the same day, and a native date field prints its
- * placeholder in the browser's format whatever the page or the element says. Everything that
- * shows a date reads it from here, and the date field reads its visible text from here too.
- */
-
-const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})/;
-const ARABIC_INDIC = "٠١٢٣٤٥٦٧٨٩";
-const EXTENDED_ARABIC_INDIC = "۰۱۲۳۴۵۶۷۸۹";
-
-/** A number in the locale's digits, padded to the width a date segment needs. */
-function pad(value: number, width: number, locale: string): string {
-  return new Intl.NumberFormat(locale, {
-    useGrouping: false,
-    minimumIntegerDigits: width,
-  }).format(value);
-}
+import { createCoreConfig, type CoreConfig, type LocaleProfile } from "@shop/web-core/config/core_config";
+import { createFormatters, type Formatters } from "@shop/web-core/config/formatters";
 
 /**
- * The calendar day a record carries, read in UTC.
+ * One date formatter for the three apps, and it is not written here.
  *
- * A timestamp is stored in UTC, so reading it in UTC is what keeps an order placed at 23:30
- * on the same day it was placed instead of slipping to the next one.
+ * The marketplace writes a date day first: 20/12/2026 in English and ٢٠/١٢/٢٠٢٦ in Arabic. That is
+ * the owner's rule, so the shape cannot come from the browser's own idea of a date. The
+ * implementation lives in `@shop/web-core` (`config/formatters.ts`), which formats through Intl
+ * and fills a pattern, so there is one formatter in the codebase rather than two that drift.
+ *
+ * This file is the adapter: it hands web-core the shop's locales, its UTC reading of a calendar
+ * day, and the three patterns the product uses. Every caller keeps the signature it had.
  */
-function parts(value: string): { year: number; month: number; day: number } | null {
-  const match = ISO_DAY.exec(value);
-  if (match) {
-    return { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
-  }
-  const at = new Date(value);
-  if (Number.isNaN(at.getTime())) return null;
-  return {
-    year: at.getUTCFullYear(),
-    month: at.getUTCMonth() + 1,
-    day: at.getUTCDate(),
-  };
+
+/** The shop's calendar: day first, read in UTC, in the locale's digits. */
+const DAY = "dd/MM/yyyy";
+const DAY_MONTH = "dd/MM";
+const TIME = "HH:mm";
+
+const config: CoreConfig = createCoreConfig({
+  app: { name: "KelanCare", storagePrefix: "dentora" },
+  languages: {
+    "en-EG": { locale: "en-EG", direction: "ltr", digits: "locale" },
+    "ar-EG": { locale: "ar-EG", direction: "rtl", digits: "locale" },
+  },
+  defaultLanguage: "en-EG",
+  currency: "EGP",
+  timeZone: "UTC",
+});
+
+const formatters = new Map<string, Formatters>();
+
+/**
+ * A formatter per locale string. A locale the config does not name is added on
+ * the fly rather than silently falling back to English, so a caller that passes
+ * an unexpected tag still gets that tag's digits.
+ */
+function formattersFor(locale: string): Formatters {
+  const known = formatters.get(locale);
+  if (known) return known;
+  const profile: LocaleProfile = config.languages[locale] ?? { locale, direction: "ltr", digits: "locale" };
+  const withLocale: CoreConfig = config.languages[locale]
+    ? config
+    : { ...config, languages: { ...config.languages, [locale]: profile } };
+  const created = createFormatters(withLocale, locale);
+  formatters.set(locale, created);
+  return created;
 }
 
 /** Day, month, year: 20/12/2026, or ٢٠/١٢/٢٠٢٦ in Arabic. */
 export function formatDate(value: string, locale: string): string {
-  const day = parts(value);
-  if (!day) return "";
-  return [
-    pad(day.day, 2, locale),
-    pad(day.month, 2, locale),
-    pad(day.year, 4, locale),
-  ].join("/");
+  return formattersFor(locale).date(value, { pattern: DAY, timeZone: "UTC" });
 }
 
 /**
@@ -79,18 +81,15 @@ export function wallClock(
 
 /** The same day without the year, for a chart axis where a full date would not fit. */
 export function formatDayMonth(value: string, locale: string): string {
-  const day = parts(value);
-  if (!day) return "";
-  return pad(day.day, 2, locale) + "/" + pad(day.month, 2, locale);
+  return formattersFor(locale).date(value, { pattern: DAY_MONTH, timeZone: "UTC" });
 }
 
 export function formatTime(value: string, locale: string): string {
-  return new Date(value).toLocaleTimeString(locale, {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "UTC",
-  });
+  return formattersFor(locale).date(value, { pattern: TIME, timeZone: "UTC" });
 }
+
+const ARABIC_INDIC = "٠١٢٣٤٥٦٧٨٩";
+const EXTENDED_ARABIC_INDIC = "۰۱۲۳۴۵۶۷۸۹";
 
 /** The Latin digits a typed value carries, so Arabic-Indic typing reads the same. */
 function latinDigits(text: string): string {
@@ -126,6 +125,9 @@ export function groupDateDigits(text: string): string {
  *
  * 20/12/2026, ٢٠/١٢/٢٠٢٦, 20-12-2026 and 2026-12-20 all mean the same day. A date that does not
  * exist, such as 31/02/2026, comes back as null rather than sliding into March.
+ *
+ * Parsing stays here, beside the field that uses it: it reads what a person typed, which is the
+ * reverse of formatting and needs no locale beyond the digits.
  */
 export function parseDate(text: string): string | null {
   const clean = latinDigits(text).trim();

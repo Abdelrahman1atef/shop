@@ -59,6 +59,27 @@ describe("formatters", () => {
     expect(text).toContain("12:30");
   });
 
+  it("fills a pattern with the locale's own digits, so a product rule can win over a locale", () => {
+    const en = createFormatters(config, "en");
+    const ar = createFormatters(config, "ar");
+    expect(en.date("2026-12-20", { pattern: "dd/MM/yyyy", timeZone: "UTC" })).toBe("20/12/2026");
+    expect(ar.date("2026-12-20", { pattern: "dd/MM/yyyy", timeZone: "UTC" })).toBe("٢٠/١٢/٢٠٢٦");
+    expect(en.date("2026-12-05", { pattern: "dd/MM", timeZone: "UTC" })).toBe("05/12");
+    expect(ar.date("2026-12-05", { pattern: "dd/MM", timeZone: "UTC" })).toBe("٠٥/١٢");
+  });
+
+  it("keeps the UTC day of a timestamp when the pattern asks for UTC", () => {
+    const en = createFormatters(config, "en");
+    expect(en.date("2026-12-19T22:30:00.000Z", { pattern: "dd/MM/yyyy", timeZone: "UTC" })).toBe("19/12/2026");
+    expect(en.date("2026-12-19T22:30:00.000Z", { pattern: "HH:mm", timeZone: "UTC" })).toBe("22:30");
+    expect(createFormatters(config, "ar").date("2026-12-19T22:30:00.000Z", { pattern: "HH:mm", timeZone: "UTC" })).toBe("٢٢:٣٠");
+  });
+
+  it("drops the pad only where the pattern has one letter", () => {
+    const en = createFormatters(config, "en");
+    expect(en.date("2026-01-05", { pattern: "d/M/yyyy", timeZone: "UTC" })).toBe("5/1/2026");
+  });
+
   it("returns an empty string for an unparseable date instead of Invalid Date", () => {
     expect(createFormatters(config, "en").date("not a date")).toBe("");
   });
