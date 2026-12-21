@@ -63,13 +63,14 @@ async function choose(name: string, value: string) {
   if (!option) throw new Error(`No option ${value} in ${name}`);
   fireEvent.click(option);
 }
-function review(name: string) {
-  fireEvent.click(
-    within(document.querySelector(".change-queue") as HTMLElement).getByRole(
-      "button",
-      { name },
-    ),
-  );
+async function review(name: string) {
+  // The change queue is its own screen section: it arrives with the screen.
+  const queue = await waitFor(() => {
+    const node = document.querySelector(".change-queue");
+    if (!node) throw new Error("the change queue is not on screen yet");
+    return node as HTMLElement;
+  });
+  fireEvent.click(await within(queue).findByRole("button", { name }));
 }
 async function editCategory(name: string) {
   const card = (await screen.findByRole("heading", { name })).closest("article")!;
@@ -95,7 +96,7 @@ it("approves supplier categories before use in both editors, storefront search, 
   expect(screen.queryByText("Rotary care")).toBeNull();
   mount(Admin);
   await click(/^Reviews/);
-  review("Approve");
+  await review("Approve");
   expect(store.snapshot().proposals).toHaveLength(0);
   const created = store.snapshot().categories.at(-1)!;
   expect(created).toMatchObject({
@@ -193,7 +194,7 @@ it("keeps a supplier's banner edit private until approval and isolates the publi
   expect(await screen.findByText(/Dental supplies,/)).toBeTruthy();
   mount(Admin);
   await click(/^Reviews/);
-  review("Approve");
+  await review("Approve");
   history.replaceState(null, "", "/");
   mount(Storefront);
   expect(await screen.findByText(/Dental essentials/)).toBeTruthy();
@@ -216,9 +217,9 @@ it("returns feedback to the supplier on its reviews screen and leaves the existi
   expect(store.snapshot().proposals).toHaveLength(1);
   mount(Admin);
   await click(/^Reviews/);
-  review("Reject");
+  await review("Reject");
   await fill("Feedback for supplier", "Please revise");
-  review("Confirm rejection");
+  await review("Confirm rejection");
   expect(store.snapshot().pages.privacy.en.title).toBe("Privacy policy");
   // The feedback reaches the supplier where its submissions live now: its reviews screen.
   mount(Supplier);

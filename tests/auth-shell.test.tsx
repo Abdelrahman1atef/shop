@@ -23,10 +23,10 @@ import { signInAs } from "./session";
  * shows a route without a session.
  */
 
-const click = (name: string | RegExp) =>
-  fireEvent.click(screen.getByRole("button", { name }));
-const fill = (name: string, value: string) =>
-  fireEvent.change(screen.getByLabelText(name), { target: { value } });
+const click = async (name: string | RegExp) =>
+  fireEvent.click(await screen.findByRole("button", { name }));
+const fill = async (name: string, value: string) =>
+  fireEvent.change(await screen.findByLabelText(name), { target: { value } });
 
 beforeEach(() => {
   history.replaceState(null, "", "/");
@@ -46,51 +46,51 @@ afterEach(async () => {
 });
 
 /** Fills the checkout the way a person would, and stops before pressing the order button. */
-function fillCheckout() {
-  fill("Recipient name", "Guest Buyer");
-  fill("Phone number", "01000000000");
-  fill("Street, building and apartment", "25 Sample Street");
+async function fillCheckout() {
+  await fill("Recipient name", "Guest Buyer");
+  await fill("Phone number", "01000000000");
+  await fill("Street, building and apartment", "25 Sample Street");
 }
 
-it("AUTH-SHELL lets a guest browse, fill the cart and reach the payment step", () => {
+it("AUTH-SHELL lets a guest browse, fill the cart and reach the payment step", async () => {
   const placed = store.snapshot().orders.length;
   render(<Storefront />);
   // Browsing, the cart and the checkout form are all open to a guest.
-  click("Cart 2");
-  click("Checkout");
-  fillCheckout();
+  await click("Cart 2");
+  await click("Checkout");
+  await fillCheckout();
   expect(location.hash).toBe("#/checkout");
   expect(store.snapshot().orders).toHaveLength(placed);
 });
 
-it("AUTH-SHELL stops a guest at payment and keeps the cart and the address typed", () => {
+it("AUTH-SHELL stops a guest at payment and keeps the cart and the address typed", async () => {
   render(<Storefront />);
-  click("Cart 2");
-  click("Checkout");
-  fillCheckout();
+  await click("Cart 2");
+  await click("Checkout");
+  await fillCheckout();
   const cart = store.snapshot().cart.length;
   const placed = store.snapshot().orders.length;
-  click("Place demo order");
+  await click("Place demo order");
 
   // No order, and the wall: the one sign-in screen, saying it is a debug shortcut.
   expect(store.snapshot().orders).toHaveLength(placed);
-  expect(screen.getByRole("heading", { name: "Log in or sign up" })).toBeTruthy();
-  expect(screen.getByText(/Debug shortcut: no password/)).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Log in or sign up" })).toBeTruthy();
+  expect(await screen.findByText(/Debug shortcut: no password/)).toBeTruthy();
   // The person never left the screen: the cart and the address they typed are still there.
   expect(store.snapshot().cart).toHaveLength(cart);
   expect(
-    (screen.getByLabelText("Recipient name") as HTMLInputElement).value,
+    (await screen.findByLabelText("Recipient name") as HTMLInputElement).value,
   ).toBe("Guest Buyer");
   expect(location.hash).toBe("#/checkout");
 });
 
-it("AUTH-SHELL places the guest's own order once they sign in, and records who placed it", () => {
+it("AUTH-SHELL places the guest's own order once they sign in, and records who placed it", async () => {
   render(<Storefront />);
-  click("Cart 2");
-  click("Checkout");
-  fillCheckout();
-  click("Place demo order");
-  click("Continue as " + seededPeople.customer.name);
+  await click("Cart 2");
+  await click("Checkout");
+  await fillCheckout();
+  await click("Place demo order");
+  await click("Continue as " + seededPeople.customer.name);
 
   const order = store.snapshot().orders[0]!;
   // The order that goes through is the one they were filling, not a fresh one.
@@ -106,42 +106,42 @@ it("AUTH-SHELL places the guest's own order once they sign in, and records who p
   expect(location.hash).toBe("#/orders/" + order.id);
   // The order says who placed it, and that is the person who signed in.
   expect(
-    screen.getByText(new RegExp("Placed by " + seededPeople.customer.name)),
+    await screen.findByText(new RegExp("Placed by " + seededPeople.customer.name)),
   ).toBeTruthy();
 });
 
-it("AUTH-SHELL sends a guest from the header to the sign-in screen and back where they were", () => {
+it("AUTH-SHELL sends a guest from the header to the sign-in screen and back where they were", async () => {
   history.replaceState(null, "", "/#/cart");
   render(<Storefront />);
   // Signed out, the header carries the entry point rather than a name.
-  click("Log in or sign up");
+  await click("Log in or sign up");
   expect(location.hash.startsWith("#/signin")).toBe(true);
-  expect(screen.getByRole("heading", { name: "Log in or sign up" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Log in or sign up" })).toBeTruthy();
 
-  click("Continue as " + seededPeople.customer.name);
+  await click("Continue as " + seededPeople.customer.name);
   // Back on the page they came from, not the home page.
   expect(location.hash).toBe("#/cart");
   expect(
-    screen.getByRole("button", { name: "Account" }).textContent,
+    (await screen.findByRole("button", { name: "Account" })).textContent,
   ).toContain(seededPeople.customer.name);
 });
 
-it("AUTH-SHELL shows who is signed in and signs them out from the account panel", () => {
+it("AUTH-SHELL shows who is signed in and signs them out from the account panel", async () => {
   signInAs("customer");
   render(<Storefront />);
   expect(
-    screen.getByRole("button", { name: "Account" }).textContent,
+    (await screen.findByRole("button", { name: "Account" })).textContent,
   ).toContain(seededPeople.customer.name);
 
-  click("Account");
-  click("Sign out");
+  await click("Account");
+  await click("Sign out");
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(sessionStoreFor("customer").getState().session).toBeNull();
   expect(localStorage.getItem(sessionStorageKeys.customer)).toBeNull();
-  expect(screen.getByRole("button", { name: "Log in or sign up" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Log in or sign up" })).toBeTruthy();
 });
 
-it("AUTH-SHELL keeps each app signed in independently and signs out only that app", () => {
+it("AUTH-SHELL keeps each app signed in independently and signs out only that app", async () => {
   signInAs("customer");
   expect(sessionStoreFor("customer").getState().session?.role).toBe("customer");
   expect(sessionStoreFor("admin").getState().session).toBeNull();
@@ -209,32 +209,32 @@ it("AUTH-SHELL keeps the person signed in across a reload, and ignores a damaged
   localStorage.removeItem(sessionStorageKeys.customer);
 });
 
-it("AUTH-SHELL puts the admin sign-in screen in front of every admin route", () => {
+it("AUTH-SHELL puts the admin sign-in screen in front of every admin route", async () => {
   history.replaceState(null, "", "/#/products");
   render(<Admin />);
-  expect(screen.getByRole("heading", { name: "Log in or sign up" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Log in or sign up" })).toBeTruthy();
   // No route is reachable: the products screen is not mounted behind the gate.
   expect(screen.queryByRole("button", { name: "Products" })).toBeNull();
   expect(screen.queryByRole("heading", { name: "Products" })).toBeNull();
 
-  click("Continue as " + seededPeople.admin.name);
-  expect(screen.getByRole("button", { name: "Products" })).toBeTruthy();
+  await click("Continue as " + seededPeople.admin.name);
+  expect(await screen.findByRole("button", { name: "Products" })).toBeTruthy();
   expect(sessionFor("admin")?.role).toBe("admin");
 
   // The workspace carries the way out, and the gate closes again behind it.
-  click("Sign out");
-  expect(screen.getByRole("heading", { name: "Log in or sign up" })).toBeTruthy();
+  await click("Sign out");
+  expect(await screen.findByRole("heading", { name: "Log in or sign up" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Products" })).toBeNull();
 });
 
-it("AUTH-SHELL gates the supplier portal the same way, seeded to a supplier", () => {
+it("AUTH-SHELL gates the supplier portal the same way, seeded to a supplier", async () => {
   history.replaceState(null, "", "/#/products");
   render(<Supplier />);
-  expect(screen.getByRole("heading", { name: "Log in or sign up" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Log in or sign up" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Products" })).toBeNull();
 
-  click("Continue as " + seededPeople.supplier.name);
-  expect(screen.getByRole("button", { name: "Products" })).toBeTruthy();
+  await click("Continue as " + seededPeople.supplier.name);
+  expect(await screen.findByRole("button", { name: "Products" })).toBeTruthy();
   expect(sessionFor("supplier")?.name).toBe(seededPeople.supplier.name);
 });
 
@@ -243,20 +243,20 @@ it("AUTH-SHELL prints the sign-in screen in Arabic, with no English inside it", 
   history.replaceState(null, "", "/#/signin");
   render(<Storefront />);
   expect(
-    screen.getByRole("heading", { name: "تسجيل الدخول أو إنشاء حساب" }),
+    await screen.findByRole("heading", { name: "تسجيل الدخول أو إنشاء حساب" }),
   ).toBeTruthy();
   expect(
-    screen.getByRole("button", { name: "المتابعة باسم " + seededPeople.customer.ar }),
+    await screen.findByRole("button", { name: "المتابعة باسم " + seededPeople.customer.ar }),
   ).toBeTruthy();
-  expect(screen.getByText(/اختصار تجريبي/)).toBeTruthy();
+  expect(await screen.findByText(/اختصار تجريبي/)).toBeTruthy();
   expect(document.body.textContent).not.toContain("Debug");
 
   cleanup();
   render(<Admin />);
   expect(
-    screen.getByRole("heading", { name: "تسجيل الدخول أو إنشاء حساب" }),
+    await screen.findByRole("heading", { name: "تسجيل الدخول أو إنشاء حساب" }),
   ).toBeTruthy();
   expect(
-    screen.getByRole("button", { name: "المتابعة باسم " + seededPeople.admin.ar }),
+    await screen.findByRole("button", { name: "المتابعة باسم " + seededPeople.admin.ar }),
   ).toBeTruthy();
 });

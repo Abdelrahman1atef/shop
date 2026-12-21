@@ -173,19 +173,19 @@ afterEach(async () => {
 it("PEOPLE-UI lists the people who ordered, opens one, and blocks the number", async () => {
   install(shopWithPeople());
   mountAt("/#/customers", <Admin />);
-  expect(screen.getByRole("heading", { name: "Customers" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Customers" })).toBeTruthy();
   expect(screen.getAllByText("Dr. Nour Hassan").length).toBeGreaterThan(0);
   expect(screen.getAllByText("01000000000").length).toBeGreaterThan(0);
 
   fireEvent.click(
-    screen.getByRole("button", { name: /Dr\. Nour Hassan/ }),
+    await screen.findByRole("button", { name: /Dr\. Nour Hassan/ }),
   );
-  const detail = screen.getByRole("region", { name: "Customer details" });
-  expect(within(detail).getByText("12 El Nasr Street")).toBeTruthy();
-  expect(within(detail).getByText("#1050")).toBeTruthy();
+  const detail = await screen.findByRole("region", { name: "Customer details" });
+  expect(await within(detail).findByText("12 El Nasr Street")).toBeTruthy();
+  expect(await within(detail).findByText("#1050")).toBeTruthy();
 
-  fireEvent.click(within(detail).getByRole("button", { name: "Block" }));
-  await waitFor(() =>
+  fireEvent.click(await within(detail).findByRole("button", { name: "Block" }));
+  await waitFor(async () =>
     expect(stored().customers).toEqual([
       {
         phone: "+201000000000",
@@ -195,13 +195,13 @@ it("PEOPLE-UI lists the people who ordered, opens one, and blocks the number", a
       },
     ]),
   );
-  expect(within(detail).getByText("Blocked")).toBeTruthy();
+  expect(await within(detail).findByText("Blocked")).toBeTruthy();
 
-  fireEvent.change(within(detail).getByLabelText("Note"), {
+  fireEvent.change(await within(detail).findByLabelText("Note"), {
     target: { value: "Calls before dispatch" },
   });
-  fireEvent.click(within(detail).getByRole("button", { name: "Save note" }));
-  await waitFor(() =>
+  fireEvent.click(await within(detail).findByRole("button", { name: "Save note" }));
+  await waitFor(async () =>
     expect(stored().customers[0]!.note).toBe("Calls before dispatch"),
   );
 });
@@ -209,12 +209,12 @@ it("PEOPLE-UI lists the people who ordered, opens one, and blocks the number", a
 it("PEOPLE-UI searches by name and by the digits of a number", async () => {
   install(shopWithPeople());
   mountAt("/#/customers", <Admin />);
-  const search = screen.getByRole("searchbox", { name: "Search customers" });
+  const search = await screen.findByRole("searchbox", { name: "Search customers" });
   fireEvent.change(search, { target: { value: "٠١٠٠" } });
   expect(screen.getAllByText("Dr. Nour Hassan").length).toBeGreaterThan(0);
   fireEvent.change(search, { target: { value: "999" } });
-  expect(screen.getByText("No customers match this search.")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+  expect(await screen.findByText("No customers match this search.")).toBeTruthy();
+  fireEvent.click(await screen.findByRole("button", { name: "Clear search" }));
   expect(screen.getAllByText("Dr. Nour Hassan").length).toBeGreaterThan(0);
 });
 
@@ -222,11 +222,11 @@ it("PEOPLE-UI writes the same screen in Arabic, with Arabic-Indic digits", async
   install(shopWithPeople());
   await i18n.changeLanguage("ar");
   mountAt("/?lang=ar#/customers", <Admin />);
-  expect(screen.getByRole("heading", { name: "العملاء" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "العملاء" })).toBeTruthy();
   expect(screen.getAllByText("١ عميل").length).toBeGreaterThan(0);
-  fireEvent.click(screen.getByRole("button", { name: /Dr\. Nour Hassan/ }));
-  const detail = screen.getByRole("region", { name: "بيانات العميل" });
-  expect(within(detail).getByText("إجمالي الشراء")).toBeTruthy();
+  fireEvent.click(await screen.findByRole("button", { name: /Dr\. Nour Hassan/ }));
+  const detail = await screen.findByRole("region", { name: "بيانات العميل" });
+  expect(await within(detail).findByText("إجمالي الشراء")).toBeTruthy();
   // 2 × 1250 + 25 delivery = 2525 EGP, in Arabic-Indic digits.
   expect(within(detail).getAllByText(/٢٬٥٢٥/).length).toBeGreaterThan(0);
 });
@@ -241,15 +241,15 @@ it("PEOPLE-UI refuses a blocked number at the checkout, before the button is pre
     cart: [{ id: "D101", quantity: 1 }],
   });
   mountAt("/#/checkout", <Storefront />);
-  fireEvent.change(screen.getByLabelText("Phone number"), {
+  fireEvent.change(await screen.findByLabelText("Phone number"), {
     target: { value: CLINIC },
   });
   expect(
-    screen.getByText(
+    await screen.findByText(
       "This phone number is blocked. Contact the store to place an order.",
     ),
   ).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: /Place demo order/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /Place demo order/ }));
   expect(store.snapshot().orders.length).toBe(shop.orders.length);
 });
 
@@ -264,11 +264,11 @@ it("PEOPLE-UI says the same refusal in Arabic", async () => {
   });
   await i18n.changeLanguage("ar");
   mountAt("/?lang=ar#/checkout", <Storefront />);
-  fireEvent.change(screen.getByLabelText("رقم الهاتف"), {
+  fireEvent.change(await screen.findByLabelText("رقم الهاتف"), {
     target: { value: CLINIC },
   });
   expect(
-    screen.getByText("رقم الهاتف هذا محظور. تواصل مع المتجر لتنفيذ الطلب."),
+    await screen.findByText("رقم الهاتف هذا محظور. تواصل مع المتجر لتنفيذ الطلب."),
   ).toBeTruthy();
 });
 
@@ -279,11 +279,11 @@ it("PEOPLE-UI suspends a supplier from the roster, which takes its offers off th
     .getByText("Nile Supply")
     .closest(".supplier-card") as HTMLElement;
   // The card counts what the supplier lists and what it has sold.
-  expect(within(card).getByText("Products")).toBeTruthy();
-  expect(within(card).getByText("Revenue")).toBeTruthy();
+  expect(await within(card).findByText("Products")).toBeTruthy();
+  expect(await within(card).findByText("Revenue")).toBeTruthy();
 
-  fireEvent.click(within(card).getByRole("button", { name: "Suspend" }));
-  await waitFor(() => {
+  fireEvent.click(await within(card).findByRole("button", { name: "Suspend" }));
+  await waitFor(async () => {
     const saved = stored();
     expect(
       saved.suppliers!.find((row) => row.id === "nile-supply")!.status,
@@ -297,10 +297,10 @@ it("PEOPLE-UI suspends a supplier from the roster, which takes its offers off th
       offers.find((offer) => offer.id === "D101@cairo-dental")!.status,
     ).toBe("Hidden");
   });
-  expect(screen.getByText("Suspended")).toBeTruthy();
+  expect(await screen.findByText("Suspended")).toBeTruthy();
 
-  fireEvent.click(screen.getByRole("button", { name: "Resume" }));
-  await waitFor(() => {
+  fireEvent.click(await screen.findByRole("button", { name: "Resume" }));
+  await waitFor(async () => {
     const saved = stored();
     expect(
       saved.suppliers!.find((row) => row.id === "nile-supply")!.status,
@@ -315,7 +315,7 @@ it("PEOPLE-UI suspends a supplier from the roster, which takes its offers off th
   });
 });
 
-it("PEOPLE-UI derives the customer the same way the store saved it", () => {
+it("PEOPLE-UI derives the customer the same way the store saved it", async () => {
   const shop = shopWithPeople();
   const customers = deriveCustomers(shopSchema.parse(shop));
   expect(customers).toHaveLength(1);
@@ -323,11 +323,11 @@ it("PEOPLE-UI derives the customer the same way the store saved it", () => {
   expect(customers[0]!.spent).toBe(252500);
 });
 
-it("PEOPLE-UI the panel's spend equals the sum of the orders the panel lists", () => {
+it("PEOPLE-UI the panel's spend equals the sum of the orders the panel lists", async () => {
   install(shopWithRepeatCustomer());
   mountAt("/#/customers", <Admin />);
-  fireEvent.click(screen.getByRole("button", { name: /Dr\. Nour Hassan/ }));
-  const detail = screen.getByRole("region", { name: "Customer details" });
+  fireEvent.click(await screen.findByRole("button", { name: /Dr\. Nour Hassan/ }));
+  const detail = await screen.findByRole("region", { name: "Customer details" });
   const facts = [...detail.querySelectorAll(".customer-facts div")];
   const spent = facts
     .map((row) => [row.querySelector("dt")!.textContent, row.querySelector("dd")!.textContent])

@@ -54,7 +54,7 @@ afterEach(async () => {
   await i18n.changeLanguage("en");
 });
 
-it("counts down to the cut-off on the product page and states the day it leaves", () => {
+it("counts down to the cut-off on the product page and states the day it leaves", async () => {
   const shop = seed();
   // A listing from a seller that picks orders the day they are placed.
   const sameDay = { ...seller(0), id: "same-day-test", name: "Same Day" };
@@ -82,20 +82,20 @@ it("counts down to the cut-off on the product page and states the day it leaves"
   mount("#/product/D101");
   // Either the countdown is running, or the day has closed and the page says when the next
   // order leaves. Both are the same promise, read at a different moment.
-  const note = screen.getByText(/Order within|Today's dispatch has closed/);
+  const note = await screen.findByText(/Order within|Today's dispatch has closed/);
   expect(note.textContent).toMatch(
     /(and it leaves on|next order leaves on) \d{2}\/\d{2}\/\d{4}/,
   );
 });
 
-it("shows the countdown per seller in the checkout panel, at a stated moment", () => {
+it("shows the countdown per seller in the checkout panel, at a stated moment", async () => {
   render(
     <DispatchPanel
       now={MORNING}
       suppliers={[{ supplier: seller(0), name: "Same Day" }]}
     />,
   );
-  const panel = within(screen.getByText(/Order within/).parentElement!);
+  const panel = within((await screen.findByText(/Order within/)).parentElement!);
   expect(panel.getByText(/Order within 5 hr 0 min to leave today/)).toBeTruthy();
   expect(panel.getByText("Leaves on 21/12/2026")).toBeTruthy();
   cleanup();
@@ -106,16 +106,16 @@ it("shows the countdown per seller in the checkout panel, at a stated moment", (
       suppliers={[{ supplier: seller(0), name: "Same Day" }]}
     />,
   );
-  expect(screen.getByText("Today's dispatch has closed")).toBeTruthy();
-  expect(screen.getByText("Leaves on 22/12/2026")).toBeTruthy();
+  expect(await screen.findByText("Today's dispatch has closed")).toBeTruthy();
+  expect(await screen.findByText("Leaves on 22/12/2026")).toBeTruthy();
 });
 
-it("puts 'get it tomorrow' beside the other filters and takes it off again", () => {
+it("puts 'get it tomorrow' beside the other filters and takes it off again", async () => {
   mount("#/Shop all");
-  const filters = screen.getByRole("button", { name: /Filters/ });
+  const filters = await screen.findByRole("button", { name: /Filters/ });
   fireEvent.click(filters);
   const facet = within(
-    screen.getByRole("button", { name: "Delivery" }).closest("section")!,
+    (await screen.findByRole("button", { name: "Delivery" })).closest("section")!,
   );
   expect(facet.getByText("Get it tomorrow")).toBeTruthy();
   // Turning it on shows the chip in the row above the results, and turning it off removes it.
@@ -123,17 +123,17 @@ it("puts 'get it tomorrow' beside the other filters and takes it off again", () 
   if (!toggle.disabled) {
     fireEvent.click(toggle);
     expect(useCatalogStore.getState().filters.nextDay).toBe(true);
-    const chip = screen.getByText("Get it tomorrow", { selector: ".chip span" });
+    const chip = await screen.findByText("Get it tomorrow", { selector: ".chip span" });
     expect(chip).toBeTruthy();
     fireEvent.click(
-      screen.getByRole("button", { name: "Remove the Get it tomorrow filter" }),
+      await screen.findByRole("button", { name: "Remove the Get it tomorrow filter" }),
     );
     expect(useCatalogStore.getState().filters.nextDay).toBe(false);
     expect(screen.queryByText("Get it tomorrow", { selector: ".chip span" })).toBeNull();
   } else {
     // Past the cut-off the control says why it cannot be used instead of returning nothing.
     expect(
-      screen.getByText(
+      await screen.findByText(
         "Today's dispatch has closed. This filter opens again tomorrow morning.",
       ),
     ).toBeTruthy();

@@ -21,15 +21,15 @@ function mount(hash: string) {
 afterEach(cleanup);
 
 describe("BUY-AGAIN on screen", () => {
-  it("BUY-AGAIN the home page offers a purchase back and puts it in the cart", () => {
+  it("BUY-AGAIN the home page offers a purchase back and puts it in the cart", async () => {
     mount("");
-    expect(screen.getByRole("heading", { name: "Buy again" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Buy again" })).toBeTruthy();
     const before = store.snapshot().cart.length;
     fireEvent.click(screen.getAllByRole("button", { name: "Buy again" })[0]);
     expect(store.snapshot().cart.length).toBe(before + 1);
   });
 
-  it("BUY-AGAIN the order detail offers every line that can be bought again", () => {
+  it("BUY-AGAIN the order detail offers every line that can be bought again", async () => {
     mount("#/orders/1048");
     const buttons = screen.getAllByRole("button", { name: "Buy again" });
     expect(buttons.length).toBeGreaterThan(0);
@@ -42,7 +42,7 @@ describe("BUY-AGAIN on screen", () => {
     );
   });
 
-  it("BUY-AGAIN a withdrawn offer is named as gone, not swapped for another seller", () => {
+  it("BUY-AGAIN a withdrawn offer is named as gone, not swapped for another seller", async () => {
     mount("#/orders/1048");
     const offered = screen.getAllByRole("button", { name: "Buy again" }).length;
     cleanup();

@@ -21,7 +21,7 @@ afterEach(cleanup);
 const arDigits = (value: number) =>
   String(value).replace(/[0-9]/g, (digit) => "٠١٢٣٤٥٦٧٨٩"[Number(digit)]);
 
-it("RETURN-WINDOW prints the supplier's own window, in the reader's language", () => {
+it("RETURN-WINDOW prints the supplier's own window, in the reader's language", async () => {
   const shop = store.snapshot();
   const product = shop.products.find(
     (p) => p.status === "Published" && (p.offers ?? []).length > 0,
@@ -42,7 +42,7 @@ it("RETURN-WINDOW prints the supplier's own window, in the reader's language", (
   expect(returnPolicyFor(supplier, "ar")).not.toMatch(/[0-9٠-٩]/);
 });
 
-it("RETURN-WINDOW follows the admin's window and says nothing when the supplier wrote nothing", () => {
+it("RETURN-WINDOW follows the admin's window and says nothing when the supplier wrote nothing", async () => {
   const shop = store.snapshot();
   const product = shop.products.find(
     (p) => p.status === "Published" && (p.offers ?? []).length > 0,
@@ -77,7 +77,7 @@ it("RETURN-WINDOW follows the admin's window and says nothing when the supplier 
   expect(facts.querySelectorAll("small").length).toBe(0);
 });
 
-it("RETURN-WINDOW every supplier leaves the day count to the window line", () => {
+it("RETURN-WINDOW every supplier leaves the day count to the window line", async () => {
   // One home for the number: `returnWindowDays`, which the screen prints as "N-day return
   // window". A sentence that repeats it is a second source of truth that can drift.
   const suppliers = store.snapshot().suppliers ?? [];
@@ -89,7 +89,7 @@ it("RETURN-WINDOW every supplier leaves the day count to the window line", () =>
   }
 });
 
-it("RETURN-WINDOW prints each supplier's own window on its product page", () => {
+it("RETURN-WINDOW prints each supplier's own window on its product page", async () => {
   const shop = store.snapshot();
   const seen = new Set<string>();
   for (const product of shop.products) {
@@ -129,7 +129,7 @@ it("RETURN-WINDOW shows the Arabic sentence and Arabic-Indic digits in Arabic", 
   )!;
   history.replaceState({}, "", "/#/product/" + product.id);
   render(<Storefront />);
-  fireEvent.click(screen.getByRole("button", { name: /العربية/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /العربية/ }));
   await new Promise((r) => setTimeout(r, 0));
   const facts = document.querySelector(".delivery-facts") as HTMLElement;
   expect(facts.textContent).toContain(arDigits(supplier.returnWindowDays));

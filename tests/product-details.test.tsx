@@ -44,11 +44,14 @@ const select = async (name: string) =>
   fireEvent.click(await screen.findByRole("radio", { name }));
 it("shows a deep-linked product and navigates between photos without losing the selection", async () => {
   openProduct("D101");
-  expect(document.activeElement).toBe(
-    await screen.findByRole("heading", {
-      level: 1,
-      name: "Filtek Universal Composite",
-    }),
+  // The page takes focus once the screen it is on has mounted, which is after the chunk lands.
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "Filtek Universal Composite",
+      }),
+    ),
   );
   await select("A3");
   await click("Next photo");
@@ -90,7 +93,8 @@ it("keeps two configurations separate through checkout and preserves old cart en
   ]);
   expect(shop.products.find((p) => p.id === "D101")?.stock).toBe(29);
   expect(location.hash).toBe("#/orders/1049");
-  expect(within(await screen.findByRole("main")).getByText(/Shade B1/)).toBeTruthy();
+  const orderMain = await screen.findByRole("main");
+  await waitFor(() => expect(within(orderMain).getByText(/Shade B1/)).toBeTruthy());
 });
 it("uses category-specific controls, restores search on back and hides pending listings", async () => {
   render(

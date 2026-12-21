@@ -25,10 +25,10 @@ function mount(App: typeof Admin) {
       <App />
   );
 }
-const button = (name: string | RegExp) => screen.getByRole("button", { name });
-const click = (name: string | RegExp) => fireEvent.click(button(name));
-const fill = (name: string, value: string) =>
-  fireEvent.change(screen.getByRole("textbox", { name }), {
+const button = async (name: string | RegExp) => await screen.findByRole("button", { name });
+const click = async (name: string | RegExp) => fireEvent.click(await button(name));
+const fill = async (name: string, value: string) =>
+  fireEvent.change(await screen.findByRole("textbox", { name }), {
     target: { value },
   });
 beforeEach(() => {
@@ -47,31 +47,31 @@ afterEach(cleanup);
 
 it("starts with store-owned products, scopes filters and shows new admin publications", async () => {
   mount(Admin);
-  click("Products");
-  expect(button(/^My products/).getAttribute("aria-pressed")).toBe("true");
-  expect(screen.getByText("D101")).toBeTruthy();
+  await click("Products");
+  expect((await button(/^My products/)).getAttribute("aria-pressed")).toBe("true");
+  expect(await screen.findByText("D101")).toBeTruthy();
   expect(screen.queryByText("D102")).toBeNull();
-  click(/^Supplier products/);
-  expect(screen.getByText("D102")).toBeTruthy();
+  await click(/^Supplier products/);
+  expect(await screen.findByText("D102")).toBeTruthy();
   expect(screen.queryByText("D101")).toBeNull();
-  fireEvent.click(screen.getByRole("combobox", { name: "Status" }));
-  fireEvent.click(screen.getByRole("option", { name: "Pending" }));
+  fireEvent.click(await screen.findByRole("combobox", { name: "Status" }));
+  fireEvent.click(await screen.findByRole("option", { name: "Pending" }));
   expect(screen.queryByText("D102")).toBeNull();
-  expect(screen.getByText("D113")).toBeTruthy();
-  click(/^All products/);
-  expect(screen.getByText("D101")).toBeTruthy();
-  expect(screen.getByText("D102")).toBeTruthy();
-  click(/^Supplier products/);
-  click("Add product");
-  fill("Product name", "Clinic pack");
-  fill("Brand", "Demo");
-  fill("Price (EGP)", "21");
+  expect(await screen.findByText("D113")).toBeTruthy();
+  await click(/^All products/);
+  expect(await screen.findByText("D101")).toBeTruthy();
+  expect(await screen.findByText("D102")).toBeTruthy();
+  await click(/^Supplier products/);
+  await click("Add product");
+  await fill("Product name", "Clinic pack");
+  await fill("Brand", "Demo");
+  await fill("Price (EGP)", "21");
   await uploadPhoto();
-  click("Publish product");
+  await click("Publish product");
   expect(await screen.findByText("Clinic pack")).toBeTruthy();
-  expect(button(/^My products/).getAttribute("aria-pressed")).toBe("true");
+  expect((await button(/^My products/)).getAttribute("aria-pressed")).toBe("true");
   mount(Supplier);
-  click("Products");
+  await click("Products");
   expect(screen.queryByText("Clinic pack")).toBeNull();
   // The supplier portal has neither a store-pages screen nor the admin's settings.
   expect(screen.queryByRole("button", { name: "Store pages" })).toBeNull();
@@ -80,26 +80,26 @@ it("starts with store-owned products, scopes filters and shows new admin publica
 
 it.each([Admin, Supplier])(
   "previews category values before naming a product and restores drafts in %s",
-  (App) => {
+  async (App) => {
     mount(App);
-    click("Add product");
-    const choose = (value: string) =>
-      fireEvent.change(screen.getByLabelText("Category"), {
+    await click("Add product");
+    const choose = async (value: string) =>
+      fireEvent.change(await screen.findByLabelText("Category"), {
         target: { value },
       });
     for (const [category, groups] of Object.entries(templates)) {
-      choose(category);
+      await choose(category);
       for (const group of groups)
-        expect(button(group.name).textContent).toContain(group.initial);
+        expect((await button(group.name)).textContent).toContain(group.initial);
     }
-    choose("Endodontics");
-    click("File length");
-    fill("Values", "20 mm, 25 mm");
-    choose("Restorative");
+    await choose("Endodontics");
+    await click("File length");
+    await fill("Values", "20 mm, 25 mm");
+    await choose("Restorative");
     expect(screen.queryByLabelText("Values")).toBeNull();
     expect(screen.queryByRole("button", { name: "File length" })).toBeNull();
-    choose("Endodontics");
-    expect((screen.getByLabelText("Values") as HTMLInputElement).value).toBe(
+    await choose("Endodontics");
+    expect((await screen.findByLabelText("Values") as HTMLInputElement).value).toBe(
       "20 mm, 25 mm",
     );
   },
@@ -107,57 +107,57 @@ it.each([Admin, Supplier])(
 
 it("publishes one translation at a time, keeps unsaved drafts separate and renders plain text", async () => {
   mount(Admin);
-  click("Store pages");
-  fill("Page title", "Our practice");
-  click("Privacy policy");
-  click("Arabic content");
+  await click("Store pages");
+  await fill("Page title", "Our practice");
+  await click("Privacy policy");
+  await click("Arabic content");
   expect(
-    screen.getByRole("link", { name: "View page" }).getAttribute("href"),
+    (await screen.findByRole("link", { name: "View page" })).getAttribute("href"),
   ).toBe("/?lang=ar#/privacy");
-  fill("Page title", "خصوصيّتك ١٢٣");
-  fill("Page content", "  ");
-  expect(button("Publish changes").hasAttribute("disabled")).toBe(true);
-  fill("Page content", "<b>معلومات</b>");
-  click("Preview");
-  expect(screen.getByText("<b>معلومات</b>").tagName).toBe("P");
-  click("Publish changes");
-  await waitFor(() =>
+  await fill("Page title", "خصوصيّتك ١٢٣");
+  await fill("Page content", "  ");
+  expect((await button("Publish changes")).hasAttribute("disabled")).toBe(true);
+  await fill("Page content", "<b>معلومات</b>");
+  await click("Preview");
+  expect((await screen.findByText("<b>معلومات</b>")).tagName).toBe("P");
+  await click("Publish changes");
+  await waitFor(async () =>
     expect(store.snapshot().pages.privacy.ar.title).toBe("خصوصيّتك ١٢٣"),
   );
   expect(store.snapshot().pages.privacy.en.title).toBe("Privacy policy");
-  click("About us");
-  click("English content");
+  await click("About us");
+  await click("English content");
   expect(
-    (screen.getByRole("textbox", { name: "Page title" }) as HTMLInputElement)
+    (await screen.findByRole("textbox", { name: "Page title" }) as HTMLInputElement)
       .value,
   ).toBe("Our practice");
-  click("Publish changes");
-  await waitFor(() =>
+  await click("Publish changes");
+  await waitFor(async () =>
     expect(store.snapshot().pages.about.en.title).toBe("Our practice"),
   );
   mount(Storefront);
-  fireEvent.click(screen.getByRole("link", { name: "About us" }));
+  fireEvent.click(await screen.findByRole("link", { name: "About us" }));
   expect(location.hash).toBe("#/about");
-  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+  expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe(
     "Our practice",
   );
   expect(screen.queryByText("Shop by category")).toBeNull();
-  fireEvent.click(screen.getByRole("link", { name: "Privacy policy" }));
+  fireEvent.click(await screen.findByRole("link", { name: "Privacy policy" }));
   expect(location.hash).toBe("#/privacy");
   mount(Storefront);
   expect(document.title).toBe("Privacy policy | Kelancare");
-  click("العربية");
+  await click("العربية");
   expect(document.title).toBe("خصوصيّتك ١٢٣ | Kelancare");
-  expect(screen.getByText("<b>معلومات</b>").closest("article")?.dir).toBe(
+  expect((await screen.findByText("<b>معلومات</b>")).closest("article")?.dir).toBe(
     "rtl",
   );
-  click("English");
+  await click("English");
 });
 
-it("blocks conflicting edits, offers a reload and rejects blank content in the command", () => {
+it("blocks conflicting edits, offers a reload and rejects blank content in the command", async () => {
   mount(Admin);
-  click("Store pages");
-  fill("Page title", "My draft");
+  await click("Store pages");
+  await fill("Page title", "My draft");
   const current = store.snapshot();
   const previous = current.pages.about.en;
   const action = {
@@ -172,16 +172,16 @@ it("blocks conflicting edits, offers a reload and rejects blank content in the c
     apply(current, { ...action, copy: { ...previous, body: " " } }),
   ).toThrow();
   act(() => store.send(action, current));
-  expect(button("Publish changes").hasAttribute("disabled")).toBe(true);
+  expect((await button("Publish changes")).hasAttribute("disabled")).toBe(true);
   expect(() => apply(store.snapshot(), action)).toThrow(/page changed/);
-  click("Reload saved text");
+  await click("Reload saved text");
   expect(
-    (screen.getByRole("textbox", { name: "Page title" }) as HTMLInputElement)
+    (await screen.findByRole("textbox", { name: "Page title" }) as HTMLInputElement)
       .value,
   ).toBe("Another edit");
 });
 
-it("keeps old demo data when adding pages and the accent setting", () => {
+it("keeps old demo data when adding pages and the accent setting", async () => {
   const { pages, accent, ...old } = store.snapshot();
   old.saved = ["D101"];
   localStorage.setItem("dentora.demo.v1", JSON.stringify(old));
@@ -189,11 +189,11 @@ it("keeps old demo data when adding pages and the accent setting", () => {
   expect(store.snapshot()).toEqual({ ...old, pages, accent });
 });
 
-it("shares the store accent and persists the viewer's mode across the three apps", () => {
+it("shares the store accent and persists the viewer's mode across the three apps", async () => {
   mount(Admin);
-  click("Settings");
-  click("Teal");
-  click("Switch to dark mode");
+  await click("Settings");
+  await click("Teal");
+  await click("Switch to dark mode");
   expect(localStorage.getItem("dentora.theme")).toBe("dark");
   expect(
     shopSchema.parse(JSON.parse(localStorage.getItem("dentora.demo.v1")!))
@@ -206,7 +206,7 @@ it("shares the store accent and persists the viewer's mode across the three apps
       accent: "Teal",
     });
   }
-  click("Switch to light mode");
+  await click("Switch to light mode");
   expect(document.documentElement.dataset.theme).toBe("light");
   localStorage.setItem("dentora.theme", "dark");
   act(() =>
@@ -215,7 +215,7 @@ it("shares the store accent and persists the viewer's mode across the three apps
   expect(document.documentElement.dataset.theme).toBe("dark");
 });
 
-it("positions discounts using the page direction and isolates only the percentage", () => {
+it("positions discounts using the page direction and isolates only the percentage", async () => {
   mount(Storefront);
   function check(dir: string) {
     const badges = document.querySelectorAll(".sale");
@@ -236,12 +236,12 @@ it("positions discounts using the page direction and isolates only the percentag
     });
   }
   check("ltr");
-  click("العربية");
+  await click("العربية");
   check("rtl");
   fireEvent.click(document.querySelector('a[href="/#/product/D101"]')!);
   expect(document.querySelector(".gallery-stage .sale")).toBeTruthy();
   check("rtl");
-  click("English");
+  await click("English");
   check("ltr");
   const css = readFileSync("apps/customer-web/src/styles/shop.css", "utf8");
   expect(css).toMatch(/\.sale\s*\{[^}]*inset-inline-start/);
