@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate } from "react-router";
 import { ArrowRight, Banknote } from "lucide-react";
 import { useLocale } from "@shop/core/i18n";
@@ -24,6 +24,10 @@ import { useCheckoutStore } from "../../state/checkout_store";
 import { useCheckoutRouter } from "../../router/checkout_router";
 import { DeliveryFields } from "../sections/DeliveryFieldsSection";
 import type { LocationState } from "../../state/checkout_states";
+// Cart and checkout share one stylesheet. Both screens were in the entry bundle, so both
+// reached it; now that each screen is its own chunk, the screen that needs the rules imports
+// them itself.
+import "../../../cart/presentation/styles/checkout.css";
 
 export function CheckoutView() {
   const { t, label } = useLocale();
@@ -50,9 +54,18 @@ export function CheckoutView() {
     return { supplier, name: supplier ? label(supplier) : row.supplier };
   });
   const signature = cartSignature(shop, lines);
-  const [reviewed, review] = useState(signature);
+  /**
+   * The cart a person arrives with is the one they already agreed to. The signature is
+   * therefore taken once the stored lines are on screen, not on the first render, which
+   * happens before the cart has been read: initialising from that render compared the real
+   * cart against an empty one and told every first visitor their cart had changed.
+   */
+  const [reviewed, setReviewed] = useState<string | null>(null);
+  useEffect(() => {
+    if (reviewed === null && lines.length > 0) setReviewed(signature);
+  }, [reviewed, signature, lines.length]);
   const placed = useRef(false);
-  const changed = reviewed !== signature;
+  const changed = reviewed !== null && reviewed !== signature;
   const invalid = cartInvalid(lines);
   const session = useSession("customer");
   /**
@@ -123,7 +136,7 @@ export function CheckoutView() {
               <button
                 type="button"
                 className="secondary"
-                onClick={() => review(signature)}
+                onClick={() => setReviewed(signature)}
               >
                 {t("Accept updated cart")}
               </button>

@@ -54,6 +54,11 @@
 .order-summary .line .photo {
   width: 45px;
 }
+.order-summary .line > div {
+  /* The name and the unit price are two lines, not one run of text. */
+  display: grid;
+  gap: var(--space-1);
+}
 .order-summary .line small {
   font-size: 12px;
 }
