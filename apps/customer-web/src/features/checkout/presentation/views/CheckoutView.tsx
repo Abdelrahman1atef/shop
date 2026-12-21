@@ -27,7 +27,7 @@ import type { LocationState } from "../../state/checkout_states";
 // Cart and checkout share one stylesheet. Both screens were in the entry bundle, so both
 // reached it; now that each screen is its own chunk, the screen that needs the rules imports
 // them itself.
-import "../../../cart/presentation/styles/checkout.css";
+import "../../../../styles/checkout.css";
 
 export function CheckoutView() {
   const { t, label } = useLocale();
