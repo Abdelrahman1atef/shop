@@ -1,6 +1,7 @@
 import type { ShopRepository } from "../../../../../data/repo/shop_repository";
 import type { OrdersDataSource, OrdersPage } from "../orders_data_source";
 import type { OrderList } from "../../model/responses/orders";
+import { ownsOrder } from "../../../../../domain/ownership";
 
 export class OrdersLocalDataSource implements OrdersDataSource {
   constructor(private readonly shop: ShopRepository) {}
@@ -18,6 +19,7 @@ export class OrdersLocalDataSource implements OrdersDataSource {
     stage,
     search,
     supplier,
+    customer,
   }: OrdersPage = {}): OrderList {
     const orders = this.snapshot().orders;
     // A supplier's board holds the orders that carry its lines, the same scope the accounting
@@ -33,8 +35,13 @@ export class OrdersLocalDataSource implements OrdersDataSource {
             : order.items.some((item) => item.owner === "supplier");
         })
       : orders;
+    // A signed-in customer sees the orders their own number owns, and nobody else's; the
+    // ownership rule is the same one the commands enforce.
+    const mine = customer
+      ? scoped.filter((order) => ownsOrder(order, { phone: customer }))
+      : scoped;
     const query = (search ?? "").trim().replace(/^#/, "").toLowerCase();
-    const visible = scoped
+    const visible = mine
       .filter((order) => {
         // A cancelled order is not in progress and was never delivered, so it has its own tab.
         const cancelled = Boolean(order.cancelledAt);

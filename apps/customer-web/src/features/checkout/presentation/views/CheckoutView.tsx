@@ -73,7 +73,12 @@ export function CheckoutView() {
         delivery,
         remember,
         expectedFee: charge,
-        placedBy: { id: person.id, name: person.name, ar: person.ar },
+        placedBy: {
+          id: person.id,
+          name: person.name,
+          ar: person.ar,
+          phone: person.phone,
+        },
       })
     ) {
       placed.current = true;

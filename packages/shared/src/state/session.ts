@@ -20,11 +20,23 @@ export type Person = {
   name: string;
   /** The same name in Arabic, so an Arabic screen never prints a Latin name. */
   ar: string;
+  /** The number that identifies a customer across orders. Staff have none. */
+  phone?: string;
 };
 
 /** The people a debug sign-in lands on: one per role, drawn from the demo marketplace. */
 export const seededPeople: Record<SessionRole, Person> = {
-  customer: { id: "customer-demo", name: "Dr. Yasmine Adel", ar: "د. ياسمين عادل" },
+  /**
+   * The first clinic of the demo marketplace. Its number is the one every one of its orders
+   * carries, which is what gives the person who signs in a history to look at instead of a
+   * single order, and what the ownership rule compares against.
+   */
+  customer: {
+    id: "customer-demo",
+    name: "Nile Smile Dental Clinic",
+    ar: "عيادة نايل سمايل للأسنان",
+    phone: "+201010000000",
+  },
   admin: { id: "admin-demo", name: "Super admin", ar: "المشرف العام" },
   supplier: { id: "supplier-demo", name: "Nile Supply", ar: "نايل سبلاي" },
 };
@@ -52,6 +64,7 @@ function parse(raw: string | null): Session | null {
       id: value.id,
       name: value.name,
       ar: typeof value.ar === "string" && value.ar ? value.ar : value.name,
+      phone: typeof value.phone === "string" && value.phone ? value.phone : undefined,
       role: value.role as SessionRole,
       signedInAt:
         typeof value.signedInAt === "string" ? value.signedInAt : "",
@@ -118,4 +131,15 @@ export function useSession(role: SessionRole): Session | null {
 export function sessionFor(role: SessionRole): Session | null {
   const session = useSessionStore.getState().session;
   return session?.role === role ? session : null;
+}
+
+/**
+ * Who is asking to act on an order, in the shape the commands take. An admin is exempt and a
+ * customer is their own number; a guest has no actor at all, so the command refuses.
+ */
+export function useOrderActor(): { phone?: string; admin?: boolean } | undefined {
+  const admin = useSession("admin");
+  const customer = useSession("customer");
+  if (admin) return { admin: true };
+  return customer ? { phone: customer.phone } : undefined;
 }

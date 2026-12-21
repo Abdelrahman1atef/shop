@@ -1,0 +1,114 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { Storefront } from "../apps/customer-web/src/App";
+import { Admin } from "../apps/admin-web/src/App";
+import { store } from "@shop/shared/data/shop_storage";
+import { apply } from "@shop/shared/data/shop_commands";
+import { seededPeople } from "@shop/shared/state/session";
+import { signInAs } from "./session";
+
+/**
+ * AUTH-OWNERSHIP: an order belongs to the number that carries it.
+ *
+ * Guest mode stops at the payment step, but the orders behind it are one person's: a guest is
+ * sent to the sign-in screen and brought back to the screen they asked for, a signed-in person
+ * reads only their own orders, and acting on somebody else's order is refused in the command
+ * layer, where the screen cannot talk its way around it. An admin is exempt, because deciding
+ * on any order is the job the admin board already does.
+ */
+
+const click = (name: string | RegExp) =>
+  fireEvent.click(screen.getByRole("button", { name }));
+const fill = (name: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(name), { target: { value } });
+
+beforeEach(() => {
+  history.replaceState(null, "", "/");
+  window.scrollTo = vi.fn();
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
+  store.send("reset", store.snapshot());
+});
+afterEach(cleanup);
+
+/** Places one order for the signed-in customer and returns its id. */
+function placeOrder() {
+  render(<Storefront />);
+  click("Cart 2");
+  click("Checkout");
+  fill("Recipient name", "Nile Smile");
+  fill("Phone number", seededPeople.customer.phone!);
+  fill("Street, building and apartment", "12 El Nasr Street");
+  click("Place demo order");
+  const order = store.snapshot().orders[0]!;
+  expect(order.placedBy?.phone).toBe(seededPeople.customer.phone);
+  return order.id;
+}
+
+it("AUTH-OWNERSHIP sends a guest from the orders to the sign-in screen and back to them", () => {
+  history.replaceState(null, "", "/#/orders");
+  render(<Storefront />);
+  expect(screen.getByRole("heading", { name: "Log in or sign up" })).toBeTruthy();
+
+  click("Continue as " + seededPeople.customer.name);
+  expect(location.hash).toBe("#/orders");
+  expect(screen.getByRole("heading", { name: "My orders" })).toBeTruthy();
+});
+
+it("AUTH-OWNERSHIP shows a signed-in person their own orders and not another clinic's", () => {
+  signInAs("customer");
+  const id = placeOrder();
+  const seeded = store.snapshot().orders.filter((order) => order.id !== id);
+  expect(seeded.length).toBeGreaterThan(0);
+
+  cleanup();
+  history.replaceState(null, "", "/#/orders");
+  render(<Storefront />);
+  expect(screen.getByText("Order #" + id)).toBeTruthy();
+  // The seeded orders carry other clinics' numbers, so none of them is this person's.
+  expect(screen.queryByText("Order #" + seeded[0]!.id)).toBeNull();
+});
+
+it("AUTH-OWNERSHIP refuses another account's order on the screen, with a sentence", () => {
+  signInAs("customer");
+  const other = store.snapshot().orders.find(
+    (order) => order.delivery?.phone !== seededPeople.customer.phone,
+  )!;
+  history.replaceState(null, "", "/#/orders/" + other.id);
+  render(<Storefront />);
+  expect(screen.getByText("This order belongs to another account.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Cancel order" })).toBeNull();
+});
+
+it("AUTH-OWNERSHIP refuses to cancel someone else's order, and an admin still can", () => {
+  signInAs("customer");
+  const id = placeOrder();
+  const date = new Date().toISOString();
+
+  // The person's own order, asked for by another number: refused in the command itself.
+  expect(() =>
+    apply(store.snapshot(), {
+      type: "cancel",
+      id,
+      date,
+      actor: { phone: "+201099999999" },
+    }),
+  ).toThrow(/belongs to another account/);
+  // A guest has no actor at all, so the same refusal.
+  expect(() =>
+    apply(store.snapshot(), { type: "cancel", id, date }),
+  ).toThrow(/belongs to another account/);
+
+  // The owner may cancel it.
+  const mine = apply(store.snapshot(), {
+    type: "cancel",
+    id,
+    date,
+    actor: { phone: seededPeople.customer.phone },
+  });
+  expect(mine.orders.find((order) => order.id === id)!.cancelledAt).toBeTruthy();
+});

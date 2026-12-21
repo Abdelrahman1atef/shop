@@ -217,7 +217,7 @@ const order = z.object({
    * sign-in carries the person who signed in at the payment step.
    */
   placedBy: z
-    .object({ id: text, name: text, ar: text.optional() })
+    .object({ id: text, name: text, ar: text.optional(), phone: text.optional() })
     .optional(),
   deliveryFee: z.int().nonnegative().optional(),
   delivery: deliverySchema.optional(),

@@ -3,6 +3,7 @@ import { useLocale } from "@shop/core/i18n";
 import { SkeletonCards, SkeletonGroup } from "@shop/core/ui";
 import { ScreenState } from "@shop/shared/presentation/widgets/ScreenState";
 import { useShopReload } from "@shop/shared/state/use_shop";
+import { useSession } from "@shop/shared/state/session";
 import {
   Pagination,
   usePageSize,
@@ -19,11 +20,13 @@ export function OrdersView() {
   const [pageSize, setPageSize] = usePageSize("orders", 25);
   const [page, setPage] = useState(0);
   const { history, search, setHistory, setSearch } = useOrdersStore();
+  const customer = useSession("customer")?.phone;
   const screen = useOrdersScreen({
     limit: pageSize,
     offset: page * pageSize,
     history,
     search,
+    customer,
   });
   const total = screen.status === "success" ? screen.total : 0;
   const reload = useShopReload();
