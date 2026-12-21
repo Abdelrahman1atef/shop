@@ -72,8 +72,9 @@ export function KitsView() {
           </button>
         </div>
       )}
-      {years.map((year) => (
-        <section key={year ?? 0}>
+      <div className="kit-years">
+        {years.map((year) => (
+          <section key={year ?? 0}>
           <div className="between heading">
             <h2 className="inline">
               <GraduationCap size={20} />
@@ -150,6 +151,7 @@ export function KitsView() {
           </div>
         </section>
       ))}
+      </div>
     </div>
   );
 }

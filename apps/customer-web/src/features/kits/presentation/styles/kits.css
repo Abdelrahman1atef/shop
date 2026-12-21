@@ -33,3 +33,15 @@
   font-size: 14px;
   color: var(--muted);
 }
+
+/* One section per year, and the years themselves sit in a grid: with a single kit per year the
+   cards used to stack down one 356px column and leave the rest of a desktop row empty. */
+.kit-years {
+  display: grid;
+  gap: var(--space-6) var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  align-items: start;
+}
+.kit-years .kit-grid {
+  grid-template-columns: 1fr;
+}
