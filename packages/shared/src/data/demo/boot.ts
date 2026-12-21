@@ -44,11 +44,14 @@ function install(force = false) {
     });
 }
 
-if (!marked()) void install();
+/** The suite brings its own fixtures, so nothing is generated or held back there. */
+const test = import.meta.env.MODE === "test";
+
+if (!test && !marked()) void install();
 
 let busy = false;
 store.subscribe(() => {
-  if (busy) return;
+  if (test || busy) return;
   if (store.snapshot().products.length >= SAMPLE_SIZE) return;
   // "Reset demo data" writes the small sample; the demo store's own reset restores the dataset.
   busy = true;
