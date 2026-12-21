@@ -1,0 +1,41 @@
+{
+  "name": "@shop/web-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A project-agnostic web base: transport, cache, state, URL, forms, images, delivery, trust and telemetry primitives with the guards that keep them honest.",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./react": {
+      "types": "./src/react/index.ts",
+      "default": "./src/react/index.ts"
+    },
+    "./package.json": "./package.json",
+    "./*": {
+      "types": "./src/*.ts",
+      "default": "./src/*.ts"
+    }
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --config vitest.config.ts",
+    "guards": "vitest run --config vitest.config.ts tests/guards.test.ts",
+    "build": "npm run typecheck && npm run guards"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  }
+}

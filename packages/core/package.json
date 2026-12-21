@@ -29,6 +29,7 @@
     }
   },
   "dependencies": {
+    "@shop/web-core": "*",
     "axios": "1.22.0",
     "neverthrow": "8.2.0",
     "@tanstack/react-query": "5.108.9",
