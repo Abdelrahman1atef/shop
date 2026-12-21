@@ -19,6 +19,17 @@ export function OrderCard({
   const status = orderStatus(order);
   return (
     <section className="order">
+      {/*
+        The whole row opens the order: a thumb aims at a card, not at a chevron. It is a real
+        button laid over the card, so the keyboard and a screen reader get one target per row
+        instead of a section that pretends to be clickable, and the actions below sit above it.
+      */}
+      <button
+        type="button"
+        className="order-open"
+        aria-label={t("Open order") + " #" + order.id}
+        onClick={open}
+      />
       <div className="between">
         <strong>
           {t("Order")} #{order.id}
@@ -42,7 +53,11 @@ export function OrderCard({
         {t("View details")}
         <ChevronRight className="direction" size={16} />
       </button>
-      {manage && !order.cancelledAt && <AdvanceOrderButton order={order} />}
+      {manage && !order.cancelledAt && (
+        <div className="order-advance">
+          <AdvanceOrderButton order={order} />
+        </div>
+      )}
     </section>
   );
 }

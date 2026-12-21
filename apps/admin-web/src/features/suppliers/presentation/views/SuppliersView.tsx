@@ -136,6 +136,13 @@ export function SuppliersView({ role }: { role: Role }) {
                   className={"supplier-card stack" + (suspended ? " supplier-card--suspended" : "")}
                   key={supplier.id}
                 >
+                  {/* The whole row opens the terms editor; a thumb aims at a card, not a button. */}
+                  <button
+                    type="button"
+                    className="supplier-open"
+                    aria-label={t("Edit terms") + " · " + label(supplier)}
+                    onClick={() => edit(supplier)}
+                  />
                   <div className="between">
                     <div className="inline">
                       <span className="badge">{supplier.initials}</span>
