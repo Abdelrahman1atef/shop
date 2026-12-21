@@ -1,6 +1,6 @@
 import { beforeEach } from "vitest";
 import { forgetReads } from "@shop/core/query/read";
-import { useSessionStore } from "@shop/shared/state/session";
+import { sessionRoles, sessionStoreFor, legacySessionStorageKey } from "@shop/shared/state/session";
 
 /**
  * The suite pins the interface language to English before any test file is imported.
@@ -27,5 +27,8 @@ beforeEach(() => {
  * so a test that needs one asks for it (`tests/session.ts`) and one that does not stays a guest.
  */
 beforeEach(() => {
-  useSessionStore.getState().signOut();
+  for (const role of sessionRoles) sessionStoreFor(role).getState().signOut();
+  if (typeof localStorage !== "undefined") {
+    localStorage.removeItem(legacySessionStorageKey);
+  }
 });

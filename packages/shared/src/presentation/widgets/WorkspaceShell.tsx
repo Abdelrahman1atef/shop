@@ -6,7 +6,7 @@ import { firstLetterInScript } from "@shop/core/i18n/initials";
 import { LanguageSwitch, Logo } from "@shop/core/ui";
 import { AppearanceToggle } from "./AppearanceToggle";
 import { AppLinks } from "./AppLinks";
-import { useSession, useSessionStore } from "../../state/session";
+import { useSession, sessionStoreFor } from "../../state/session";
 import type { Role } from "../../domain/shop";
 import "../styles/workspace.css";
 
@@ -31,7 +31,7 @@ export function WorkspaceShell({
   const location = useLocation();
   const admin = role === "admin";
   const session = useSession(role);
-  const signOut = useSessionStore((state) => state.signOut);
+  const signOut = sessionStoreFor(role).getState().signOut;
   // Who the workspace is acting as. The role's own name is only what a screen rendered outside
   // the gate falls back to; inside it there is always a session.
   const name = session ? label(session) : t(admin ? "Super admin" : "Supplier");

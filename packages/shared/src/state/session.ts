@@ -8,9 +8,9 @@ import { create } from "zustand";
  * signed in or signed out. Nothing here is a security boundary, and the sign-in screen says so
  * in as many words. Real sign-in replaces this file rather than growing inside it.
  *
- * One person is signed in at a time. Each app reads the session only for its own role, so a
- * customer signed in on the storefront is a guest in the admin app, which is the same thing
- * that happens when the three apps run on three origins and share no storage.
+ * Each app has its own session, even when the apps share an origin during development. A
+ * customer session in the storefront does not sign in to either staff app, and signing out of
+ * one app leaves the others alone. Production origins provide the same separation naturally.
  */
 export const sessionRoles = ["customer", "admin", "supplier"] as const;
 export type SessionRole = (typeof sessionRoles)[number];
@@ -47,25 +47,39 @@ export type Session = Person & {
   signedInAt: string;
 };
 
-export const sessionStorageKey = "kelancare.session.v1";
+export const sessionStorageKeys: Record<SessionRole, string> = {
+  customer: "kelancare.customer.session.v1",
+  admin: "kelancare.admin.session.v1",
+  supplier: "kelancare.supplier.session.v1",
+};
 
-const known = new Set<string>(sessionRoles);
+/** The former shared slot is intentionally never read or migrated. */
+export const legacySessionStorageKey = "kelancare.session.v1";
 
-/** A stored session, or nothing: a damaged or foreign record is a signed-out app, not a crash. */
-function parse(raw: string | null): Session | null {
+/** One store per app role. Creating a store reads only that app's record. */
+type SessionStore = {
+  session: Session | null;
+  /** The debug sign-in for the app this store belongs to. */
+  signIn: () => Session;
+  /** Signing out only clears the app this store belongs to. */
+  signOut: () => void;
+};
+
+function parse(raw: string | null, role: SessionRole): Session | null {
   if (!raw) return null;
   try {
     const value = JSON.parse(raw) as Partial<Session> | null;
     if (!value || typeof value !== "object") return null;
     if (typeof value.id !== "string" || !value.id) return null;
     if (typeof value.name !== "string" || !value.name) return null;
-    if (typeof value.role !== "string" || !known.has(value.role)) return null;
+    // A record under one app's key must never sign in a different app.
+    if (value.role !== role) return null;
     return {
       id: value.id,
       name: value.name,
       ar: typeof value.ar === "string" && value.ar ? value.ar : value.name,
       phone: typeof value.phone === "string" && value.phone ? value.phone : undefined,
-      role: value.role as SessionRole,
+      role,
       signedInAt:
         typeof value.signedInAt === "string" ? value.signedInAt : "",
     };
@@ -74,72 +88,68 @@ function parse(raw: string | null): Session | null {
   }
 }
 
-function stored(): Session | null {
+function stored(role: SessionRole): Session | null {
   try {
-    return parse(localStorage.getItem(sessionStorageKey));
+    return parse(localStorage.getItem(sessionStorageKeys[role]), role);
   } catch {
     // Private mode, or no storage at all: the session lives in memory for this tab.
     return null;
   }
 }
 
-function keep(session: Session | null) {
+function keep(role: SessionRole, session: Session | null) {
   try {
-    if (session) localStorage.setItem(sessionStorageKey, JSON.stringify(session));
-    else localStorage.removeItem(sessionStorageKey);
+    const key = sessionStorageKeys[role];
+    if (session) localStorage.setItem(key, JSON.stringify(session));
+    else localStorage.removeItem(key);
   } catch {
     /* Memory only */
   }
 }
 
-type SessionStore = {
-  session: Session | null;
-  /** The debug sign-in: the seeded person for that role, with no credentials at all. */
-  signIn: (role: SessionRole) => Session;
-  signOut: () => void;
-};
+function createSessionStore(role: SessionRole) {
+  return create<SessionStore>()((set) => ({
+    session: stored(role),
+    signIn() {
+      const session: Session = {
+        ...seededPeople[role],
+        role,
+        signedInAt: new Date().toISOString(),
+      };
+      keep(role, session);
+      set({ session });
+      return session;
+    },
+    signOut() {
+      keep(role, null);
+      set({ session: null });
+    },
+  }));
+}
 
-export const useSessionStore = create<SessionStore>()((set) => ({
-  session: stored(),
-  signIn(role) {
-    const session: Session = {
-      ...seededPeople[role],
-      role,
-      signedInAt: new Date().toISOString(),
-    };
-    keep(session);
-    set({ session });
-    return session;
-  },
-  signOut() {
-    keep(null);
-    set({ session: null });
-  },
-}));
+type SessionStoreHook = ReturnType<typeof createSessionStore>;
+const stores: Partial<Record<SessionRole, SessionStoreHook>> = {};
 
-/**
- * The session as one app sees it. A person signed in for another role is signed out here, so
- * each app's gate is a single check rather than a role test at every call site.
- */
+/** Lazily gets the store for one app, so its first read touches only its own storage key. */
+export function sessionStoreFor(role: SessionRole): SessionStoreHook {
+  return (stores[role] ??= createSessionStore(role));
+}
+
+/** The session as one app sees it. */
 export function useSession(role: SessionRole): Session | null {
-  return useSessionStore((state) =>
-    state.session?.role === role ? state.session : null,
-  );
+  return sessionStoreFor(role)((state) => state.session);
 }
 
 /** The same answer for a caller outside React, such as a command handler. */
 export function sessionFor(role: SessionRole): Session | null {
-  const session = useSessionStore.getState().session;
-  return session?.role === role ? session : null;
+  return sessionStoreFor(role).getState().session;
 }
 
 /**
- * Who is asking to act on an order, in the shape the commands take. An admin is exempt and a
- * customer is their own number; a guest has no actor at all, so the command refuses.
+ * Who is asking to act on a customer order. The storefront can only supply its own customer;
+ * staff authority is exercised from the staff app's own session and never borrowed here.
  */
-export function useOrderActor(): { phone?: string; admin?: boolean } | undefined {
-  const admin = useSession("admin");
+export function useOrderActor(): { phone?: string } | undefined {
   const customer = useSession("customer");
-  if (admin) return { admin: true };
   return customer ? { phone: customer.phone } : undefined;
 }
