@@ -36,7 +36,7 @@ import "../styles/suppliers.css";
  */
 export function SuppliersView({ role }: { role: Role }) {
   const { shop } = useShop();
-  const { t, label, money, number } = useLocale();
+  const { t, label, money, number, rtl } = useLocale();
   const [editing, edit] = useState<Supplier | null>(null);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<SupplierStatus | "all">("all");
@@ -164,11 +164,16 @@ export function SuppliersView({ role }: { role: Role }) {
                       {t("Returns within")} {number(supplier.returnWindowDays)}{" "}
                       {t(supplier.returnWindowDays === 1 ? "day" : "days")}
                     </li>
-                    <li className="muted" lang="en" dir="ltr">
-                      {returnPolicyFor(supplier, "en")}
-                    </li>
-                    <li className="muted" lang="ar" dir="rtl">
-                      {returnPolicyFor(supplier, "ar")}
+                    {/* One sentence, in the language the reader is reading. The other
+                        language is a field in the terms editor, which is where someone goes
+                        to change it; two unlabelled sentences in two scripts read as a
+                        mistake on a card. */}
+                    <li
+                      className="muted"
+                      lang={rtl ? "ar" : "en"}
+                      dir={rtl ? "rtl" : "ltr"}
+                    >
+                      {returnPolicyFor(supplier, rtl ? "ar" : "en")}
                     </li>
                     <li className="muted">
                       {supplier.fee === undefined

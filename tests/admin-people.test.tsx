@@ -115,6 +115,30 @@ function shopWithPeople(): Shop {
   };
 }
 
+
+/** The same clinic with six orders of different sizes, so the panel's total can be checked. */
+function shopWithRepeatCustomer(): Shop {
+  const base = shopWithPeople();
+  const first = base.orders[0]!;
+  const more = [1, 2, 3, 4, 5].map((index) => ({
+    ...first,
+    id: String(1050 + index),
+    date: `2026-1${index}-0${index}`,
+    deliveryFee: 2500 + index * 500,
+    shipments: first.shipments!.map((shipment) => ({
+      ...shipment,
+      items: shipment.items.map((item) => ({
+        ...item,
+        quantity: index,
+      })),
+    })),
+    items: first.items.map((item) => ({ ...item, quantity: index })),
+  }));
+  return { ...base, orders: [...more, ...base.orders] };
+}
+
+const amount = (text: string) => Number(text.replace(/[^0-9.]/g, ""));
+
 function install(shop: Shop) {
   localStorage.setItem("dentora.demo.v1", JSON.stringify(shop));
   window.dispatchEvent(new StorageEvent("storage", { key: "dentora.demo.v1" }));
@@ -295,4 +319,22 @@ it("PEOPLE-UI derives the customer the same way the store saved it", () => {
   expect(customers).toHaveLength(1);
   expect(customers[0]!.name).toBe("Dr. Nour Hassan");
   expect(customers[0]!.spent).toBe(252500);
+});
+
+it("PEOPLE-UI the panel's spend equals the sum of the orders the panel lists", () => {
+  install(shopWithRepeatCustomer());
+  mountAt("/#/customers", <Admin />);
+  fireEvent.click(screen.getByRole("button", { name: /Dr\. Nour Hassan/ }));
+  const detail = screen.getByRole("region", { name: "Customer details" });
+  const facts = [...detail.querySelectorAll(".customer-facts div")];
+  const spent = facts
+    .map((row) => [row.querySelector("dt")!.textContent, row.querySelector("dd")!.textContent])
+    .find(([term]) => term === "Spent")!;
+  const orders = [...detail.querySelectorAll(".customer-orders li")].map((row) =>
+    amount(row.querySelector("bdi")!.textContent!),
+  );
+  expect(orders.length).toBe(6);
+  expect(amount(spent[1]!)).toBe(
+    Math.round(orders.reduce((sum, value) => sum + value, 0) * 100) / 100,
+  );
 });
