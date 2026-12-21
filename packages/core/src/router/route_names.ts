@@ -8,6 +8,8 @@ export const routeNames = {
       "/product/" + id + (pack ? "/pack" : ""),
     cart: "/cart",
     checkout: "/checkout",
+    /** The one sign-in screen. `next` returns a person to the screen that sent them here. */
+    signIn: "/signin",
     orders: "/orders",
     order: (id: string) => "/orders/" + id,
     lists: "/lists",

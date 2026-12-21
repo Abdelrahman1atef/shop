@@ -13,9 +13,11 @@ import { Storefront } from "../apps/customer-web/src/App";
 import { store } from "@shop/shared/data/shop_storage";
 import type { ReactNode } from "react";
 import { uploadPhoto } from "./photo";
+import { signInFor } from "./session";
 
 function mount(app: ReactNode) {
   cleanup();
+  signInFor(app);
   render(app);
 }
 const click = (name: string | RegExp) =>

@@ -16,9 +16,11 @@ import { templates } from "@shop/shared/domain/options";
 import { apply } from "@shop/shared/data/shop_commands";
 import { shopSchema } from "@shop/shared/domain/shop";
 import { readFileSync } from "node:fs";
+import { signInFor } from "./session";
 
 function mount(App: typeof Admin) {
   cleanup();
+  signInFor(App);
   render(
       <App />
   );

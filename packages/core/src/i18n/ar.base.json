@@ -430,5 +430,16 @@
   "Thanks. Your review is saved.": "شكرًا، تم حفظ مراجعتك.",
   "You rated this {{count}} out of 5": "تقييمك {{count}} من ٥",
   "Verified purchase": "شراء موثّق",
-  "Reviews": "المراجعات"
+  "Reviews": "المراجعات",
+  "Log in or sign up": "تسجيل الدخول أو إنشاء حساب",
+  "Debug sign-in": "دخول تجريبي",
+  "One screen for both. This build has no accounts yet, so the button signs you in as {{name}}, {{role}}.": "شاشة واحدة للاثنين. هذا البناء بلا حسابات بعد، لذا يدخّلك الزر باسم {{name}}، {{role}}.",
+  "Debug shortcut: no password, no email and no verification. Nothing here is secure, and it is not real authentication.": "اختصار تجريبي: بلا كلمة مرور أو بريد أو تحقّق. لا شيء هنا آمن، وليس هذا تسجيل دخول حقيقيًا.",
+  "Continue as {{name}}": "المتابعة باسم {{name}}",
+  "You stay signed in after a reload, and you can sign out at any time.": "تبقى مسجّلًا بعد إعادة التحميل، ويمكنك تسجيل الخروج في أي وقت.",
+  "Sign out": "تسجيل الخروج",
+  "Placed by {{name}}": "أنشأها {{name}}",
+  "Customer": "العميل",
+  "This order belongs to another account.": "هذا الطلب مسجّل على حساب آخر.",
+  "Sign in as the account that placed it to open it.": "سجّل الدخول بالحساب الذي أنشأه لفتحه."
 }

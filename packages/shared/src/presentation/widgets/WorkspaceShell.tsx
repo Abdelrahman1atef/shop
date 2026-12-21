@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { ArrowUpRight, UserRound, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, LogOut, UserRound, type LucideIcon } from "lucide-react";
 import { useLocale } from "@shop/core/i18n";
 import { firstLetterInScript } from "@shop/core/i18n/initials";
 import { LanguageSwitch, Logo } from "@shop/core/ui";
 import { AppearanceToggle } from "./AppearanceToggle";
 import { AppLinks } from "./AppLinks";
+import { useSession, useSessionStore } from "../../state/session";
 import type { Role } from "../../domain/shop";
 import "../styles/workspace.css";
 
@@ -25,11 +26,15 @@ export function WorkspaceShell({
   tabs: WorkspaceTab[];
   children: ReactNode;
 }) {
-  const { t, number } = useLocale();
+  const { t, number, label } = useLocale();
   const navigate = useNavigate();
   const location = useLocation();
   const admin = role === "admin";
-  const name = admin ? t("Super admin") : "Nile Supply";
+  const session = useSession(role);
+  const signOut = useSessionStore((state) => state.signOut);
+  // Who the workspace is acting as. The role's own name is only what a screen rendered outside
+  // the gate falls back to; inside it there is always a session.
+  const name = session ? label(session) : t(admin ? "Super admin" : "Supplier");
   // The letter comes from the name as it is shown, in the script it is shown in.
   const initial = firstLetterInScript(name);
   return (
@@ -74,6 +79,12 @@ export function WorkspaceShell({
           <div className="inline">
             <AppearanceToggle />
             <LanguageSwitch />
+            {session && (
+              <button className="text-link" onClick={signOut}>
+                <LogOut size={17} className="direction" />
+                {t("Sign out")}
+              </button>
+            )}
           </div>
         </div>
         <div className="desk stack">{children}</div>

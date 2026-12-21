@@ -5,6 +5,7 @@ import { Admin } from "../apps/admin-web/src/App";
 import { Storefront } from "../apps/customer-web/src/App";
 import { store } from "@shop/shared/data/shop_storage";
 import { seed } from "@shop/shared/data/seed";
+import { signInFor } from "./session";
 
 /**
  * CATEGORY-NAMES: a category is named once, in the language being read.
@@ -34,6 +35,7 @@ afterEach(async () => {
 it("names a category once in the admin, in the language being read", () => {
   const category = seed().categories[0]!;
   history.replaceState(null, "", "/#/categories");
+  signInFor(Admin);
   render(<Admin />);
   // English first: the Latin name, and no Arabic line under it.
   const english = screen.getByRole("heading", { name: category.name }).closest(
@@ -47,6 +49,7 @@ it("shows the Arabic name alone on an Arabic category card", async () => {
   await i18n.changeLanguage("ar");
   const category = seed().categories[0]!;
   history.replaceState(null, "", "/#/categories");
+  signInFor(Admin);
   render(<Admin />);
   const arabic = screen.getByRole("heading", { name: category.ar }).closest(
     "article",

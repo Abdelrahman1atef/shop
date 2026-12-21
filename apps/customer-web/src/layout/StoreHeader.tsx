@@ -18,11 +18,13 @@ import { routeNames } from "@shop/core/router/route_names";
 import { AppearanceToggle } from "@shop/shared/presentation/widgets/AppearanceToggle";
 import { useShop } from "@shop/shared/state/use_shop";
 import { useUiStore } from "@shop/shared/state/ui_store";
+import { useSession } from "@shop/shared/state/session";
 import { collections } from "../features/catalog/data/model/enums/collections";
 
 export function StoreHeader() {
-  const { t, language, number } = useLocale();
+  const { t, language, number, label } = useLocale();
   const { shop } = useShop();
+  const session = useSession("customer");
   const navigate = useNavigate();
   const location = useLocation();
   const [params] = useSearchParams();
@@ -91,10 +93,28 @@ export function StoreHeader() {
         </form>
         <div className="shortcuts">
           <AppearanceToggle />
-          <button aria-label={t("Account")} onClick={() => open("account")}>
-            <UserRound />
-            <span>{t("Account")}</span>
-          </button>
+          {session ? (
+            <button aria-label={t("Account")} onClick={() => open("account")}>
+              <UserRound />
+              <span>{label(session)}</span>
+            </button>
+          ) : (
+            /* The guest's entry point: the same sign-in screen every other link opens, and
+               `next` brings the person back to the page they were reading. */
+            <button
+              aria-label={t("Log in or sign up")}
+              onClick={() =>
+                navigate(
+                  routeNames.customer.signIn +
+                    "?next=" +
+                    encodeURIComponent(location.pathname + location.search),
+                )
+              }
+            >
+              <UserRound />
+              <span>{t("Log in or sign up")}</span>
+            </button>
+          )}
           <button
             aria-label={t("Wishlist")}
             onClick={() =>

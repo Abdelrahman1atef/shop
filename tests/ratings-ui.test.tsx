@@ -13,6 +13,8 @@ import { seed } from "@shop/shared/data/seed";
 import { shopSchema, type Shop } from "@shop/shared/domain/shop";
 import { apply } from "@shop/shared/data/shop_commands";
 import { Storefront } from "../apps/customer-web/src/App";
+import { seededPeople } from "@shop/shared/state/session";
+import { signInFor } from "./session";
 
 /**
  * RATINGS-UI: the screens a review shows up on.
@@ -22,12 +24,16 @@ import { Storefront } from "../apps/customer-web/src/App";
  * the line, the card and the product page all read the same review.
  */
 
+/**
+ * The order is the signed-in clinic's own, so it carries that clinic's number: the order page
+ * refuses another account's order, and a review is written from that page.
+ */
 const delivery = {
   recipient: "Test",
   city: "Giza",
   district: "Dokki",
   address: "25 Sample Street",
-  phone: "01000000000",
+  phone: seededPeople.customer.phone!,
   notes: "Reception",
 };
 
@@ -66,6 +72,7 @@ function install(shop: Shop) {
 
 function mount(hash: string) {
   cleanup();
+  signInFor(Storefront);
   history.replaceState(null, "", "/" + hash);
   render(<Storefront />);
 }

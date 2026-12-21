@@ -1,5 +1,6 @@
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { uploadPhoto } from "./photo";
+import { signInFor } from "./session";
 import {
   cleanup,
   fireEvent,
@@ -39,11 +40,13 @@ afterEach(() => {
 });
 function mountAt(hash: string, app: ReactNode) {
   cleanup();
+  signInFor(app);
   history.replaceState(null, "", hash);
   render(app);
 }
 function mount(app: ReactNode) {
   cleanup();
+  signInFor(app);
   history.replaceState(null, "", "/");
   render(app);
 }

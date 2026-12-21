@@ -6,6 +6,8 @@ import { SkeletonGroup, SkeletonRows } from "@shop/core/ui";
 import type { ScreenStatus } from "@shop/shared/presentation/widgets/ScreenState";
 import { ScreenState } from "@shop/shared/presentation/widgets/ScreenState";
 import { useShopReload, useShopSnapshot } from "@shop/shared/state/use_shop";
+import { useSession } from "@shop/shared/state/session";
+import { ownsOrder } from "@shop/shared/domain/ownership";
 import { useOrdersRepository } from "../../di/orders_di";
 import { OrderDetailsSection } from "../sections/OrderDetailsSection";
 import { useStorefrontNavigation } from "../../../../presentation/navigation/storefront_navigation";
@@ -17,6 +19,7 @@ export function OrderDetailView() {
   const reload = useShopReload();
   const session = useShopSnapshot();
   const { openScope, openOrders } = useStorefrontNavigation();
+  const customer = useSession("customer")?.phone;
   const location = useLocation();
   // Re-read the record when the session changes, so an action such as confirming receipt shows.
   const answer = useMemo(() => repository.order(id), [repository, id, session]);
@@ -59,7 +62,12 @@ export function OrderDetailView() {
         onRetry={reload}
         retryLabel={t("Retry")}
       >
-        {order && (
+        {order && !ownsOrder(order, { phone: customer }) && (
+          <p className="warning" role="alert">
+            {t("This order belongs to another account.")}
+          </p>
+        )}
+        {order && ownsOrder(order, { phone: customer }) && (
           <>
             {placed === order.id && (
               <div className="inline receipt-success" role="status">

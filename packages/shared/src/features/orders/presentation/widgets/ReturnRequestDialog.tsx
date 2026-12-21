@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useLocale } from "@shop/core/i18n";
 import { useShop } from "../../../../state/use_shop";
+import { useOrderActor } from "../../../../state/session";
 import type { Order } from "../../../../domain/shop";
 import type { ShipmentItem } from "../../../../domain/shipments";
 import { Dialog } from "../../../../presentation/widgets/AppDialog";
@@ -23,6 +24,7 @@ export function ReturnRequestDialog({
 }) {
   const { t, number } = useLocale();
   const { send } = useShop();
+  const actor = useOrderActor();
   const [quantity, setQuantity] = useState(1);
   const [reason, setReason] = useState("");
   const submit = () => {
@@ -34,6 +36,7 @@ export function ReturnRequestDialog({
         quantity,
         reason,
         date: new Date().toISOString(),
+        actor,
       },
       "Return requested",
     );

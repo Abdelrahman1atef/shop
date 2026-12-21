@@ -14,6 +14,12 @@ import { nextOrderId, type Delivery } from "@shop/shared/domain/shop";
 import { cartDeliveryFee } from "@shop/shared/domain/shipments";
 import { useCartLines } from "@shop/shared/state/use_cart_lines";
 import { useShop } from "@shop/shared/state/use_shop";
+import {
+  sessionFor,
+  useSession,
+  type Session,
+} from "@shop/shared/state/session";
+import { SignInScreen } from "@shop/shared/presentation/widgets/SignInScreen";
 import { useCheckoutStore } from "../../state/checkout_store";
 import { useCheckoutRouter } from "../../router/checkout_router";
 import { DeliveryFields } from "../sections/DeliveryFieldsSection";
@@ -48,8 +54,17 @@ export function CheckoutView() {
   const placed = useRef(false);
   const changed = reviewed !== signature;
   const invalid = cartInvalid(lines);
-  const place = (delivery: Delivery, remember: boolean) => {
-    if (invalid || changed || charge === undefined) return;
+  const session = useSession("customer");
+  /**
+   * A guest's order, held at the payment step: the delivery they typed and their choice to
+   * remember it, so signing in finishes this order where it stands instead of sending them
+   * back to the cart.
+   */
+  const [waiting, setWaiting] = useState<{
+    delivery: Delivery;
+    remember: boolean;
+  } | null>(null);
+  const write = (delivery: Delivery, remember: boolean, person: Session) => {
     const id = nextOrderId(shop);
     if (
       send({
@@ -58,11 +73,33 @@ export function CheckoutView() {
         delivery,
         remember,
         expectedFee: charge,
+        placedBy: {
+          id: person.id,
+          name: person.name,
+          ar: person.ar,
+          phone: person.phone,
+        },
       })
     ) {
       placed.current = true;
+      setWaiting(null);
       openOrder(id);
     }
+  };
+  const place = (delivery: Delivery, remember: boolean) => {
+    if (invalid || changed || charge === undefined) return;
+    if (!session) {
+      setWaiting({ delivery, remember });
+      return;
+    }
+    write(delivery, remember, session);
+  };
+  // The session is read from the store, not from this render: the click that signs in has not
+  // re-rendered the screen yet when it asks for the order to go through.
+  const signedIn = () => {
+    const person = sessionFor("customer");
+    if (!person || !waiting) return;
+    write(waiting.delivery, waiting.remember, person);
   };
   if (!lines.length && !placed.current) return <Navigate to="/cart" replace />;
   return (
@@ -99,17 +136,40 @@ export function CheckoutView() {
             </strong>
             <small>{t("Demo order only. No payment or shipment.")}</small>
           </div>
-          <button
-            type="submit"
-            form="delivery-form"
-            className="primary"
-            disabled={
-              fee === undefined || changed || invalid || gps === "pending"
-            }
-          >
-            {t("Place demo order")}
-            <ArrowRight className="direction" size={18} />
-          </button>
+          {!waiting && (
+            <button
+              type="submit"
+              form="delivery-form"
+              className="primary"
+              disabled={
+                fee === undefined || changed || invalid || gps === "pending"
+              }
+            >
+              {t("Place demo order")}
+              <ArrowRight className="direction" size={18} />
+            </button>
+          )}
+          {waiting && (
+            <div className="guest-wall stack" role="group" aria-label={t("Sign in to place the order")}>
+              <p>
+                {t(
+                  "Signing in places this order. Your cart and this address stay exactly as they are.",
+                )}
+              </p>
+              <SignInScreen
+                role="customer"
+                variant="prompt"
+                onSignedIn={signedIn}
+              />
+              <button
+                className="text-link"
+                type="button"
+                onClick={() => setWaiting(null)}
+              >
+                {t("Not now")}
+              </button>
+            </div>
+          )}
           <button className="text-link" onClick={openCart}>
             {t("Back to cart")}
           </button>

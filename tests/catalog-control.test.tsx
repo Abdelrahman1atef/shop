@@ -13,6 +13,7 @@ import { Admin } from "../apps/admin-web/src/App";
 import { Supplier } from "../apps/supplier-web/src/App";
 import { Storefront } from "../apps/customer-web/src/App";
 import { store } from "@shop/shared/data/shop_storage";
+import { signInFor } from "./session";
 import { apply } from "@shop/shared/data/shop_commands";
 import { shopSchema } from "@shop/shared/domain/shop";
 import { seed } from "@shop/shared/data/seed";
@@ -32,6 +33,7 @@ beforeEach(() => {
 afterEach(cleanup);
 function mount(App: typeof Admin) {
   cleanup();
+  signInFor(App);
   render(
       <App />
   );

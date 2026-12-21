@@ -33,6 +33,7 @@ import {
   type CustomerStatus,
 } from "../domain/customers";
 import { CANCEL_WINDOW_MINUTES, supportCaseRef } from "../domain/order_service";
+import { ownsOrder } from "../domain/ownership";
 import { deliveredLine, reviewedLine } from "../domain/ratings";
 import {
   selectionStock,
@@ -198,6 +199,8 @@ export type Action =
       delivery: Delivery;
       remember: boolean;
       expectedFee?: number;
+      /** The signed-in person, when there is one; the order keeps it so it can be found later. */
+      placedBy?: { id: string; name: string; ar?: string; phone?: string };
     }
   | {
       type: "delivery";
@@ -215,6 +218,8 @@ export type Action =
       type: "cancel";
       id: string;
       date: string;
+      /** Who is asking. An admin may cancel any order; a customer only their own. */
+      actor?: { phone?: string; admin?: boolean };
     }
   | {
       /**
@@ -228,6 +233,8 @@ export type Action =
       quantity: number;
       reason: string;
       date: string;
+      /** Who is asking. An admin may ask on any order; a customer only their own. */
+      actor?: { phone?: string; admin?: boolean };
     }
   | {
       /**
@@ -1526,6 +1533,7 @@ export function apply(current: Shop, action: Action): Shop {
         date: action.date,
         delivery: details.data,
         deliveryFee: charged,
+        placedBy: action.placedBy,
         shipments,
         items,
       });
@@ -1566,12 +1574,16 @@ export function apply(current: Shop, action: Action): Shop {
       break;
     }
     case "returnRequest": {
+      const owned = state.orders.find((candidate) => candidate.id === action.orderId);
+      check(owned, "Order not found.");
+      check(ownsOrder(owned!, action.actor), "This order belongs to another account.");
       addReturn(state, action);
       break;
     }
     case "cancel": {
       const order = state.orders.find((candidate) => candidate.id === action.id);
       check(order, "Order not found.");
+      check(ownsOrder(order!, action.actor), "This order belongs to another account.");
       check(!order.cancelledAt, "This order is already cancelled.");
       check(
         order.stage === "Processing",

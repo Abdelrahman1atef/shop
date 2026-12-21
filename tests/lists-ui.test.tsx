@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Storefront } from "../apps/customer-web/src/App";
 import { store } from "@shop/shared/data/shop_storage";
+import { signInFor } from "./session";
 
 /**
  * LISTS on screen: a person makes a list, puts a product on it, and sends the list to the cart.
@@ -10,6 +11,8 @@ import { store } from "@shop/shared/data/shop_storage";
 
 function mount(hash: string) {
   cleanup();
+  // A list is a saved thing that belongs to a person, so the app asks who is signed in first.
+  signInFor(Storefront);
   history.replaceState(null, "", "/" + hash);
   render(<Storefront />);
 }

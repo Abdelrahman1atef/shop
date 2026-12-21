@@ -14,8 +14,10 @@ import { apply, ShopError } from "@shop/shared/data/shop_commands";
 import { defaults, optionsFor } from "@shop/shared/domain/options";
 import { Storefront } from "../apps/customer-web/src/App";
 import { productInfo } from "../apps/customer-web/src/features/product-details/data/model/responses/product_info";
+import { signInAs } from "./session";
 
 beforeEach(() => {
+  signInAs("customer");
   history.replaceState(null, "", "/");
   window.scrollTo = vi.fn();
   HTMLDialogElement.prototype.showModal = function () {

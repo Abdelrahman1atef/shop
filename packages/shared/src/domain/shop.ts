@@ -211,6 +211,14 @@ const order = z.object({
   cancelledAt: z.iso.datetime().optional(),
   /** Every cancel, return request and complaint taken on this order, newest last. */
   cases: z.array(supportCaseSchema).default([]),
+  /**
+   * Who placed it, when the storefront had a session. The demo store is one shopper's, so this
+   * is what lets an order be found from the account afterwards; a guest order placed before
+   * sign-in carries the person who signed in at the payment step.
+   */
+  placedBy: z
+    .object({ id: text, name: text, ar: text.optional(), phone: text.optional() })
+    .optional(),
   deliveryFee: z.int().nonnegative().optional(),
   delivery: deliverySchema.optional(),
   shippedAt: z.iso.datetime().optional(),

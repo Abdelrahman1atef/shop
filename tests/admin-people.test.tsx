@@ -15,6 +15,7 @@ import { store } from "@shop/shared/data/shop_storage";
 import { seed } from "@shop/shared/data/seed";
 import { shopSchema, type Shop } from "@shop/shared/domain/shop";
 import { deriveCustomers } from "@shop/shared/domain/customers";
+import { signInFor } from "./session";
 
 /**
  * PEOPLE-UI: the two management screens, in the language a person reads them in.
@@ -146,6 +147,7 @@ function install(shop: Shop) {
 
 function mountAt(hash: string, app: ReactNode) {
   cleanup();
+  signInFor(app);
   history.replaceState(null, "", hash);
   render(app);
 }

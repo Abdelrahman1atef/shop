@@ -1,7 +1,11 @@
 import type { RouteObject } from "react-router";
+import { useParams } from "react-router";
 import { createAppRouter } from "@shop/core/router/app_router";
 import { RouteErrorView } from "@shop/shared/presentation/widgets/RouteErrorView";
+import { routeNames } from "@shop/core/router/route_names";
 import { homeRoutes } from "./features/home/router/home_routes";
+import { SignInRouteView } from "./views/SignInRouteView";
+import { RequireSession } from "@shop/shared/presentation/widgets/RequireSession";
 import { CollectionRouteView } from "./views/CollectionRouteView";
 import { NotFoundView } from "./views/NotFoundView";
 import { catalogRoutes } from "./features/catalog/router/catalog_routes";
@@ -27,10 +31,17 @@ export const storefrontRoutes: RouteObject[] = [
         children: [
           ...homeRoutes,
           ...catalogRoutes,
-          { path: ":collection", element: <CollectionRouteView /> },
+          {
+            path: ":collection",
+            element: <CollectionRoute />,
+          },
           ...productDetailsRoutes,
           ...cartRoutes,
           ...checkoutRoutes,
+          {
+            path: routeNames.customer.signIn,
+            element: <SignInRouteView />,
+          },
           ...ordersRoutes,
           ...listsRoutes,
           ...kitsRoutes,
@@ -42,6 +53,21 @@ export const storefrontRoutes: RouteObject[] = [
     ],
   },
 ];
+
+/**
+ * A collection is public, except the wishlist: it is a saved list, so it belongs to the person
+ * whose list it is, and a guest is sent to the sign-in screen and brought back to it.
+ */
+function CollectionRoute() {
+  const { collection = "" } = useParams();
+  if (collection === "Wishlist")
+    return (
+      <RequireSession>
+        <CollectionRouteView />
+      </RequireSession>
+    );
+  return <CollectionRouteView />;
+}
 
 export function createCustomerRouter() {
   return createAppRouter(storefrontRoutes);

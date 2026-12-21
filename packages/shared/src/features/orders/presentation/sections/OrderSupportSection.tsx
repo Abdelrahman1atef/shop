@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { LifeBuoy, MessageSquareWarning, XCircle } from "lucide-react";
 import { useLocale } from "@shop/core/i18n";
+import { useOrderActor } from "../../../../state/session";
 import { useShop } from "../../../../state/use_shop";
 import type { CaseKind, Order } from "../../../../domain/shop";
 import {
@@ -35,6 +36,7 @@ export function OrderSupportSection({
 }) {
   const { t, date, number } = useLocale();
   const { send } = useShop();
+  const actor = useOrderActor();
   const [complaining, setComplaining] = useState(false);
   const refusal = cancelRefusal(order, new Date().toISOString());
   // How much of the 30 minutes is left, so the button says when it stops being there.
@@ -74,6 +76,7 @@ export function OrderSupportSection({
                     type: "cancel",
                     id: order.id,
                     date: new Date().toISOString(),
+                    actor,
                   },
                   "Order cancelled",
                 )

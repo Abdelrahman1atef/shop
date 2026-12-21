@@ -5,6 +5,8 @@ import type { OrderList } from "../model/responses/orders";
 export type OrdersPage = {
   /** The session supplier: a supplier reads only the orders that carry its lines. */
   supplier?: string;
+  /** The session customer: a signed-in person reads only the orders their number owns. */
+  customer?: string;
   limit?: number;
   offset?: number;
   /** The customer history tabs: Delivered, or everything not delivered yet. */

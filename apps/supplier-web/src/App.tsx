@@ -1,12 +1,21 @@
-import { useMemo, useEffect } from "react";
+import { useMemo, useEffect, type ReactNode } from "react";
 import { useUiStore } from "@shop/shared/state/ui_store";
 import { RouterProvider } from "react-router";
 import { useLocale } from "@shop/core/i18n";
 import { useLocationKey } from "@shop/core/router/use_location_key";
 import { AppErrorBoundary } from "@shop/core/ui";
 import { ShopGate } from "@shop/shared/presentation/widgets/ShopGate";
+import { SignInScreen } from "@shop/shared/presentation/widgets/SignInScreen";
+import { useSession } from "@shop/shared/state/session";
 import { SupplierProviders } from "./providers";
 import { createSupplierRouter } from "./router";
+
+/** The supplier portal has no guest mode: no session, no route, only the sign-in screen. */
+function SupplierGate({ children }: { children: ReactNode }) {
+  const session = useSession("supplier");
+  if (!session) return <SignInScreen role="supplier" />;
+  return <>{children}</>;
+}
 
 /** The supplier application root. */
 export function Supplier() {
@@ -26,7 +35,9 @@ export function Supplier() {
     >
       <SupplierProviders>
         <ShopGate>
-          <RouterProvider router={router} />
+          <SupplierGate>
+            <RouterProvider router={router} />
+          </SupplierGate>
         </ShopGate>
       </SupplierProviders>
     </AppErrorBoundary>

@@ -15,6 +15,7 @@ import type { LocationState } from "../../state/checkout_states";
 import { Dialog } from "@shop/shared/presentation/widgets/AppDialog";
 import { useLocale } from "@shop/core/i18n/index";
 import { useShop } from "@shop/shared/state/use_shop";
+import { useSession } from "@shop/shared/state/session";
 
 import { deliveryBook } from "@shop/shared/domain/shop";
 import { quote } from "@shop/shared/domain/delivery";
@@ -52,7 +53,10 @@ export function DeliveryFields({
   const { shop, send } = useShop();
   const [map, openMap] = useState(false);
   const [newId] = useState(() => crypto.randomUUID());
-  const locations = deliveryBook(shop);
+  // Saved locations belong to the signed-in person; a guest types an address instead of picking
+  // one out of a book that is not theirs.
+  const session = useSession("customer");
+  const locations = session ? deliveryBook(shop) : [];
   const countries = shop.zones.filter((z) => !z.parent);
   const [picker, pick] = useState(false);
   const [remember, keep] = useState(true);
@@ -592,14 +596,16 @@ export function DeliveryFields({
             />
             {t("Remember for next time")}
           </label>
-          <button
-            type="button"
-            className="text-link"
-            disabled={stale || gps === "pending"}
-            onClick={() => submit(true)}
-          >
-            {t("Save address")}
-          </button>
+          {session && (
+            <button
+              type="button"
+              className="text-link"
+              disabled={stale || gps === "pending"}
+              onClick={() => submit(true)}
+            >
+              {t("Save address")}
+            </button>
+          )}
         </div>
         {invalid.length > 0 && (
           <p className="warning" role="alert">

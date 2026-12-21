@@ -1,5 +1,40 @@
 # React storefront prototype verification
 
+## Auth shell: guest mode to the payment step (2026-12-21)
+
+Branch `feat/auth-shell` off main `fcce622`. A session shell, not authentication: one signed-in
+person per app, persisted, with a debug sign-in that needs no credentials and says so.
+
+- `npm run typecheck` exited 0 for the root project and the three workspaces; `npm run
+  boundaries` and `npm run build` passed, and `npm run bundle-check`, `npm run app-paths` and
+  `npm run dev:dependency-scan` were not re-run for this branch (the build was re-run for the
+  captures only).
+- Suite: 69 files, 453 tests, 0 failed, run in three chunks over one file list because a single
+  pass does not fit the tool's 120s limit. Main `fcce622` is 444 tests; this branch adds 9.
+- New file `tests/auth-shell.test.tsx` (9): a guest browses, fills the cart and reaches the
+  payment step; the wall stops the order and keeps the cart and the typed address mounted; the
+  order then goes through with the delivery typed before signing in and carries `placedBy`; the
+  header's entry point returns the person to the page they left; the account panel signs out;
+  the session survives a reload and a damaged record is signed out, a record for another role is
+  not this app's session; the admin and supplier gates show no route without a session; the
+  Arabic sign-in screen carries no English.
+- New files: `packages/shared/src/state/session.ts`, `presentation/widgets/SignInScreen.tsx`,
+  `presentation/styles/session.css`, `apps/customer-web/src/views/SignInRouteView.tsx`.
+  Changed: the storefront header and account panel, both staff app roots (the gate), the
+  workspace shell (identity and sign out), the checkout view (the guest wall), the order schema
+  and the checkout command (`placedBy`), `route_names.ts` and the storefront router.
+- Nine existing suites changed only in their mount helper, which now signs in for the app it is
+  about to render (`tests/session.ts`); `tests/count-format.test.tsx` sets the role through the
+  store instead, because it loads the apps dynamically after pinning `?lang=ar`. No assertion
+  was weakened. `tests/setup.ts` signs out before every case, so a suite that needs a session
+  asks for one and a test about the gate stays a guest.
+- Captures under `/downloads/captures/auth-shell`: the sign-in screen at 1440 and 360, the guest
+  prompt at the payment step at 1440 and 360, the signed-in header at 1440 and 360, and the
+  admin gate at 1440, all in Arabic against the built preview. The 360 guest prompt is captured
+  scrolled to the order summary, where the prompt sits below the delivery form at that width.
+- Not a browser matrix: 390 and 768 were not captured, and nothing was checked in Safari or
+  Firefox.
+
 ## Admin control from A to Z · 2026-12-21
 
 Branch `feat/admin-control` off main `17d1c9a`. The home page composer, the two store policy
