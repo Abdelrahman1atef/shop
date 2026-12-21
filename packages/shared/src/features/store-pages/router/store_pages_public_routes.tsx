@@ -1,10 +1,14 @@
 import type { RouteObject } from "react-router";
-import { StorePageView } from "../presentation/views/StorePageView";
+import { lazy } from "react";
 
 /** Customer-facing pages. The storefront imports this file and nothing else from the feature. */
+const StorePageScreen = lazy(() =>
+  import("../presentation/views/StorePageView").then((module) => ({ default: module.StorePageView })),
+);
+
 export const storePagesRoutes: RouteObject[] = [
-  { path: "about", element: <StorePageView id="about" /> },
-  { path: "privacy", element: <StorePageView id="privacy" /> },
-  { path: "returns", element: <StorePageView id="returns" /> },
-  { path: "delivery", element: <StorePageView id="delivery" /> },
+  { path: "about", element: <StorePageScreen id="about" /> },
+  { path: "privacy", element: <StorePageScreen id="privacy" /> },
+  { path: "returns", element: <StorePageScreen id="returns" /> },
+  { path: "delivery", element: <StorePageScreen id="delivery" /> },
 ];

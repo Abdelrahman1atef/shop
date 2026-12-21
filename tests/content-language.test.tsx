@@ -10,10 +10,10 @@ it("opens an Arabic preview from the English dashboard without overwriting the s
   );
   expect(document.documentElement.dir).toBe("rtl");
   expect(
-    screen.getByRole("heading", { level: 1, name: "سياسة الخصوصية" }),
+    await screen.findByRole("heading", { level: 1, name: "سياسة الخصوصية" }),
   ).toBeTruthy();
   expect(localStorage.getItem("dentora.language")).toBe("en");
-  fireEvent.click(screen.getByRole("button", { name: "English" }));
+  fireEvent.click(await screen.findByRole("button", { name: "English" }));
   expect(document.documentElement.dir).toBe("ltr");
   expect(location.search).toBe("");
   expect(location.hash).toBe("#/privacy");

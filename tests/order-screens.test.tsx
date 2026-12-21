@@ -103,10 +103,10 @@ it("cancels an order inside the window and shows the case it opened", async () =
   install(shop);
   mount("#/orders/" + id);
   // The window is stated, not implied: a person is told how long the button stays.
-  expect(screen.getByText(/You can cancel this order for another/)).toBeTruthy();
+  expect(await screen.findByText(/You can cancel this order for another/)).toBeTruthy();
   fireEvent.click(await screen.findByRole("button", { name: "Cancel order" }));
-  await waitFor(() =>
-    expect(screen.getByText("SR-" + id + "-C1")).toBeTruthy(),
+  await waitFor(async () =>
+    expect(await screen.findByText("SR-" + id + "-C1")).toBeTruthy(),
   );
   expect(screen.getAllByText("Cancelled").length).toBeGreaterThan(0);
   expect(
@@ -126,7 +126,7 @@ it("explains a closed cancellation window instead of offering the button", async
   await screen.findByRole("heading", { name: /Order #/ });
   expect(screen.queryByRole("button", { name: "Cancel order" })).toBeNull();
   expect(
-    screen.getByText("The 30-minute cancellation window has closed."),
+    await screen.findByText("The 30-minute cancellation window has closed."),
   ).toBeTruthy();
 });
 
@@ -137,24 +137,24 @@ it("shows the supplier's return window and policy, and requests a return", async
   install(shop);
   mount("#/orders/" + id);
   await screen.findByRole("heading", { name: /Order #/ });
-  expect(screen.getByText(/Returns open until/)).toBeTruthy();
+  expect(await screen.findByText(/Returns open until/)).toBeTruthy();
   // The day count lives in one place, the window line; the policy sentence beside it does not
   // repeat it, so the two can never drift apart.
-  expect(screen.getByText(/14-day return window/)).toBeTruthy();
+  expect(await screen.findByText(/14-day return window/)).toBeTruthy();
   expect(
-    screen.getByText("Unopened items in their original packaging."),
+    await screen.findByText("Unopened items in their original packaging."),
   ).toBeTruthy();
-  expect(screen.getByText(item.sku)).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Request a return" }));
-  fireEvent.change(screen.getByLabelText("Quantity to return"), {
+  expect(await screen.findByText(item.sku)).toBeTruthy();
+  fireEvent.click(await screen.findByRole("button", { name: "Request a return" }));
+  fireEvent.change(await screen.findByLabelText("Quantity to return"), {
     target: { value: "1" },
   });
-  fireEvent.change(screen.getByLabelText("Reason for the return"), {
+  fireEvent.change(await screen.findByLabelText("Reason for the return"), {
     target: { value: "Seal was broken" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Send request" }));
-  await waitFor(() =>
-    expect(screen.getByText("SR-" + id + "-R1")).toBeTruthy(),
+  fireEvent.click(await screen.findByRole("button", { name: "Send request" }));
+  await waitFor(async () =>
+    expect(await screen.findByText("SR-" + id + "-R1")).toBeTruthy(),
   );
   expect(screen.getAllByText("Requested").length).toBeGreaterThan(0);
   expect(
@@ -168,14 +168,14 @@ it("opens a complaint case with its own reference", async () => {
   install(shop);
   mount("#/orders/" + id);
   fireEvent.click(await screen.findByRole("button", { name: "Report a problem" }));
-  fireEvent.change(screen.getByLabelText("What went wrong?"), {
+  fireEvent.change(await screen.findByLabelText("What went wrong?"), {
     target: { value: "The box arrived crushed" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Send complaint" }));
-  await waitFor(() =>
-    expect(screen.getByText("SR-" + id + "-P1")).toBeTruthy(),
+  fireEvent.click(await screen.findByRole("button", { name: "Send complaint" }));
+  await waitFor(async () =>
+    expect(await screen.findByText("SR-" + id + "-P1")).toBeTruthy(),
   );
-  expect(screen.getByText("Complaint")).toBeTruthy();
+  expect(await screen.findByText("Complaint")).toBeTruthy();
 });
 
 it("lets staff decide a return on the order board", async () => {
@@ -191,9 +191,9 @@ it("lets staff decide a return on the order board", async () => {
   install(asked);
   mount("#/orders", Admin);
   const card = (await screen.findByText("Order #1049")).closest(".order")!;
-  fireEvent.click(within(card as HTMLElement).getByRole("button", { name: "View details" }));
+  fireEvent.click(await within(card as HTMLElement).findByRole("button", { name: "View details" }));
   fireEvent.click(await screen.findByRole("button", { name: "Accept return" }));
-  await waitFor(() =>
+  await waitFor(async () =>
     expect(
       store.snapshot().orders.find((order) => order.id === "1049")!
         .shipments![0].returns[0].status,
@@ -208,7 +208,7 @@ it("reads in Arabic", async () => {
   install(shop);
   mount("#/orders/" + shop.orders[0].id);
   await screen.findByRole("heading", { name: /طلب #/ });
-  expect(screen.getByText("مساعدة بشأن هذا الطلب")).toBeTruthy();
-  expect(screen.getByRole("button", { name: "طلب إرجاع" })).toBeTruthy();
-  expect(screen.getByText(/الإرجاع متاح حتى/)).toBeTruthy();
+  expect(await screen.findByText("مساعدة بشأن هذا الطلب")).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "طلب إرجاع" })).toBeTruthy();
+  expect(await screen.findByText(/الإرجاع متاح حتى/)).toBeTruthy();
 });

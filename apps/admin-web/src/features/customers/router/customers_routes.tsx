@@ -1,6 +1,10 @@
 import type { RouteObject } from "react-router";
-import { CustomersView } from "../presentation/views/CustomersView";
+import { lazy } from "react";
+
+const CustomersScreen = lazy(() =>
+  import("../presentation/views/CustomersView").then((module) => ({ default: module.CustomersView })),
+);
 
 export const customersRoutes: RouteObject[] = [
-  { path: "customers", element: <CustomersView /> },
+  { path: "customers", element: <CustomersScreen /> },
 ];

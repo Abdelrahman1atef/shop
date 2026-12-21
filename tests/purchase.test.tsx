@@ -37,10 +37,10 @@ const checkout = {
   delivery,
 } as const;
 const packs = { type: "quantity", id: "D103", packSize: 10, value: 2 } as const;
-const click = (name: string | RegExp) =>
-  fireEvent.click(screen.getByRole("button", { name }));
-const fill = (name: string, value: string) =>
-  fireEvent.change(screen.getByLabelText(name), { target: { value } });
+const click = async (name: string | RegExp) =>
+  fireEvent.click(await screen.findByRole("button", { name }));
+const fill = async (name: string, value: string) =>
+  fireEvent.change(await screen.findByLabelText(name), { target: { value } });
 function mount(App = Storefront, hash = "") {
   cleanup();
   signInFor(App);
@@ -69,7 +69,7 @@ afterEach(() => {
   Reflect.deleteProperty(navigator, "geolocation");
 });
 
-it("shares stock across packs, singles and sizes, snapshots prices and counts sales units", () => {
+it("shares stock across packs, singles and sizes, snapshots prices and counts sales units", async () => {
   const current = seed();
   const next = apply(current, packs);
   expect(cartCount(next.cart, "D103")).toBe(21);
@@ -107,7 +107,7 @@ it("shares stock across packs, singles and sizes, snapshots prices and counts sa
     { ...current.cart[1], options: { "Glove size": "M" } },
   ]);
 });
-it("keeps address snapshots out of supplier reporting and accepts receipt once after delivery", () => {
+it("keeps address snapshots out of supplier reporting and accepts receipt once after delivery", async () => {
   const shop = apply(seed(), { type: "quantity", id: "D102", value: 1 });
   expect(() =>
     apply(shop, { ...checkout, delivery: { ...delivery, phone: "no" } }),
@@ -147,25 +147,25 @@ it("keeps address snapshots out of supplier reporting and accepts receipt once a
 // test: three app mounts, a checkout, a shipment and a receipt. The work is real,
 // not a poll, so it gets its own ceiling instead of a default a loaded machine can
 // trip. The suite's worker count stays as it is.
-it("checks out a pack through full pages and follows the same order through admin shipment and receipt", () => {
+it("checks out a pack through full pages and follows the same order through admin shipment and receipt", async () => {
   mount(Storefront, "#/product/D103");
-  fireEvent.click(screen.getByRole("radio", { name: /Pack of 10/ }));
+  fireEvent.click(await screen.findByRole("radio", { name: /Pack of 10/ }));
   expect(document.querySelector(".gallery .sale")).toBeNull();
-  click("Add to cart");
-  click("View cart");
+  await click("Add to cart");
+  await click("View cart");
   expect(location.hash).toBe("#/cart");
-  expect(screen.getByText(/Pack of 10/)).toBeTruthy();
-  click("Checkout");
+  expect(await screen.findByText(/Pack of 10/)).toBeTruthy();
+  await click("Checkout");
   expect(location.hash).toBe("#/checkout");
-  fill("Recipient name", "Demo buyer");
-  fill("City", "Giza");
-  fill("District", "Dokki");
-  fill("Phone number", "12");
-  fill("Street, building and apartment", "25 Sample Street");
-  click("Place demo order");
-  expect(screen.getByText("Check your delivery details.")).toBeTruthy();
+  await fill("Recipient name", "Demo buyer");
+  await fill("City", "Giza");
+  await fill("District", "Dokki");
+  await fill("Phone number", "12");
+  await fill("Street, building and apartment", "25 Sample Street");
+  await click("Place demo order");
+  expect(await screen.findByText("Check your delivery details.")).toBeTruthy();
   expect(store.snapshot().orders.length).toBe(6);
-  fireEvent.change(screen.getByRole("textbox", { name: /Phone number/ }), {
+  fireEvent.change(await screen.findByRole("textbox", { name: /Phone number/ }), {
     target: { value: "01234567890" },
   });
   Object.defineProperty(navigator, "geolocation", {
@@ -177,37 +177,37 @@ it("checks out a pack through full pages and follows the same order through admi
         } as GeolocationPosition),
     },
   });
-  click("Use my current location");
-  click("Save address");
+  await click("Use my current location");
+  await click("Save address");
   expect(stored().delivery?.pin?.longitude).toBe(31.12346);
   mount(Storefront, "#/checkout");
-  expect((screen.getByLabelText("District") as HTMLInputElement).value).toBe(
+  expect((await screen.findByLabelText("District") as HTMLInputElement).value).toBe(
     "Dokki",
   );
-  click("Place demo order");
+  await click("Place demo order");
   expect(location.hash).toBe("#/orders/1049");
   expect(stored().orders[0].delivery?.pin).toBeTruthy();
   expect(stored().orders[0].items.at(-1)?.packSize).toBe(10);
   mount(Admin);
-  click("Orders");
-  fill("Search orders", "Demo buyer");
-  click("View details");
-  const details = within(screen.getByRole("dialog"));
+  await click("Orders");
+  await fill("Search orders", "Demo buyer");
+  await click("View details");
+  const details = within(await screen.findByRole("dialog"));
   expect(details.getByText("Demo buyer")).toBeTruthy();
   fireEvent.click(details.getByText("Mark as shipped"));
   fireEvent.click(details.getByText("Mark as delivered"));
   mount(Storefront, "#/orders");
-  fill("Search orders", "#1049");
-  click("Delivered");
-  click("View details");
-  click("Confirm receipt");
+  await fill("Search orders", "#1049");
+  await click("Delivered");
+  await click("View details");
+  await click("Confirm receipt");
   expect(stored().orders[0].receivedAt).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Confirm receipt" })).toBeNull();
-  click("العربية");
-  expect(screen.getByText("عنوان التوصيل")).toBeTruthy();
-  click("English");
+  await click("العربية");
+  expect(await screen.findByText("عنوان التوصيل")).toBeTruthy();
+  await click("English");
 }, 45000);
-it("supports denied or superseded GPS requests without overwriting manual location", () => {
+it("supports denied or superseded GPS requests without overwriting manual location", async () => {
   let done: PositionCallback = () => {};
   Object.defineProperty(navigator, "geolocation", {
     configurable: true,
@@ -221,27 +221,27 @@ it("supports denied or superseded GPS requests without overwriting manual locati
     },
   });
   mount(Storefront, "#/checkout");
-  click("Use my current location");
-  expect(screen.getByRole("alert").textContent).toContain(
+  await click("Use my current location");
+  expect((await screen.findByRole("alert")).textContent).toContain(
     "Location unavailable",
   );
-  click("Use my current location");
+  await click("Use my current location");
   expect(
     screen
       .getByRole("button", { name: "Place demo order" })
       .hasAttribute("disabled"),
   ).toBe(true);
-  fill("District", "Nasr City");
+  await fill("District", "Nasr City");
   act(() =>
     done({ coords: { latitude: 30, longitude: 31 } } as GeolocationPosition),
   );
   fireEvent.click(
-    screen.getByRole("checkbox", { name: "Remember for next time" }),
+    await screen.findByRole("checkbox", { name: "Remember for next time" }),
   );
-  fill("Recipient name", "Test buyer");
-  fill("Phone number", "01000000000");
-  fill("Street, building and apartment", "25 Sample Street");
-  click("Place demo order");
+  await fill("Recipient name", "Test buyer");
+  await fill("Phone number", "01000000000");
+  await fill("Street, building and apartment", "25 Sample Street");
+  await click("Place demo order");
   expect(stored().delivery).toBeUndefined();
   expect(stored().orders[0].delivery?.district).toBe("Nasr City");
   expect(stored().orders[0].delivery?.pin).toBeUndefined();
@@ -251,22 +251,22 @@ it.each([
   ["supplier", Supplier],
 ] as const)("edits optional pack terms in the %s editor", async (role, App) => {
   mount(App);
-  click("Add product");
-  fill("Product name", "Mixing tips");
-  fill("Brand", "Sample");
-  fill("Price (EGP)", "35.75");
-  fill("Stock", "55");
+  await click("Add product");
+  await fill("Product name", "Mixing tips");
+  await fill("Brand", "Sample");
+  await fill("Price (EGP)", "35.75");
+  await fill("Stock", "55");
   await uploadPhoto();
-  fireEvent.click(screen.getByRole("checkbox", { name: "Also sell in packs" }));
-  fill("Units per pack", "1");
-  fill("Pack price (EGP)", "125.55");
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Also sell in packs" }));
+  await fill("Units per pack", "1");
+  await fill("Pack price (EGP)", "125.55");
   const submit = role === "admin" ? "Publish product" : "Submit for review";
   expect(
-    screen.getByRole("button", { name: submit }).hasAttribute("disabled"),
+    (await screen.findByRole("button", { name: submit })).hasAttribute("disabled"),
   ).toBe(true);
-  fill("Units per pack", "4");
-  click(submit);
-  await waitFor(() =>
+  await fill("Units per pack", "4");
+  await click(submit);
+  await waitFor(async () =>
     expect(stored().products[0].pack).toEqual({ size: 4, price: 12555 }),
   );
   expect(stored().products[0].status).toBe(
@@ -274,7 +274,7 @@ it.each([
   );
 });
 
-function mockPhoto() {
+async function mockPhoto() {
   vi.stubGlobal(
     "createImageBitmap",
     vi.fn().mockResolvedValue({ width: 1024, height: 600, close: vi.fn() }),
@@ -285,7 +285,7 @@ function mockPhoto() {
   const data = "data:image/webp;base64,QUJD";
   vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(data);
   const file = new File(["demo"], "sample.png", { type: "image/png" });
-  fireEvent.drop(screen.getByRole("button", { name: /Upload a photo/ }), {
+  fireEvent.drop(await screen.findByRole("button", { name: /Upload a photo/ }), {
     dataTransfer: { files: [file] },
   });
   return data;
@@ -295,14 +295,14 @@ it("publishes an uploaded category photo and uses brand marks as the loading and
   expect(document.querySelector(".logo img")?.getAttribute("src")).toBe(
     "/brand/kelancare-lockup.svg",
   );
-  click("Categories");
-  click("Add category");
-  fill("English name", "Sterilization");
-  fill("Arabic name", "التعقيم");
-  const data = mockPhoto();
+  await click("Categories");
+  await click("Add category");
+  await fill("English name", "Sterilization");
+  await fill("Arabic name", "التعقيم");
+  const data = await mockPhoto();
   await screen.findByText("Replace photo");
-  click("Save category");
-  await waitFor(() => expect(stored().categories.at(-1)?.image).toBe(data));
+  await click("Save category");
+  await waitFor(async () => expect(stored().categories.at(-1)?.image).toBe(data));
   mount();
   const img = screen
     .getByRole("button", { name: "Sterilization" })
@@ -316,37 +316,37 @@ it("publishes an uploaded category photo and uses brand marks as the loading and
 });
 it("lets the admin publish, reorder, hide and restore homepage banners with their own images and destinations", async () => {
   mount(Admin);
-  click("Home banners");
-  const data = mockPhoto();
+  await click("Home banners");
+  const data = await mockPhoto();
   await screen.findByText("Replace photo");
   fireEvent.change(
-    screen.getByRole("combobox", { name: "Shop now destination" }),
+    await screen.findByRole("combobox", { name: "Shop now destination" }),
     { target: { value: "Offers" } },
   );
-  click("Save banner");
-  await waitFor(() =>
+  await click("Save banner");
+  await waitFor(async () =>
     expect(stored().banners[0]).toMatchObject({
       target: "Offers",
       image: data,
     }),
   );
-  click("Move later");
+  await click("Move later");
   expect(stored().banners[1].id).toBe("hero");
   mount();
   expect(document.querySelector(".hero img")?.getAttribute("src")).toBe(
     "/endo.webp",
   );
-  click("Next slide");
+  await click("Next slide");
   expect(document.querySelector(".hero img")?.getAttribute("src")).toBe(data);
-  click("Shop now");
+  await click("Shop now");
   expect(location.hash).toBe("#/Offers");
   mount(Admin);
-  click("Home banners");
-  click("Main banner");
-  fireEvent.click(screen.getByRole("checkbox", { name: "Show on homepage" }));
-  click("Remove photo");
-  click("Save banner");
-  await waitFor(() => expect(stored().banners[1].visible).toBe(false));
+  await click("Home banners");
+  await click("Main banner");
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Show on homepage" }));
+  await click("Remove photo");
+  await click("Save banner");
+  await waitFor(async () => expect(stored().banners[1].visible).toBe(false));
   expect(stored().banners[1].image).toBeUndefined();
   expect(screen.queryByRole("link", { name: "View page" })).toBeNull();
   mount();
@@ -354,7 +354,7 @@ it("lets the admin publish, reorder, hide and restore homepage banners with thei
   mount(Supplier);
   expect(screen.queryByRole("button", { name: "Home banners" })).toBeNull();
 }, 15000);
-it("keeps custom copy in a legacy store and only updates previously untouched samples", () => {
+it("keeps custom copy in a legacy store and only updates previously untouched samples", async () => {
   const { banners, ...old } = seed();
   expect(banners.length).toBe(3);
   old.pages.about.en.intro = "Custom intro";
@@ -371,31 +371,31 @@ it("keeps custom copy in a legacy store and only updates previously untouched sa
   expect(updated.pages.about.en.intro).toBe("Custom intro");
   expect(updated.products.find((p) => p.id === "D103")?.pack?.size).toBe(10);
 });
-it("does not reopen a stale admin modal after moving an order out of the current filter", () => {
+it("does not reopen a stale admin modal after moving an order out of the current filter", async () => {
   mount(Admin);
-  click("Orders");
-  click(/^Shipped/);
+  await click("Orders");
+  await click(/^Shipped/);
   fireEvent.click(screen.getAllByText("View details")[0]);
   fireEvent.click(
-    within(screen.getByRole("dialog")).getByText("Mark as delivered"),
+    within(await screen.findByRole("dialog")).getByText("Mark as delivered"),
   );
   expect(screen.queryByRole("dialog")).toBeNull();
-  click(/^All /);
+  await click(/^All /);
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
-it("picks a delivery area in Arabic and requires review after a cart price change", () => {
+it("picks a delivery area in Arabic and requires review after a cart price change", async () => {
   mount(Storefront, "#/checkout");
-  click("العربية");
-  click("اختيار منطقة التوصيل");
-  click("سموحة");
-  expect((screen.getByLabelText("المدينة") as HTMLInputElement).value).toBe(
+  await click("العربية");
+  await click("اختيار منطقة التوصيل");
+  await click("سموحة");
+  expect((await screen.findByLabelText("المدينة") as HTMLInputElement).value).toBe(
     "الإسكندرية",
   );
-  expect((screen.getByLabelText("المنطقة") as HTMLInputElement).value).toBe(
+  expect((await screen.findByLabelText("المنطقة") as HTMLInputElement).value).toBe(
     "سموحة",
   );
-  click("English");
+  await click("English");
   const product = store.snapshot().products.find((p) => p.id === "D103")!;
   act(() =>
     store.send(
@@ -413,15 +413,15 @@ it("picks a delivery area in Arabic and requires review after a cart price chang
       .getByRole("button", { name: "Place demo order" })
       .hasAttribute("disabled"),
   ).toBe(true);
-  click("Accept updated cart");
-  fill("Recipient name", "Test buyer");
-  fill("Phone number", "01000000000");
-  fill("Street, building and apartment", "25 Sample Street");
-  click("Place demo order");
+  await click("Accept updated cart");
+  await fill("Recipient name", "Test buyer");
+  await fill("Phone number", "01000000000");
+  await fill("Street, building and apartment", "25 Sample Street");
+  await click("Place demo order");
   expect(stored().orders[0].items[1].price).toBe(26000);
   expect(stored().orders[0].delivery?.district).toBe("سموحة");
 });
-it("denies supplier layout changes, stale banner saves and invalid pack terms", () => {
+it("denies supplier layout changes, stale banner saves and invalid pack terms", async () => {
   const state = seed();
   const banner = state.banners[0];
   const publish = { type: "banner", role: "admin", banner } as const;
@@ -446,14 +446,14 @@ it("denies supplier layout changes, stale banner saves and invalid pack terms", 
   }
 });
 
-it("sends an out-of-stock pack card and its button to the same page", () => {
+it("sends an out-of-stock pack card and its button to the same page", async () => {
   const product = store.snapshot().products.find((p) => p.id === "D103")!;
   store.send(
     { type: "save", role: "admin", existing: product, data: { ...product, stock: 1 } },
     store.snapshot(),
   );
   mount(Storefront, "#/Packages");
-  const button = screen.getByRole("button", { name: "View single unit" });
+  const button = await screen.findByRole("button", { name: "View single unit" });
   const card = button.closest(".product") as HTMLElement;
   expect(card).toBeTruthy();
   const link = card.querySelector("a.product-main") as HTMLAnchorElement;
@@ -463,11 +463,11 @@ it("sends an out-of-stock pack card and its button to the same page", () => {
   expect(location.hash).toBe("#/product/D103");
 
   mount(Storefront, "#/Packages");
-  fireEvent.click(screen.getByRole("button", { name: "View single unit" }));
+  fireEvent.click(await screen.findByRole("button", { name: "View single unit" }));
   expect(location.hash).toBe("#/product/D103");
 });
 
-it("charges a bundle cart the fee the order is written with, not the zone fee alone", () => {
+it("charges a bundle cart the fee the order is written with, not the zone fee alone", async () => {
   // A bundle belongs to its own supplier, so the checkout screen has to resolve the bundle
   // before it can quote the delivery fee. Without that, the screen quotes 0 and the order
   // refuses every attempt with "Delivery fee changed."
@@ -510,12 +510,12 @@ it("charges a bundle cart the fee the order is written with, not the zone fee al
   useCheckoutStore.setState({ gps: "idle", fee: undefined });
   const placed = stored().orders.length;
   mount(Storefront, "#/checkout");
-  fill("Recipient name", "Bundle buyer");
-  fill("Phone number", "01234567890");
-  fill("City", city.name);
-  fill("District", area.name);
-  fill("Street, building and apartment", "25 Sample Street");
-  click("Place demo order");
+  await fill("Recipient name", "Bundle buyer");
+  await fill("Phone number", "01234567890");
+  await fill("City", city.name);
+  await fill("District", area.name);
+  await fill("Street, building and apartment", "25 Sample Street");
+  await click("Place demo order");
   // The order is placed, not refused for a delivery fee the screen could not work out.
   expect(stored().orders.length).toBe(placed + 1);
   const order = stored().orders[0];

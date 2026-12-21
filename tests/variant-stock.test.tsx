@@ -79,30 +79,30 @@ afterEach(async () => {
   await i18n.changeLanguage("en");
 });
 
-it("shows each size's own count and refuses the size the shelf does not hold", () => {
+it("shows each size's own count and refuses the size the shelf does not hold", async () => {
   install(counting());
   mount("#/product/D101");
   // A2 is the default shade and it is gone, so the page says so and will not sell it.
   expect(
-    screen.getByText("This option is out of stock. Choose another one."),
+    await screen.findByText("This option is out of stock. Choose another one."),
   ).toBeTruthy();
-  const gone = screen.getByRole("radio", { name: "A2" }) as HTMLInputElement;
+  const gone = await screen.findByRole("radio", { name: "A2" }) as HTMLInputElement;
   expect(gone.disabled).toBe(true);
   expect(gone.getAttribute("aria-describedby")).toBeTruthy();
-  const panel = within(screen.getByRole("region", { name: "Product details" }));
+  const panel = within(await screen.findByRole("region", { name: "Product details" }));
   expect(
     (panel.getByRole("button", { name: "Out of stock" }) as HTMLButtonElement)
       .disabled,
   ).toBe(true);
   // A3 has three on the shelf, and the number is printed beside the shade.
-  const open = screen.getByRole("radio", { name: "A3" }) as HTMLInputElement;
+  const open = await screen.findByRole("radio", { name: "A3" }) as HTMLInputElement;
   expect(open.disabled).toBe(false);
   fireEvent.click(open);
-  expect(screen.getByText("3")).toBeTruthy();
+  expect(await screen.findByText("3")).toBeTruthy();
   expect(
     (
       within(
-        screen.getByRole("region", { name: "Product details" }),
+        await screen.findByRole("region", { name: "Product details" }),
       ).getByRole("button", { name: /Add to cart/ }) as HTMLButtonElement
     ).disabled,
   ).toBe(false);
@@ -111,14 +111,14 @@ it("shows each size's own count and refuses the size the shelf does not hold", (
 it("adds the chosen size and never more of it than the shelf holds", async () => {
   install(counting());
   mount("#/product/D101");
-  fireEvent.click(screen.getByRole("radio", { name: "A3" }));
+  fireEvent.click(await screen.findByRole("radio", { name: "A3" }));
   fireEvent.click(
-    within(screen.getByRole("region", { name: "Product details" })).getByRole(
+    within(await screen.findByRole("region", { name: "Product details" })).getByRole(
       "button",
       { name: /Add to cart/ },
     ),
   );
-  await waitFor(() => expect(store.snapshot().cart).toHaveLength(3));
+  await waitFor(async () => expect(store.snapshot().cart).toHaveLength(3));
   const line = store
     .snapshot()
     .cart.find((candidate) => candidate.options?.Shade === "A3");
@@ -144,7 +144,7 @@ it("adds the chosen size and never more of it than the shelf holds", async () =>
   ).toThrow(/available quantity/);
 });
 
-it("keeps a listing without per-size counts selling every option it has", () => {
+it("keeps a listing without per-size counts selling every option it has", async () => {
   install(shopSchema.parse(seed()));
   mount("#/product/D101");
   // No counts on the listing: every shade is still choosable and nothing claims a number.
@@ -153,13 +153,13 @@ it("keeps a listing without per-size counts selling every option it has", () => 
   ).toBeNull();
   for (const shade of ["A1", "A2", "A3"]) {
     expect(
-      (screen.getByRole("radio", { name: shade }) as HTMLInputElement).disabled,
+      (await screen.findByRole("radio", { name: shade }) as HTMLInputElement).disabled,
     ).toBe(false);
   }
   expect(
     (
       within(
-        screen.getByRole("region", { name: "Product details" }),
+        await screen.findByRole("region", { name: "Product details" }),
       ).getByRole("button", { name: /Add to cart/ }) as HTMLButtonElement
     ).disabled,
   ).toBe(false);

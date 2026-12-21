@@ -25,7 +25,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("KITS the sets themselves", () => {
-  it("KITS are seeded per academic year, one supplier each, priced as a set", () => {
+  it("KITS are seeded per academic year, one supplier each, priced as a set", async () => {
     const shop = demoShop({ products: 400 });
     const years = new Set((shop.bundles ?? []).map((kit) => kit.year));
     expect([...years].sort()).toEqual([1, 2, 3, 4]);
@@ -48,15 +48,15 @@ describe("KITS the sets themselves", () => {
 });
 
 describe("KITS on screen", () => {
-  it("KITS say so plainly when a store has none, with a way out", () => {
+  it("KITS say so plainly when a store has none, with a way out", async () => {
     render(<Storefront />);
     cleanup();
     history.replaceState(null, "", "/#/kits");
     render(<Storefront />);
     expect(
-      screen.getByRole("heading", { name: "Kits and student collections" }),
+      await screen.findByRole("heading", { name: "Kits and student collections" }),
     ).toBeTruthy();
-    expect(screen.getByText("No kits yet.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Browse products" })).toBeTruthy();
+    expect(await screen.findByText("No kits yet.")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Browse products" })).toBeTruthy();
   });
 });

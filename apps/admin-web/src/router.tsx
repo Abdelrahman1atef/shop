@@ -14,8 +14,12 @@ import { customersRoutes } from "./features/customers/router/customers_routes";
 import { orderBoardRoutes } from "@shop/shared/features/orders/router/orders_routes";
 import { AdminWorkspaceLayout } from "./layout/WorkspaceLayout";
 import { OverviewView } from "@shop/shared/features/products/presentation/views/OverviewView";
-import { ReviewsView } from "@shop/shared/features/reviews/presentation/views/ReviewsView";
 import { ProductListSection } from "@shop/shared/features/products/presentation/sections/ProductListSection";
+import { lazy } from "react";
+
+const ReviewsScreen = lazy(() =>
+  import("@shop/shared/features/reviews/presentation/views/ReviewsView").then((module) => ({ default: module.ReviewsView })),
+);
 
 export const adminRoutes: RouteObject[] = [
   {
@@ -40,7 +44,7 @@ export const adminRoutes: RouteObject[] = [
           {
             path: routeNames.admin.reviews,
             element: (
-              <ReviewsView
+              <ReviewsScreen
                 role="admin"
                 productsSection={(paused) => (
                   <ProductListSection

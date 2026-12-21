@@ -1,6 +1,10 @@
 import type { RouteObject } from "react-router";
-import { DeliveryZonesPageView } from "../presentation/views/DeliveryZonesPageView";
+import { lazy } from "react";
+
+const DeliveryZonesScreen = lazy(() =>
+  import("../presentation/views/DeliveryZonesPageView").then((module) => ({ default: module.DeliveryZonesPageView })),
+);
 
 export const deliveryZonesRoutes: RouteObject[] = [
-  { path: "delivery-zones", element: <DeliveryZonesPageView /> },
+  { path: "delivery-zones", element: <DeliveryZonesScreen /> },
 ];

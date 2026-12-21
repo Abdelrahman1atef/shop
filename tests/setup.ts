@@ -1,6 +1,16 @@
 import { beforeEach } from "vitest";
+import { configure } from "@testing-library/react";
 import { forgetReads } from "@shop/core/query/read";
 import { sessionRoles, sessionStoreFor, legacySessionStorageKey } from "@shop/shared/state/session";
+
+/**
+ * A screen is a chunk now: opening a route in a test downloads it, parses it and
+ * then renders it, which is slower than the synchronous render the older tests were
+ * written against, and slower again with two workers rendering at once. This is the
+ * window `findBy` and `waitFor` poll for the element a test asserts on; it skips
+ * nothing, and an element that never arrives still fails the test.
+ */
+configure({ asyncUtilTimeout: 5000 });
 
 /**
  * The suite pins the interface language to English before any test file is imported.

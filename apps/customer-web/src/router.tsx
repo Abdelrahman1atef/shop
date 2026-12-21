@@ -6,7 +6,7 @@ import { routeNames } from "@shop/core/router/route_names";
 import { homeRoutes } from "./features/home/router/home_routes";
 import { SignInRouteView } from "./views/SignInRouteView";
 import { RequireSession } from "@shop/shared/presentation/widgets/RequireSession";
-import { CollectionRouteView } from "./views/CollectionRouteView";
+import { lazy } from "react";
 import { NotFoundView } from "./views/NotFoundView";
 import { catalogRoutes } from "./features/catalog/router/catalog_routes";
 import { productDetailsRoutes } from "./features/product-details/router/product_details_routes";
@@ -18,6 +18,10 @@ import { kitsRoutes } from "./features/kits/router/kits_routes";
 import { suppliersRoutes } from "./features/suppliers/router/suppliers_routes";
 import { storePagesRoutes } from "@shop/shared/features/store-pages/router/store_pages_public_routes";
 import { StoreLayout } from "./layout/StoreLayout";
+
+const CollectionScreen = lazy(() =>
+  import("./views/CollectionRouteView").then((module) => ({ default: module.CollectionRouteView })),
+);
 
 export const storefrontRoutes: RouteObject[] = [
   {
@@ -63,10 +67,10 @@ function CollectionRoute() {
   if (collection === "Wishlist")
     return (
       <RequireSession>
-        <CollectionRouteView />
+        <CollectionScreen />
       </RequireSession>
     );
-  return <CollectionRouteView />;
+  return <CollectionScreen />;
 }
 
 export function createCustomerRouter() {

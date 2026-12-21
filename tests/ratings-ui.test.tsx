@@ -93,16 +93,16 @@ afterEach(async () => {
   await i18n.changeLanguage("en");
 });
 
-it("says a product has no reviews instead of printing a score", () => {
+it("says a product has no reviews instead of printing a score", async () => {
   mount("#/product/D101");
-  expect(screen.getByText("No reviews yet")).toBeTruthy();
+  expect(await screen.findByText("No reviews yet")).toBeTruthy();
   expect(
-    screen.getByText("No reviews yet. Reviews come from delivered orders."),
+    await screen.findByText("No reviews yet. Reviews come from delivered orders."),
   ).toBeTruthy();
   expect(screen.queryByText("Verified purchase")).toBeNull();
 });
 
-it("shows the average and the count on the card and the product page", () => {
+it("shows the average and the count on the card and the product page", async () => {
   const shop = delivered();
   const item = shop.orders[0].shipments![0].items[0];
   const rated = apply(shop, {
@@ -117,16 +117,16 @@ it("shows the average and the count on the card and the product page", () => {
   mount("#/product/D101");
   // The product page: the mean, the stars and the one review behind them.
   expect(screen.getAllByText("5.0").length).toBeGreaterThan(0);
-  expect(screen.getByText("1 reviews from delivered orders")).toBeTruthy();
-  expect(screen.getByText("وصل بسرعة")).toBeTruthy();
-  expect(screen.getByText(/Verified purchase/)).toBeTruthy();
+  expect(await screen.findByText("1 reviews from delivered orders")).toBeTruthy();
+  expect(await screen.findByText("وصل بسرعة")).toBeTruthy();
+  expect(await screen.findByText(/Verified purchase/)).toBeTruthy();
   // The same figure is on the card in the catalogue.
   cleanup();
   history.replaceState(null, "", "/#/Restorative");
   render(<Storefront />);
-  const card = screen.getByRole("link", { name: /Filtek/ }).closest("article")!;
-  expect(within(card).getByText("5.0")).toBeTruthy();
-  expect(within(card).getByText("(1)")).toBeTruthy();
+  const card = (await screen.findByRole("link", { name: /Filtek/ })).closest("article")!;
+  expect(await within(card).findByText("5.0")).toBeTruthy();
+  expect(await within(card).findByText("(1)")).toBeTruthy();
 });
 
 it("rates a delivered line from the order page, and the line then shows the rating", async () => {
@@ -135,14 +135,14 @@ it("rates a delivered line from the order page, and the line then shows the rati
   install(shop);
   mount("#/orders/" + id);
   fireEvent.click(await screen.findByRole("button", { name: "Rate this item" }));
-  const dialog = within(screen.getByRole("dialog"));
+  const dialog = within(await screen.findByRole("dialog"));
   fireEvent.click(dialog.getByRole("radio", { name: "4 stars" }));
   fireEvent.change(dialog.getByLabelText("Add a note (optional)"), {
     target: { value: "التغليف كان ممتاز" },
   });
   fireEvent.click(dialog.getByRole("button", { name: "Save review" }));
-  await waitFor(() =>
-    expect(screen.getByText("You rated this 4 out of 5")).toBeTruthy(),
+  await waitFor(async () =>
+    expect(await screen.findByText("You rated this 4 out of 5")).toBeTruthy(),
   );
   // It reached the store as a review of that line, and only that line.
   const saved = store.snapshot();
@@ -172,8 +172,8 @@ it("writes the average and the count in Arabic-Indic digits on an Arabic page", 
   mount("#/product/D101");
   // ٥٫٠ and (١): the Arabic decimal mark and Arabic-Indic digits, through the one formatter.
   expect(screen.getAllByText("٥٫٠").length).toBeGreaterThan(0);
-  expect(screen.getByText("(١)")).toBeTruthy();
-  expect(screen.getByText("١ مراجعة من طلبات تم توصيلها")).toBeTruthy();
+  expect(await screen.findByText("(١)")).toBeTruthy();
+  expect(await screen.findByText("١ مراجعة من طلبات تم توصيلها")).toBeTruthy();
 });
 
 it("offers no rating on a line that has not been delivered", async () => {

@@ -40,17 +40,17 @@ afterEach(async () => {
   await i18n.changeLanguage("en");
 });
 
-it("says a shelf is nearly empty on the card, and only when it is", () => {
+it("says a shelf is nearly empty on the card, and only when it is", async () => {
   const shop = seed();
   // D108 is the one listing the sample seed leaves with four on the shelf.
   const nearly = shop.products.find((product) => product.id === "D108")!;
   expect(lowStock(nearly.stock)).toBe(true);
   install(shop);
   mount("#/" + nearly.category);
-  const card = screen.getByRole("link", { name: new RegExp(nearly.name) }).closest(
+  const card = (await screen.findByRole("link", { name: new RegExp(nearly.name) })).closest(
     "article",
   )!;
-  expect(within(card).getByText("Fewer than 5 left")).toBeTruthy();
+  expect(await within(card).findByText("Fewer than 5 left")).toBeTruthy();
   // Only the listing that is nearly empty says so: the count on the page is the number of
   // published products in this category whose shelf holds fewer than five.
   const nearlyEmpty = shop.products.filter(
@@ -62,7 +62,7 @@ it("says a shelf is nearly empty on the card, and only when it is", () => {
   expect(screen.getAllByText("Fewer than 5 left")).toHaveLength(nearlyEmpty.length);
 });
 
-it("ranks a product inside its own category by the units it has sold", () => {
+it("ranks a product inside its own category by the units it has sold", async () => {
   const shop = seed();
   const category = shop.products.find((product) => product.id === "D101")!.category;
   // The category's own numbers decide the rank: the leader by sales is first.
@@ -81,7 +81,7 @@ it("ranks a product inside its own category by the units it has sold", () => {
   });
   install(parsed);
   mount("#/product/D101");
-  expect(screen.getByText("#1 in " + category)).toBeTruthy();
+  expect(await screen.findByText("#1 in " + category)).toBeTruthy();
 });
 
 it("prints the rank in Arabic-Indic digits on an Arabic page", async () => {
@@ -101,7 +101,7 @@ it("prints the rank in Arabic-Indic digits on an Arabic page", async () => {
   expect(rank.textContent).not.toMatch(/[0-9]/);
 });
 
-it("prints no rank for a product that has sold nothing", () => {
+it("prints no rank for a product that has sold nothing", async () => {
   const shop = seed();
   // Nothing sold, so there is no rank to print.
   shop.products = shop.products.map((product) =>

@@ -50,49 +50,49 @@ function mount(app: ReactNode) {
   history.replaceState(null, "", "/");
   render(app);
 }
-const click = (name: string | RegExp) =>
-  fireEvent.click(screen.getByRole("button", { name }));
-const fill = (name: string, value: string) =>
-  fireEvent.change(screen.getByLabelText(name), { target: { value } });
+const click = async (name: string | RegExp) =>
+  fireEvent.click(await screen.findByRole("button", { name }));
+const fill = async (name: string, value: string) =>
+  fireEvent.change(await screen.findByLabelText(name), { target: { value } });
 async function startProduct() {
-  click("Add product");
-  fill("Product name", "Custom dental kit");
-  fill("Brand", "Dentora");
-  fill("Price (EGP)", "115.55");
+  await click("Add product");
+  await fill("Product name", "Custom dental kit");
+  await fill("Brand", "Dentora");
+  await fill("Price (EGP)", "115.55");
   await uploadPhoto();
 }
 it("configures a supplier option through review, storefront and checkout", async () => {
   mount(<Supplier />);
   await startProduct();
-  fill("Category", "Disposables");
-  click("Glove size");
-  fill("Values", "S, M, XL");
-  fill("Default selection", "XL");
-  click("Submit for review");
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await fill("Category", "Disposables");
+  await click("Glove size");
+  await fill("Values", "S, M, XL");
+  await fill("Default selection", "XL");
+  await click("Submit for review");
+  await waitFor(async () => expect(screen.queryByRole("dialog")).toBeNull());
   const product = store.snapshot().products[0];
   expect(product.status).toBe("Pending");
   expect(defaults(product)).toEqual({ "Glove size": "XL" });
   mount(<Admin />);
-  click(/^Reviews/);
+  await click(/^Reviews/);
   const row = screen
     .getByText("Custom dental kit")
     .closest(".record") as HTMLElement;
   expect(row.textContent).toContain("S / M / XL");
-  fireEvent.click(within(row).getByText("Approve"));
+  fireEvent.click(await within(row).findByText("Approve"));
   mountAt("/#/product/" + product.id, <Storefront />);
-  expect(screen.getByRole("radio", { name: "XL", checked: true })).toBeTruthy();
+  expect(await screen.findByRole("radio", { name: "XL", checked: true })).toBeTruthy();
   expect(screen.queryByRole("radio", { name: "L" })).toBeNull();
   fireEvent.click(
-    within(screen.getByRole("region", { name: "Product details" })).getByText(
+    within(await screen.findByRole("region", { name: "Product details" })).getByText(
       "Add to cart",
     ),
   );
-  click("Checkout");
-  fill("Recipient name", "Test buyer");
-  fill("Phone number", "01000000000");
-  fill("Street, building and apartment", "25 Sample Street");
-  click("Place demo order");
+  await click("Checkout");
+  await fill("Recipient name", "Test buyer");
+  await fill("Phone number", "01000000000");
+  await fill("Street, building and apartment", "25 Sample Street");
+  await click("Place demo order");
   const entry = salesReport(store.snapshot(), "supplier").orders[0];
   expect(entry.items).toHaveLength(1);
   expect(entry.items[0]).toMatchObject({
@@ -104,26 +104,26 @@ it("configures a supplier option through review, storefront and checkout", async
 it("supports custom options, Arabic values and removes choices on edit", async () => {
   mount(<Admin />);
   await startProduct();
-  click("Custom option");
-  fill("Option name", "نوع العبوة");
-  fill("Values", "صغير، كبير");
-  fill("Default selection", "كبير");
-  click("Publish product");
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await click("Custom option");
+  await fill("Option name", "نوع العبوة");
+  await fill("Values", "صغير، كبير");
+  await fill("Default selection", "كبير");
+  await click("Publish product");
+  await waitFor(async () => expect(screen.queryByRole("dialog")).toBeNull());
   expect(defaults(store.snapshot().products[0])).toEqual({
     "نوع العبوة": "كبير",
   });
   fireEvent.click(
     within(
-      screen.getByText("Custom dental kit").closest(".record") as HTMLElement,
+      (await screen.findByText("Custom dental kit")).closest(".record") as HTMLElement,
     ).getByText("Edit"),
   );
-  click("Remove نوع العبوة");
-  click("Save changes");
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await click("Remove نوع العبوة");
+  await click("Save changes");
+  await waitFor(async () => expect(screen.queryByRole("dialog")).toBeNull());
   expect(defaults(store.snapshot().products[0])).toEqual({});
 });
-it("prevents empty, repeated or invalid options", () => {
+it("prevents empty, repeated or invalid options", async () => {
   const group = { name: "Shade", values: ["A1", "A2"], initial: "A2" };
   for (const rows of [
     [group, group],
@@ -135,7 +135,7 @@ it("prevents empty, repeated or invalid options", () => {
     expect(optionGroupsSchema.safeParse(rows).success).toBe(false);
   }
 });
-it("freezes legacy cart options before switching the default", () => {
+it("freezes legacy cart options before switching the default", async () => {
   const shop = seed();
   const product = shop.products.find((p) => p.id === "D103")!;
   const changed = apply(shop, {
@@ -177,12 +177,12 @@ it("accepts a dropped image, saves its preview and uses it on the product page",
   const data = "data:image/webp;base64,ZmFrZQ==";
   vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(data);
   mount(<Admin />);
-  click("Add product");
-  fill("Product name", "Custom dental kit");
-  fill("Brand", "Dentora");
-  fill("Price (EGP)", "115.55");
+  await click("Add product");
+  await fill("Product name", "Custom dental kit");
+  await fill("Brand", "Dentora");
+  await fill("Price (EGP)", "115.55");
   const file = new File(["test"], "item.png", { type: "image/png" });
-  const zone = screen.getByRole("button", { name: /Upload a photo/ });
+  const zone = await screen.findByRole("button", { name: /Upload a photo/ });
   fireEvent.dragOver(zone);
   expect(zone.classList.contains("dragging")).toBe(true);
   fireEvent.drop(zone, { dataTransfer: { files: [file] } });
@@ -190,8 +190,8 @@ it("accepts a dropped image, saves its preview and uses it on the product page",
   // The full size is capped at 1200px on its long edge, so a 2000x1600 upload is drawn 1200x960.
   expect(drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 1200, 960);
   expect(close).toHaveBeenCalled();
-  click("Publish product");
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await click("Publish product");
+  await waitFor(async () => expect(screen.queryByRole("dialog")).toBeNull());
   const product = shopSchema.parse(
     JSON.parse(localStorage.getItem("dentora.demo.v1")!),
   ).products[0];
@@ -204,15 +204,15 @@ it("accepts a dropped image, saves its preview and uses it on the product page",
 });
 it("rejects invalid, corrupt and oversized uploads without losing the current photo", async () => {
   mount(<Admin />);
-  click("Add product");
-  fireEvent.change(screen.getByLabelText("Upload image"), {
+  await click("Add product");
+  fireEvent.change(await screen.findByLabelText("Upload image"), {
     target: {
       files: [new File(["<svg/>"], "x.svg", { type: "image/svg+xml" })],
     },
   });
   expect(await screen.findByRole("alert")).toBeTruthy();
   // The sample grid is gone: a rejected upload leaves the field empty rather than falling back.
-  expect(screen.getByText("Upload a photo")).toBeTruthy();
+  expect(await screen.findByText("Upload a photo")).toBeTruthy();
   const decode = vi.fn().mockRejectedValue(new Error("Bad data"));
   vi.stubGlobal("createImageBitmap", decode);
   await expect(
@@ -225,7 +225,7 @@ it("rejects invalid, corrupt and oversized uploads without losing the current ph
     encodePhoto(new File(["bad"], "bad.png", { type: "image/png" })),
   ).rejects.toThrow();
 });
-it("reports only the supplier share of mixed orders and uses snapshot prices and ownership", () => {
+it("reports only the supplier share of mixed orders and uses snapshot prices and ownership", async () => {
   const shop = seed();
   const date = { start: "2026-12-18", end: "2026-12-18" };
   const product = shop.products.find((p) => p.id === "D102")!;
@@ -244,53 +244,58 @@ it("reports only the supplier share of mixed orders and uses snapshot prices and
   product.owner = "supplier";
   expect(salesReport(shop, "supplier", date).gross).toBe(245000);
 });
-it("shows a filterable grid and updates delivered totals from the order action", () => {
+it("shows a filterable grid and updates delivered totals from the order action", async () => {
   mount(<Admin />);
-  click("Orders");
-  const grid = document.querySelector(".order-grid")!;
+  await click("Orders");
+  // The board is its own screen, so the grid arrives with it.
+  const grid = await waitFor(() => {
+    const node = document.querySelector(".order-grid");
+    if (!node) throw new Error("the order board is not on screen yet");
+    return node as HTMLElement;
+  });
   expect(grid.querySelectorAll(".order")).toHaveLength(6);
-  click(/^Shipped/);
-  expect(grid.querySelectorAll(".order")).toHaveLength(2);
+  await click(/^Shipped/);
+  await waitFor(() => expect(grid.querySelectorAll(".order")).toHaveLength(2));
   const before = salesReport(store.snapshot(), "admin");
   fireEvent.click(screen.getAllByText("Mark as delivered")[0]);
-  expect(grid.querySelectorAll(".order")).toHaveLength(1);
+  await waitFor(() => expect(grid.querySelectorAll(".order")).toHaveLength(1));
   const after = salesReport(store.snapshot(), "admin");
   expect(after.gross).toBe(before.gross);
   expect(after.amounts.Delivered - before.amounts.Delivered).toBe(156000);
 });
-it("filters sales and preserves the selected view in Arabic and English", () => {
+it("filters sales and preserves the selected view in Arabic and English", async () => {
   mount(<Supplier />);
-  click("Accounting");
-  fill("From", "2026-12-18");
+  await click("Accounting");
+  await fill("From", "2026-12-18");
   expect(screen.queryByText(/Nitrile Examination Gloves/)).toBeNull();
-  click("By order");
-  expect(screen.getByText("Order #1048")).toBeTruthy();
-  click("العربية");
+  await click("By order");
+  expect(await screen.findByText("Order #1048")).toBeTruthy();
+  await click("العربية");
   expect(document.documentElement.dir).toBe("rtl");
-  expect(screen.getByText("طلب #1048")).toBeTruthy();
-  fill("الحالة", "Delivered");
+  expect(await screen.findByText("طلب #1048")).toBeTruthy();
+  await fill("الحالة", "Delivered");
   // The empty report is the shared empty panel now, with the clear action beside the copy.
   expect(
-    screen.getByText("لا توجد مبيعات تطابق عوامل التصفية."),
+    await screen.findByText("لا توجد مبيعات تطابق عوامل التصفية."),
   ).toBeTruthy();
   // Both the filter row and the empty panel offer the clear action; either one resets the range.
   fireEvent.click(
     screen.getAllByRole("button", { name: "مسح عوامل التصفية" })[0],
   );
   mount(<Admin />);
-  click("الطلبات");
+  await click("الطلبات");
   expect(document.querySelector(".order-grid")?.textContent).toContain(
     "قيد التجهيز",
   );
-  click("المنتجات");
-  click("إضافة منتج");
-  expect(screen.getByLabelText("رفع صورة")).toBeTruthy();
-  click("إغلاق");
-  click("English");
+  await click("المنتجات");
+  await click("إضافة منتج");
+  expect(await screen.findByLabelText("رفع صورة")).toBeTruthy();
+  await click("إغلاق");
+  await click("English");
   expect(document.documentElement.dir).toBe("ltr");
 });
 
-it("opens stale options for review instead of carrying their quantity into quick add", () => {
+it("opens stale options for review instead of carrying their quantity into quick add", async () => {
   const product = store.snapshot().products.find((p) => p.id === "D103")!;
   store.send(
     {
@@ -308,22 +313,22 @@ it("opens stale options for review instead of carrying their quantity into quick
     .getAllByText("Nitrile Examination Gloves • 100")
     .map((element) => element.closest("article")!)
     .find((article) => within(article).queryByText("View cart"))!;
-  fireEvent.click(within(card).getByText("View cart"));
+  fireEvent.click(await within(card).findByText("View cart"));
   expect(
-    within(screen.getByRole("dialog")).getByText("Product unavailable"),
+    within(await screen.findByRole("dialog")).getByText("Product unavailable"),
   ).toBeTruthy();
   expect(
     store.snapshot().cart.filter((line) => line.id === "D103"),
   ).toHaveLength(1);
-  click("Remove");
-  click("Close");
-  fireEvent.click(within(card).getByText("Add to cart"));
+  await click("Remove");
+  await click("Close");
+  fireEvent.click(await within(card).findByText("Add to cart"));
   // A cart line is keyed by the offer the customer picked, so it carries that offer's id.
   expect(store.snapshot().cart.filter((line) => line.id === "D103")).toEqual([
     { id: "D103", quantity: 1, options: {}, offerId: "D103@kelancare-supply", packSize: undefined },
   ]);
 });
-it("prefers the selected color to a sample product specification", () => {
+it("prefers the selected color to a sample product specification", async () => {
   const p = store.snapshot().products.find((p) => p.id === "D103")!;
   store.send(
     {
@@ -341,12 +346,12 @@ it("prefers the selected color to a sample product specification", () => {
     store.snapshot(),
   );
   mountAt("/#/product/D103", <Storefront />);
-  fireEvent.click(screen.getByRole("radio", { name: "Pink" }));
-  const specs = screen.getByText("Specifications").closest("section")!;
-  expect(within(specs).getByText("Pink")).toBeTruthy();
+  fireEvent.click(await screen.findByRole("radio", { name: "Pink" }));
+  const specs = (await screen.findByText("Specifications")).closest("section")!;
+  expect(await within(specs).findByText("Pink")).toBeTruthy();
   expect(within(specs).queryByText("Blue")).toBeNull();
 });
-it("keeps the last saved catalog when photo storage is full", () => {
+it("keeps the last saved catalog when photo storage is full", async () => {
   const shop = store.snapshot();
   vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
     throw new DOMException("Full", "QuotaExceededError");
@@ -371,13 +376,13 @@ it("filters the product list from an overview metric card, across owners", async
     .products.filter((product) => product.status === "Published").length;
   const all = store.snapshot().products.length;
   expect(published).toBeLessThan(all);
-  await waitFor(() =>
-    expect(screen.getByRole("button", { name: /^Published/ })).toBeTruthy(),
+  await waitFor(async () =>
+    expect(await screen.findByRole("button", { name: /^Published/ })).toBeTruthy(),
   );
-  fireEvent.click(screen.getByRole("button", { name: /^Published/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /^Published/ }));
   // The status filter is the app's own dropdown: it shows the value it holds.
-  await waitFor(() =>
-    expect(screen.getByRole("combobox", { name: "Status" }).textContent).toContain(
+  await waitFor(async () =>
+    expect((await screen.findByRole("combobox", { name: "Status" })).textContent).toContain(
       "Published",
     ),
   );
@@ -392,9 +397,9 @@ it("filters the product list from an overview metric card, across owners", async
 
 it("keeps a paused supplier's pending product read-only on the reviews screen", async () => {
   mount(<Admin />);
-  click("Settings");
+  await click("Settings");
   fireEvent.click(
-    screen.getByRole("switch", { name: "Allow supplier submissions" }),
+    await screen.findByRole("switch", { name: "Allow supplier submissions" }),
   );
   const pending = store
     .snapshot()
@@ -403,10 +408,11 @@ it("keeps a paused supplier's pending product read-only on the reviews screen", 
     );
   expect(pending).toBeTruthy();
   mount(<Supplier />);
-  click(/^Reviews/);
-  const row = await waitFor(
-    () => screen.getByText(pending!.id).closest(".record") as HTMLElement,
-  );
+  await click(/^Reviews/);
+  const row = await waitFor(async () => {
+    const cell = await screen.findByText(pending!.id);
+    return cell.closest(".record") as HTMLElement;
+  });
   expect(within(row).queryByRole("button", { name: "Edit" })).toBeNull();
   expect(row.textContent).toContain("—");
 });
@@ -419,7 +425,7 @@ it("keeps the admin overview on all owners and opens all products from View all"
     .products.filter((product) => product.owner === "supplier").length;
   expect(supplierOwned).toBeGreaterThan(0);
   // Recent products on the overview shows every owner, not just the admin's own.
-  await waitFor(() =>
+  await waitFor(async () =>
     expect(document.querySelectorAll(".record").length).toBeGreaterThan(0),
   );
   // Each row names its own supplier, not one fixed seller.
@@ -437,12 +443,12 @@ it("keeps the admin overview on all owners and opens all products from View all"
     ),
   ).toBe(true);
   // Visiting the products screen leaves its owner filter behind; the overview ignores it.
-  click("Products");
-  await waitFor(() =>
+  await click("Products");
+  await waitFor(async () =>
     expect(document.querySelectorAll(".record").length).toBeGreaterThan(0),
   );
-  click("Overview");
-  await waitFor(() =>
+  await click("Overview");
+  await waitFor(async () =>
     expect(
       [...document.querySelectorAll(".record")].some((row) =>
         row.textContent?.includes(
@@ -452,16 +458,16 @@ it("keeps the admin overview on all owners and opens all products from View all"
     ).toBe(true),
   );
   // View all opens the products screen with every owner selected.
-  click("View all");
-  await waitFor(() =>
-    expect(screen.getByRole("button", { name: /All products/ })).toBeTruthy(),
+  await click("View all");
+  await waitFor(async () =>
+    expect(await screen.findByRole("button", { name: /All products/ })).toBeTruthy(),
   );
   expect(
     screen
       .getByRole("button", { name: /All products/ })
       .getAttribute("aria-pressed"),
   ).toBe("true");
-  await waitFor(() =>
+  await waitFor(async () =>
     expect(
       [...document.querySelectorAll(".record")].filter((row) =>
         row.querySelector(".pill"),
@@ -470,17 +476,17 @@ it("keeps the admin overview on all owners and opens all products from View all"
   );
 });
 
-it("shows a damaged saved snapshot next to the migration queue in admin settings", () => {
+it("shows a damaged saved snapshot next to the migration queue in admin settings", async () => {
   mount(<Admin />);
-  click("Settings");
+  await click("Settings");
   expect(screen.queryByText("Damaged saved data")).toBeNull();
   // What the session reports after the store kept an unreadable payload under shop.broken.
   useShopStore.setState({ damaged: "kept" });
   mount(<Admin />);
-  click("Settings");
-  expect(screen.getByText("Damaged saved data")).toBeTruthy();
+  await click("Settings");
+  expect(await screen.findByText("Damaged saved data")).toBeTruthy();
   expect(
-    screen.getByText(/kept under the shop\.broken key/),
+    await screen.findByText(/kept under the shop\.broken key/),
   ).toBeTruthy();
   useShopStore.setState({ damaged: null });
 });

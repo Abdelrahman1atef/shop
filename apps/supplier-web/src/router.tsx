@@ -6,9 +6,16 @@ import { productsRoutes } from "@shop/shared/features/products/router/products_r
 import { accountingRoutes } from "@shop/shared/features/accounting/router/accounting_routes";
 import { SupplierWorkspaceLayout } from "./layout/WorkspaceLayout";
 import { OverviewView } from "@shop/shared/features/products/presentation/views/OverviewView";
-import { ReviewsView } from "@shop/shared/features/reviews/presentation/views/ReviewsView";
 import { ProductListSection } from "@shop/shared/features/products/presentation/sections/ProductListSection";
-import { SupplierCategoriesView } from "./views/SupplierCategoriesView";
+import { lazy } from "react";
+
+const ReviewsScreen = lazy(() =>
+  import("@shop/shared/features/reviews/presentation/views/ReviewsView").then((module) => ({ default: module.ReviewsView })),
+);
+
+const SupplierCategoriesScreen = lazy(() =>
+  import("./views/SupplierCategoriesView").then((module) => ({ default: module.SupplierCategoriesView })),
+);
 
 export const supplierRoutes: RouteObject[] = [
   {
@@ -25,7 +32,7 @@ export const supplierRoutes: RouteObject[] = [
           {
             path: routeNames.supplier.reviews,
             element: (
-              <ReviewsView
+              <ReviewsScreen
                 role="supplier"
                 productsSection={(paused) => (
                   <ProductListSection
@@ -41,7 +48,7 @@ export const supplierRoutes: RouteObject[] = [
           },
           {
             path: routeNames.supplier.categories,
-            element: <SupplierCategoriesView />,
+            element: <SupplierCategoriesScreen />,
           },
           { path: "*", element: <OverviewView role="supplier" /> },
         ],

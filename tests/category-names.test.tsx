@@ -32,13 +32,13 @@ afterEach(async () => {
   await i18n.changeLanguage("en");
 });
 
-it("names a category once in the admin, in the language being read", () => {
+it("names a category once in the admin, in the language being read", async () => {
   const category = seed().categories[0]!;
   history.replaceState(null, "", "/#/categories");
   signInFor(Admin);
   render(<Admin />);
   // English first: the Latin name, and no Arabic line under it.
-  const english = screen.getByRole("heading", { name: category.name }).closest(
+  const english = (await screen.findByRole("heading", { name: category.name })).closest(
     "article",
   )!;
   expect(within(english).queryByText(category.ar)).toBeNull();
@@ -51,7 +51,7 @@ it("shows the Arabic name alone on an Arabic category card", async () => {
   history.replaceState(null, "", "/#/categories");
   signInFor(Admin);
   render(<Admin />);
-  const arabic = screen.getByRole("heading", { name: category.ar }).closest(
+  const arabic = (await screen.findByRole("heading", { name: category.ar })).closest(
     "article",
   )!;
   // The Latin name is nowhere on the card: no subtitle, no second line.
@@ -64,15 +64,15 @@ it("names the storefront's category rows and the catalogue's facets once each", 
   history.replaceState(null, "", "/#/");
   render(<Storefront />);
   // The home page's category row: the Arabic name, and no Latin line under the tile.
-  const tile = screen.getByRole("button", { name: seed().categories[0]!.ar });
+  const tile = await screen.findByRole("button", { name: seed().categories[0]!.ar });
   expect(tile.textContent).not.toContain(seed().categories[0]!.name);
   cleanup();
   // The catalogue's own category facet, opened from the toolbar.
   history.replaceState(null, "", "/#/Shop all");
   render(<Storefront />);
-  fireEvent.click(screen.getByRole("button", { name: /الفلاتر/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /الفلاتر/ }));
   const facet = within(
-    screen.getByRole("button", { name: /^القسم/ }).closest("section")!,
+    (await screen.findByRole("button", { name: /^القسم/ })).closest("section")!,
   );
   // The option carries its count beside the name, so match on the name it starts with.
   const option = facet.getByRole("radio", {

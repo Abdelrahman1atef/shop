@@ -17,10 +17,10 @@ import { signInAs } from "./session";
  * on any order is the job the admin board already does.
  */
 
-const click = (name: string | RegExp) =>
-  fireEvent.click(screen.getByRole("button", { name }));
-const fill = (name: string, value: string) =>
-  fireEvent.change(screen.getByLabelText(name), { target: { value } });
+const click = async (name: string | RegExp) =>
+  fireEvent.click(await screen.findByRole("button", { name }));
+const fill = async (name: string, value: string) =>
+  fireEvent.change(await screen.findByLabelText(name), { target: { value } });
 
 beforeEach(() => {
   history.replaceState(null, "", "/");
@@ -62,47 +62,47 @@ function orderForAnotherClinic() {
 }
 
 /** Places one order for the signed-in customer and returns its id. */
-function placeOrder() {
+async function placeOrder() {
   render(<Storefront />);
-  click("Cart 2");
-  click("Checkout");
-  fill("Recipient name", "Nile Smile");
-  fill("Phone number", seededPeople.customer.phone!);
-  fill("Street, building and apartment", "12 El Nasr Street");
-  click("Place demo order");
+  await click("Cart 2");
+  await click("Checkout");
+  await fill("Recipient name", "Nile Smile");
+  await fill("Phone number", seededPeople.customer.phone!);
+  await fill("Street, building and apartment", "12 El Nasr Street");
+  await click("Place demo order");
   const order = store.snapshot().orders[0]!;
   expect(order.placedBy?.phone).toBe(seededPeople.customer.phone);
   return order.id;
 }
 
-it("AUTH-OWNERSHIP sends a guest from the orders to the sign-in screen and back to them", () => {
+it("AUTH-OWNERSHIP sends a guest from the orders to the sign-in screen and back to them", async () => {
   history.replaceState(null, "", "/#/orders");
   render(<Storefront />);
-  expect(screen.getByRole("heading", { name: "Log in or sign up" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Log in or sign up" })).toBeTruthy();
 
-  click("Continue as " + seededPeople.customer.name);
+  await click("Continue as " + seededPeople.customer.name);
   expect(location.hash).toBe("#/orders");
-  expect(screen.getByRole("heading", { name: "My orders" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "My orders" })).toBeTruthy();
 });
 
-it("AUTH-OWNERSHIP puts the admin sign-in screen in front of an admin route", () => {
+it("AUTH-OWNERSHIP puts the admin sign-in screen in front of an admin route", async () => {
   history.replaceState(null, "", "/#/orders");
   render(<Admin />);
   // The gate stands in front of the router: the order board is not mounted behind it, and the
   // only thing on the screen is the one sign-in screen.
-  expect(screen.getByRole("heading", { name: "Log in or sign up" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Log in or sign up" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Orders" })).toBeNull();
   expect(screen.queryByRole("heading", { name: "Orders" })).toBeNull();
 
   // The debug action is what opens the route the person asked for.
-  click("Continue as " + seededPeople.admin.name);
-  expect(screen.getByRole("button", { name: "Orders" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
+  await click("Continue as " + seededPeople.admin.name);
+  expect(await screen.findByRole("button", { name: "Orders" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Sign out" })).toBeTruthy();
 });
 
-it("AUTH-OWNERSHIP shows a signed-in person their own orders and not another clinic's", () => {
+it("AUTH-OWNERSHIP shows a signed-in person their own orders and not another clinic's", async () => {
   signInAs("customer");
-  const id = placeOrder();
+  const id = await placeOrder();
   // An order carrying another clinic's number: it is not this person's, so it is not in their list.
   const other = orderForAnotherClinic();
   expect(other).not.toBe(id);
@@ -110,22 +110,22 @@ it("AUTH-OWNERSHIP shows a signed-in person their own orders and not another cli
   cleanup();
   history.replaceState(null, "", "/#/orders");
   render(<Storefront />);
-  expect(screen.getByText("Order #" + id)).toBeTruthy();
+  expect(await screen.findByText("Order #" + id)).toBeTruthy();
   expect(screen.queryByText("Order #" + other)).toBeNull();
 });
 
-it("AUTH-OWNERSHIP refuses another account's order on the screen, with a sentence", () => {
+it("AUTH-OWNERSHIP refuses another account's order on the screen, with a sentence", async () => {
   signInAs("customer");
   const other = orderForAnotherClinic();
   history.replaceState(null, "", "/#/orders/" + other);
   render(<Storefront />);
-  expect(screen.getByText("This order belongs to another account.")).toBeTruthy();
+  expect(await screen.findByText("This order belongs to another account.")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Cancel order" })).toBeNull();
 });
 
-it("AUTH-OWNERSHIP refuses to cancel someone else's order, and an admin still can", () => {
+it("AUTH-OWNERSHIP refuses to cancel someone else's order, and an admin still can", async () => {
   signInAs("customer");
-  const id = placeOrder();
+  const id = await placeOrder();
   const date = new Date().toISOString();
 
   // The person's own order, asked for by another number: refused in the command itself.
