@@ -16,9 +16,14 @@ export type OrderActor = { phone?: string; admin?: boolean };
 export function ownsOrder(order: Order, actor: OrderActor | undefined): boolean {
   if (!actor) return false;
   if (actor.admin) return true;
+  const carried = [order.delivery?.phone, order.placedBy?.phone].filter(
+    (value): value is string => !!value,
+  );
+  // A record that carries no number at all predates the rule: there is nothing to compare it
+  // with, so it stays with the person using the app instead of vanishing from their orders. A
+  // guest still has no actor, so this never opens a record to someone who is not signed in.
+  if (!carried.length) return true;
   const phone = actor.phone ? phoneKey(actor.phone) : "";
   if (!phone) return false;
-  return [order.delivery?.phone, order.placedBy?.phone].some(
-    (carried) => !!carried && phoneKey(carried) === phone,
-  );
+  return carried.some((value) => phoneKey(value) === phone);
 }

@@ -99,6 +99,7 @@ it("AUTH-SHELL places the guest's own order once they sign in, and records who p
     id: seededPeople.customer.id,
     name: seededPeople.customer.name,
     ar: seededPeople.customer.ar,
+    phone: seededPeople.customer.phone,
   });
   expect(store.snapshot().cart).toHaveLength(0);
   expect(location.hash).toBe("#/orders/" + order.id);
