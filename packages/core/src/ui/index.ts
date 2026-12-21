@@ -1,3 +1,4 @@
+export { createLazyRoute } from "@shop/web-core/react";
 export { Announcement } from "./Announcement";
 export { AppButton } from "./AppButton";
 export { Button, type ButtonSize, type ButtonVariant } from "./Button";
@@ -25,5 +26,6 @@ export {
   SkeletonRows,
   SkeletonText,
 } from "./Skeleton";
+export { RouteFallback } from "./RouteFallback";
 export { StatePanel, type StateTone } from "./StatePanel";
 export { useLoading } from "./useLoading";

@@ -14,6 +14,8 @@ import {
   Truck,
   Users,
 } from "lucide-react";
+import { Suspense } from "react";
+import { RouteFallback } from "@shop/core/ui";
 import { Outlet } from "react-router";
 import { WorkspaceShell } from "@shop/shared/presentation/widgets/WorkspaceShell";
 import { useShop } from "@shop/shared/state/use_shop";
@@ -44,7 +46,9 @@ export function AdminWorkspaceLayout() {
         { path: routeNames.admin.settings, label: "Settings", icon: Settings2 },
       ]}
     >
-      <Outlet />
+      <Suspense fallback={<RouteFallback />}>
+        <Outlet />
+      </Suspense>
     </WorkspaceShell>
   );
 }

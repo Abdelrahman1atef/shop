@@ -1,16 +1,26 @@
 import type { RouteObject } from "react-router";
-import { OrdersView } from "../presentation/views/OrdersView";
-import { OrderDetailView } from "../presentation/views/OrderDetailView";
-import { OrderBoardView } from "../presentation/views/OrderBoardView";
+import { lazy } from "react";
 import { routeNames } from "@shop/core/router/route_names";
 import { RequireSession } from "../../../presentation/widgets/RequireSession";
+
+const OrdersScreen = lazy(() =>
+  import("../presentation/views/OrdersView").then((module) => ({ default: module.OrdersView })),
+);
+
+const OrderDetailScreen = lazy(() =>
+  import("../presentation/views/OrderDetailView").then((module) => ({ default: module.OrderDetailView })),
+);
+
+const OrderBoardScreen = lazy(() =>
+  import("../presentation/views/OrderBoardView").then((module) => ({ default: module.OrderBoardView })),
+);
 
 export const ordersRoutes: RouteObject[] = [
   {
     path: "orders",
     element: (
       <RequireSession>
-        <OrdersView />
+        <OrdersScreen />
       </RequireSession>
     ),
   },
@@ -18,7 +28,7 @@ export const ordersRoutes: RouteObject[] = [
     path: "orders/:id",
     element: (
       <RequireSession>
-        <OrderDetailView />
+        <OrderDetailScreen />
       </RequireSession>
     ),
   },
@@ -26,5 +36,5 @@ export const ordersRoutes: RouteObject[] = [
 
 /** Admin order board: same feature, management view. */
 export const orderBoardRoutes: RouteObject[] = [
-  { path: routeNames.admin.orders, element: <OrderBoardView /> },
+  { path: routeNames.admin.orders, element: <OrderBoardScreen /> },
 ];

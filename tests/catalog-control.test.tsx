@@ -38,11 +38,11 @@ function mount(App: typeof Admin) {
       <App />
   );
 }
-function click(name: string | RegExp) {
-  fireEvent.click(screen.getByRole("button", { name }));
+async function click(name: string | RegExp) {
+  fireEvent.click(await screen.findByRole("button", { name }));
 }
-function fill(name: string, value: string) {
-  fireEvent.change(screen.getByRole("textbox", { name }), {
+async function fill(name: string, value: string) {
+  fireEvent.change(await screen.findByRole("textbox", { name }), {
     target: { value },
   });
 }
@@ -50,8 +50,8 @@ function fill(name: string, value: string) {
  * Chooses a value from either kind of dropdown the apps have: a native select in
  * an editor, or the app's own combobox, which is opened and then pressed.
  */
-function choose(name: string, value: string) {
-  const control = screen.getByRole("combobox", { name });
+async function choose(name: string, value: string) {
+  const control = await screen.findByRole("combobox", { name });
   if (control.tagName === "SELECT") {
     fireEvent.change(control, { target: { value } });
     return;
@@ -71,21 +71,21 @@ function review(name: string) {
     ),
   );
 }
-function editCategory(name: string) {
-  const card = screen.getByRole("heading", { name }).closest("article")!;
-  fireEvent.click(within(card).getByRole("button", { name: "Edit" }));
+async function editCategory(name: string) {
+  const card = (await screen.findByRole("heading", { name })).closest("article")!;
+  fireEvent.click(await within(card).findByRole("button", { name: "Edit" }));
 }
 
 it("approves supplier categories before use in both editors, storefront search, details and direct navigation", async () => {
   mount(Supplier);
-  click("Categories");
-  click("Add category");
-  fill("English name", "Rotary care");
-  fill("Arabic name", "عناية دوّارة");
-  choose("Product option template", "Endodontics");
+  await click("Categories");
+  await click("Add category");
+  await fill("English name", "Rotary care");
+  await fill("Arabic name", "عناية دوّارة");
+  await choose("Product option template", "Endodontics");
   await uploadPhoto();
-  click("Submit for review");
-  await waitFor(() => expect(store.snapshot().proposals).toHaveLength(1));
+  await click("Submit for review");
+  await waitFor(async () => expect(store.snapshot().proposals).toHaveLength(1));
   expect(store.snapshot().categories).toHaveLength(8);
   expect(
     shopSchema.parse(JSON.parse(localStorage.getItem("dentora.demo.v1")!))
@@ -94,7 +94,7 @@ it("approves supplier categories before use in both editors, storefront search, 
   mount(Storefront);
   expect(screen.queryByText("Rotary care")).toBeNull();
   mount(Admin);
-  click(/^Reviews/);
+  await click(/^Reviews/);
   review("Approve");
   expect(store.snapshot().proposals).toHaveLength(0);
   const created = store.snapshot().categories.at(-1)!;
@@ -107,46 +107,46 @@ it("approves supplier categories before use in both editors, storefront search, 
   for (const App of [Supplier, Admin]) {
     history.replaceState(null, "", "/");
     mount(App);
-    click("Add product");
-    choose("Category", created.id);
-    expect(screen.getByRole("button", { name: "File length" })).toBeTruthy();
+    await click("Add product");
+    await choose("Category", created.id);
+    expect(await screen.findByRole("button", { name: "File length" })).toBeTruthy();
   }
-  fill("Product name", "Special kit");
-  fill("Brand", "Example");
-  fill("Price (EGP)", "55");
+  await fill("Product name", "Special kit");
+  await fill("Brand", "Example");
+  await fill("Price (EGP)", "55");
   await uploadPhoto();
-  click("File length");
-  click("Publish product");
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await click("File length");
+  await click("Publish product");
+  await waitFor(async () => expect(screen.queryByRole("dialog")).toBeNull());
   mount(Storefront);
-  click("Rotary care");
+  await click("Rotary care");
   expect(location.hash).toBe("#/" + created.id);
   mount(Storefront);
-  expect(screen.getByRole("heading", { level: 1 }).textContent).toContain(
+  expect((await screen.findByRole("heading", { level: 1 })).textContent).toContain(
     "Rotary care",
   );
-  fireEvent.click(screen.getByRole("link", { name: "Example Special kit" }));
+  fireEvent.click(await screen.findByRole("link", { name: "Example Special kit" }));
   expect(
-    screen.getByRole("radio", { name: "25 mm", checked: true }),
+    await screen.findByRole("radio", { name: "25 mm", checked: true }),
   ).toBeTruthy();
-  click("العربية");
-  expect(screen.getByRole("button", { name: "عناية دوّارة" })).toBeTruthy();
-  click("English");
-  fireEvent.change(screen.getByLabelText("Search products"), {
+  await click("العربية");
+  expect(await screen.findByRole("button", { name: "عناية دوّارة" })).toBeTruthy();
+  await click("English");
+  fireEvent.change(await screen.findByLabelText("Search products"), {
     target: { value: "عناية دوّارة" },
   });
-  click("Search");
-  expect(screen.getByText("Special kit")).toBeTruthy();
+  await click("Search");
+  expect(await screen.findByText("Special kit")).toBeTruthy();
 }, 45000);
 
 it("renames, reorders and removes a category from navigation without unpublishing products", async () => {
   mount(Admin);
-  click("Categories");
-  click("Move earlier Instruments");
-  editCategory("Instruments");
-  fill("English name", "Manual tools");
-  click("Save category");
-  await waitFor(() =>
+  await click("Categories");
+  await click("Move earlier Instruments");
+  await editCategory("Instruments");
+  await fill("English name", "Manual tools");
+  await click("Save category");
+  await waitFor(async () =>
     expect(store.snapshot().categories[0].name).toBe("Manual tools"),
   );
   history.replaceState(null, "", "/");
@@ -154,24 +154,24 @@ it("renames, reorders and removes a category from navigation without unpublishin
   expect(document.querySelector(".categories button")?.textContent).toBe(
     "Manual tools",
   );
-  click("Manual tools");
+  await click("Manual tools");
   expect(location.hash).toBe("#/Instruments");
-  expect(screen.getByText("Mirror & Probe Set")).toBeTruthy();
+  expect(await screen.findByText("Mirror & Probe Set")).toBeTruthy();
   mount(Admin);
-  click("Categories");
-  editCategory("Manual tools");
+  await click("Categories");
+  await editCategory("Manual tools");
   fireEvent.click(
-    screen.getByRole("checkbox", { name: "Show in category navigation" }),
+    await screen.findByRole("checkbox", { name: "Show in category navigation" }),
   );
-  click("Save category");
-  await waitFor(() =>
+  await click("Save category");
+  await waitFor(async () =>
     expect(store.snapshot().categories[0].listed).toBe(false),
   );
   history.replaceState(null, "", "/");
   mount(Storefront);
   expect(screen.queryByText("Manual tools")).toBeNull();
-  click("Shop all");
-  expect(screen.getByText("Mirror & Probe Set")).toBeTruthy();
+  await click("Shop all");
+  expect(await screen.findByText("Mirror & Probe Set")).toBeTruthy();
 });
 
 it("keeps a supplier's banner edit private until approval and isolates the published language", async () => {
@@ -190,16 +190,16 @@ it("keeps a supplier's banner edit private until approval and isolates the publi
   }, store.snapshot());
   expect(store.snapshot().proposals).toHaveLength(1);
   mount(Storefront);
-  expect(screen.getByText(/Dental supplies,/)).toBeTruthy();
+  expect(await screen.findByText(/Dental supplies,/)).toBeTruthy();
   mount(Admin);
-  click(/^Reviews/);
+  await click(/^Reviews/);
   review("Approve");
   history.replaceState(null, "", "/");
   mount(Storefront);
-  expect(screen.getByText(/Dental essentials/)).toBeTruthy();
-  click("العربية");
-  expect(screen.getByText(/مستلزمات الأسنان/)).toBeTruthy();
-  click("English");
+  expect(await screen.findByText(/Dental essentials/)).toBeTruthy();
+  await click("العربية");
+  expect(await screen.findByText(/مستلزمات الأسنان/)).toBeTruthy();
+  await click("English");
 });
 it("returns feedback to the supplier on its reviews screen and leaves the existing policy unchanged", async () => {
   const privacy = store.snapshot().pages.privacy.en;
@@ -215,19 +215,19 @@ it("returns feedback to the supplier on its reviews screen and leaves the existi
   }, store.snapshot());
   expect(store.snapshot().proposals).toHaveLength(1);
   mount(Admin);
-  click(/^Reviews/);
+  await click(/^Reviews/);
   review("Reject");
-  fill("Feedback for supplier", "Please revise");
+  await fill("Feedback for supplier", "Please revise");
   review("Confirm rejection");
   expect(store.snapshot().pages.privacy.en.title).toBe("Privacy policy");
   // The feedback reaches the supplier where its submissions live now: its reviews screen.
   mount(Supplier);
-  click(/^Reviews/);
-  expect(screen.getByText("Please revise")).toBeTruthy();
-  click("Dismiss");
+  await click(/^Reviews/);
+  expect(await screen.findByText("Please revise")).toBeTruthy();
+  await click("Dismiss");
   expect(store.snapshot().proposals).toHaveLength(0);
 });
-it("honors pause, immediate publication, duplicates, stale proposals and repeated decisions", () => {
+it("honors pause, immediate publication, duplicates, stale proposals and repeated decisions", async () => {
   const current = seed();
   const item = { ...current.categories[1], name: "Tools" };
   const action = {
@@ -292,7 +292,7 @@ it("honors pause, immediate publication, duplicates, stale proposals and repeate
     /page changed/,
   );
 });
-it("migrates the previous demo with its edited pages, orders and saved products intact", () => {
+it("migrates the previous demo with its edited pages, orders and saved products intact", async () => {
   const { categories, proposals, pages, ...base } = seed();
   const old = {
     ...base,
@@ -313,7 +313,7 @@ it("migrates the previous demo with its edited pages, orders and saved products 
   expect(loaded.products.length).toBe(old.products.length);
 });
 
-it("keeps older submissions in review when automatic publication is enabled", () => {
+it("keeps older submissions in review when automatic publication is enabled", async () => {
   const shop = store.snapshot();
   const item = { ...shop.categories[0], name: "Dental restoration" };
   const change = {
@@ -341,13 +341,13 @@ it("keeps older submissions in review when automatic publication is enabled", ()
     /waiting/,
   );
   mount(Supplier);
-  click("Products");
-  const row = screen.getByText(product.id).closest(".record") as HTMLElement;
+  await click("Products");
+  const row = (await screen.findByText(product.id)).closest(".record") as HTMLElement;
   expect(within(row).queryByRole("button", { name: "Edit" })).toBeNull();
   expect(store.snapshot().proposals).toHaveLength(1);
 });
 
-it("recovers the storefront when an open custom category is removed by a reset", () => {
+it("recovers the storefront when an open custom category is removed by a reset", async () => {
   const current = store.snapshot();
   const item = {
     ...current.categories[0],
@@ -359,9 +359,9 @@ it("recovers the storefront when an open custom category is removed by a reset",
   };
   store.send({ type: "category", role: "admin", item }, current);
   mount(Storefront);
-  click("Cosmetic");
+  await click("Cosmetic");
   expect(location.hash).toBe("#/" + item.id);
   act(() => store.send("reset", store.snapshot()));
   expect(location.hash).toBe("#/");
-  expect(screen.getByText("Shop by category")).toBeTruthy();
+  expect(await screen.findByText("Shop by category")).toBeTruthy();
 });

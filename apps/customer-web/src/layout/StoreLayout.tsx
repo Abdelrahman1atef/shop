@@ -1,4 +1,6 @@
 import { useEffect } from "react";
+import { Suspense } from "react";
+import { RouteFallback } from "@shop/core/ui";
 import { Outlet, useLocation, useParams } from "react-router";
 import { useLocale } from "@shop/core/i18n";
 import { useShop } from "@shop/shared/state/use_shop";
@@ -45,7 +47,9 @@ export function StoreLayout() {
     <>
       <StoreHeader />
       <main className="wrap shop">
-        <Outlet />
+        <Suspense fallback={<RouteFallback />}>
+          <Outlet />
+        </Suspense>
       </main>
       <StoreFooter />
       <StorePanels />
