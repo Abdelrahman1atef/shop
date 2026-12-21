@@ -155,7 +155,8 @@ it("shares demo orders and shipping progress", async () => {
   expect(await screen.findByText(/Order placed #1049/)).toBeTruthy();
   mount(<Admin />);
   await click("Orders");
-  fireEvent.click(screen.getAllByText("Mark as shipped")[0]);
+  // The order board is its own chunk, so its actions arrive with it.
+  fireEvent.click((await screen.findAllByText("Mark as shipped"))[0]);
   mount(<Storefront />);
   await click("Track order");
   const order = (await screen.findByText("Order #1049")).closest("section")!;

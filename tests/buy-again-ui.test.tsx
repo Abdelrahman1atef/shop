@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Storefront } from "../apps/customer-web/src/App";
 import { store } from "@shop/shared/data/shop_storage";
 import { signInFor } from "./session";
@@ -31,6 +31,8 @@ describe("BUY-AGAIN on screen", () => {
 
   it("BUY-AGAIN the order detail offers every line that can be bought again", async () => {
     mount("#/orders/1048");
+    // The order detail is its own chunk: its lines arrive with it.
+    await screen.findAllByRole("button", { name: "Buy again" });
     const buttons = screen.getAllByRole("button", { name: "Buy again" });
     expect(buttons.length).toBeGreaterThan(0);
     const before = store.snapshot().cart;
@@ -44,7 +46,7 @@ describe("BUY-AGAIN on screen", () => {
 
   it("BUY-AGAIN a withdrawn offer is named as gone, not swapped for another seller", async () => {
     mount("#/orders/1048");
-    const offered = screen.getAllByRole("button", { name: "Buy again" }).length;
+    const offered = (await screen.findAllByRole("button", { name: "Buy again" })).length;
     cleanup();
     const order = store.snapshot().orders.find((row) => row.id === "1048")!;
     const product = store
@@ -60,8 +62,8 @@ describe("BUY-AGAIN on screen", () => {
     );
     mount("#/orders/1048");
     // The withdrawn line lost its button and now says why; the other lines still offer theirs.
-    expect(screen.getAllByRole("button", { name: "Buy again" })).toHaveLength(
-      offered - 1,
+    await waitFor(() =>
+      expect(screen.getAllByRole("button", { name: "Buy again" })).toHaveLength(offered - 1),
     );
     expect(screen.getAllByText(/No longer sold/).length).toBeGreaterThan(0);
   });

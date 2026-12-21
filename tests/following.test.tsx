@@ -19,7 +19,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("FOLLOWING a seller", () => {
-  it("FOLLOWING toggles a registered seller and refuses one that does not exist", () => {
+  it("FOLLOWING toggles a registered seller and refuses one that does not exist", async () => {
     const shop = store.snapshot();
     const id = shop.suppliers![0].id;
     const on = apply(shop, { type: "follow", supplier: id });
@@ -30,7 +30,7 @@ describe("FOLLOWING a seller", () => {
     expect(() => apply(shop, { type: "follow", supplier: "nobody" })).toThrow();
   });
 
-  it("FOLLOWING surfaces only that seller's published, in-stock offers", () => {
+  it("FOLLOWING surfaces only that seller's published, in-stock offers", async () => {
     const shop = demoShop({ products: 300 });
     const seller = shop.suppliers![0];
     const offers = supplierOffers(shop, seller.id);
@@ -47,12 +47,12 @@ describe("FOLLOWING a seller", () => {
 });
 
 describe("FOLLOWING on screen", () => {
-  it("FOLLOWING a seller from the suppliers page keeps them and shows their offers", () => {
+  it("FOLLOWING a seller from the suppliers page keeps them and shows their offers", async () => {
     render(<Storefront />);
     cleanup();
     history.replaceState(null, "", "/#/suppliers");
     render(<Storefront />);
-    const buttons = screen.getAllByRole("button", { name: "Follow" });
+    const buttons = await screen.findAllByRole("button", { name: "Follow" });
     expect(buttons.length).toBeGreaterThan(0);
     fireEvent.click(buttons[0]);
     expect(store.snapshot().followedSuppliers).toHaveLength(1);

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Storefront } from "../apps/customer-web/src/App";
 import { store } from "@shop/shared/data/shop_storage";
 import { apply } from "@shop/shared/data/shop_commands";
@@ -33,7 +33,11 @@ it("RETURN-WINDOW prints the supplier's own window, in the reader's language", a
   cleanup();
   history.replaceState({}, "", "/#/product/" + product.id);
   render(<Storefront />);
-  const facts = document.querySelector(".delivery-facts") as HTMLElement;
+  const facts = await waitFor(() => {
+    const node = document.querySelector(".delivery-facts");
+    if (!node) throw new Error("the delivery facts are not on screen yet");
+    return node as HTMLElement;
+  });
   expect(facts).toBeTruthy();
   expect(facts.textContent).toContain(String(supplier.returnWindowDays));
   // The sentence beside the number carries no number of its own to contradict it.
@@ -72,7 +76,11 @@ it("RETURN-WINDOW follows the admin's window and says nothing when the supplier 
   );
   history.replaceState({}, "", "/#/product/" + product.id);
   render(<Storefront />);
-  const facts = document.querySelector(".delivery-facts") as HTMLElement;
+  const facts = await waitFor(() => {
+    const node = document.querySelector(".delivery-facts");
+    if (!node) throw new Error("the delivery facts are not on screen yet");
+    return node as HTMLElement;
+  });
   expect(facts.textContent).toContain("45");
   expect(facts.querySelectorAll("small").length).toBe(0);
 });
@@ -101,7 +109,11 @@ it("RETURN-WINDOW prints each supplier's own window on its product page", async 
     cleanup();
     history.replaceState({}, "", "/#/product/" + product.id);
     render(<Storefront />);
-    const facts = document.querySelector(".delivery-facts") as HTMLElement;
+    const facts = await waitFor(() => {
+    const node = document.querySelector(".delivery-facts");
+    if (!node) throw new Error("the delivery facts are not on screen yet");
+    return node as HTMLElement;
+  });
     expect(facts).toBeTruthy();
     expect(facts.textContent).toContain(String(supplier.returnWindowDays));
     expect(facts.textContent).toContain(returnPolicyFor(supplier, "en"));
@@ -131,7 +143,11 @@ it("RETURN-WINDOW shows the Arabic sentence and Arabic-Indic digits in Arabic", 
   render(<Storefront />);
   fireEvent.click(await screen.findByRole("button", { name: /العربية/ }));
   await new Promise((r) => setTimeout(r, 0));
-  const facts = document.querySelector(".delivery-facts") as HTMLElement;
+  const facts = await waitFor(() => {
+    const node = document.querySelector(".delivery-facts");
+    if (!node) throw new Error("the delivery facts are not on screen yet");
+    return node as HTMLElement;
+  });
   expect(facts.textContent).toContain(arDigits(supplier.returnWindowDays));
   expect(facts.textContent).toContain(returnPolicyFor(supplier, "ar"));
   expect(facts.textContent).not.toContain(returnPolicyFor(supplier, "en"));

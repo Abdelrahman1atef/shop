@@ -247,13 +247,18 @@ it("reports only the supplier share of mixed orders and uses snapshot prices and
 it("shows a filterable grid and updates delivered totals from the order action", async () => {
   mount(<Admin />);
   await click("Orders");
-  const grid = document.querySelector(".order-grid")!;
+  // The board is its own screen, so the grid arrives with it.
+  const grid = await waitFor(() => {
+    const node = document.querySelector(".order-grid");
+    if (!node) throw new Error("the order board is not on screen yet");
+    return node as HTMLElement;
+  });
   expect(grid.querySelectorAll(".order")).toHaveLength(6);
   await click(/^Shipped/);
-  expect(grid.querySelectorAll(".order")).toHaveLength(2);
+  await waitFor(() => expect(grid.querySelectorAll(".order")).toHaveLength(2));
   const before = salesReport(store.snapshot(), "admin");
   fireEvent.click(screen.getAllByText("Mark as delivered")[0]);
-  expect(grid.querySelectorAll(".order")).toHaveLength(1);
+  await waitFor(() => expect(grid.querySelectorAll(".order")).toHaveLength(1));
   const after = salesReport(store.snapshot(), "admin");
   expect(after.gross).toBe(before.gross);
   expect(after.amounts.Delivered - before.amounts.Delivered).toBe(156000);

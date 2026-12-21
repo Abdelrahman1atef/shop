@@ -239,7 +239,10 @@ it("positions discounts using the page direction and isolates only the percentag
   await click("العربية");
   check("rtl");
   fireEvent.click(document.querySelector('a[href="/#/product/D101"]')!);
-  expect(document.querySelector(".gallery-stage .sale")).toBeTruthy();
+  // The product page is its own chunk: wait for its gallery before asserting on it.
+  await waitFor(() => {
+    expect(document.querySelector(".gallery-stage .sale")).toBeTruthy();
+  });
   check("rtl");
   await click("English");
   check("ltr");

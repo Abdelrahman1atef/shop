@@ -275,9 +275,10 @@ it("PEOPLE-UI says the same refusal in Arabic", async () => {
 it("PEOPLE-UI suspends a supplier from the roster, which takes its offers off the shelf", async () => {
   install(shopWithPeople());
   mountAt("/#/suppliers", <Admin />);
-  const card = screen
-    .getByText("Nile Supply")
-    .closest(".supplier-card") as HTMLElement;
+  // The roster is its own chunk, so the cards arrive with it.
+  const card = (await screen.findByText("Nile Supply")).closest(
+    ".supplier-card",
+  ) as HTMLElement;
   // The card counts what the supplier lists and what it has sold.
   expect(await within(card).findByText("Products")).toBeTruthy();
   expect(await within(card).findByText("Revenue")).toBeTruthy();
