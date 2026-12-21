@@ -10,6 +10,7 @@ import {
   Check,
 } from "lucide-react";
 import { deliverySchema, type Delivery } from "@shop/shared/domain/shop";
+import { blockedPhone } from "@shop/shared/domain/customers";
 import type { LocationState } from "../../state/checkout_states";
 import { Dialog } from "@shop/shared/presentation/widgets/AppDialog";
 import { useLocale } from "@shop/core/i18n/index";
@@ -88,6 +89,9 @@ export function DeliveryFields({
         : example,
     });
   const city = watch("city");
+  // A blocked number cannot order, and the person should hear it before they press the button
+  // rather than as a failure afterwards. The command refuses it either way.
+  const blocked = blockedPhone(shop.customers, watch("phone") ?? "");
   const pin = watch("pin");
   const country = watch("country") ?? "Egypt";
   const district = watch("district");
@@ -176,6 +180,7 @@ export function DeliveryFields({
   }
   function submit(saveOnly: boolean) {
     if (gps === "pending" || stale) return;
+    if (!saveOnly && blocked) return;
     const result = deliverySchema.safeParse(getValues());
     if (!result.success) {
       const keys = result.error.issues.map((issue) => String(issue.path[0]));
@@ -360,6 +365,13 @@ export function DeliveryFields({
                 );
               })}
             </div>
+          </div>
+        )}
+        {blocked && (
+          <div role="alert" className="warning stack">
+            {t(
+              "This phone number is blocked. Contact the store to place an order.",
+            )}
           </div>
         )}
         {stale && (

@@ -153,6 +153,7 @@ export function demoSellers(count: number, seed = DEMO_SEED): Supplier[] {
       id,
       name,
       ar: `${combo.placeAr} ${combo.tradeAr}`,
+      status: "active",
       initials: name
         .split(" ")
         .slice(0, 2)

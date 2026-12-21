@@ -10,6 +10,7 @@ import { storePagesAdminRoutes } from "@shop/shared/features/store-pages/router/
 import { settingsRoutes } from "./features/settings/router/settings_routes";
 import { homePageRoutes } from "./features/home-page/router/home_page_routes";
 import { suppliersRoutes } from "./features/suppliers/router/suppliers_routes";
+import { customersRoutes } from "./features/customers/router/customers_routes";
 import { orderBoardRoutes } from "@shop/shared/features/orders/router/orders_routes";
 import { AdminWorkspaceLayout } from "./layout/WorkspaceLayout";
 import { OverviewView } from "@shop/shared/features/products/presentation/views/OverviewView";
@@ -29,6 +30,7 @@ export const adminRoutes: RouteObject[] = [
           ...productsRoutes("admin"),
           ...categoriesRoutes("admin"),
           ...suppliersRoutes,
+          ...customersRoutes,
           ...accountingRoutes("admin"),
           ...deliveryZonesRoutes,
           ...storePagesAdminRoutes("admin"),

@@ -393,6 +393,13 @@ const clinics = [
   ["Montaza Dental Care", "Alexandria", "Montaza", "9 El Saraya Street"],
 ] as const;
 
+/**
+ * The clinic's own number: stable per clinic, so a year of orders from one clinic is one
+ * customer with a history rather than two hundred strangers with one order each.
+ */
+const clinicPhone = (index: number) =>
+  `+2010${String(10_000_000 + index * 137_717).slice(0, 8)}`;
+
 const doctors = [
   "Dr. Nour Hassan",
   "Dr. Karim El Sayed",
@@ -536,6 +543,9 @@ function buildOrders(
     });
     const clinicIndex = int(rng, 0, clinics.length - 1);
     const clinic = clinics[clinicIndex];
+    // The delivery details describe the clinic, so its phone and its contact do not change from
+    // one order to the next; only the dentist on duty would, and the store keeps one contact.
+    const contact = doctors[clinicIndex % doctors.length];
     const items = shipments.flatMap((shipment) =>
       shipment.items.map((item) => ({
         id: item.productId,
@@ -561,8 +571,8 @@ function buildOrders(
         id: `clinic-${clinicIndex + 1}`,
         label: clinic[0],
         country: "Egypt",
-        recipient: pick(rng, doctors),
-        phone: `+2010${int(rng, 10000000, 99999999)}`,
+        recipient: contact,
+        phone: clinicPhone(clinicIndex),
         city: clinic[1],
         district: clinic[2],
         address: clinic[3],
@@ -699,6 +709,8 @@ export function demoShop(options: DemoOptions = {}): Shop {
     .slice(4, 7);
   return {
     suppliers: sellers,
+    // Nothing is stored about a customer until the admin acts on one; the orders make them.
+    customers: [],
     banners: defaultBanners(),
     zones: sampleZones(),
     addresses: [],

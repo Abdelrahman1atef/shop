@@ -20,6 +20,9 @@ export type SupplierId = string;
 
 export const supplierId = z.string().trim().min(1).max(64);
 
+export const supplierStatuses = ["active", "suspended"] as const;
+export type SupplierStatus = (typeof supplierStatuses)[number];
+
 const supplierLabel = z.string().trim().min(1).max(60);
 export const supplierSchema = z.object({
   id: supplierId,
@@ -48,6 +51,18 @@ export const supplierSchema = z.object({
     .trim()
     .max(160)
     .default("المنتجات غير المفتوحة بغلافها الأصلي."),
+  /**
+   * Whether the shop is still selling this supplier's listings. A suspended supplier keeps its
+   * products, its terms and its history; it stops being offered. See the `supplierStatus`
+   * command for what suspension does to the catalogue.
+   */
+  status: z.enum(supplierStatuses).default("active"),
+  /**
+   * The offers this supplier's suspension took off the shelf. Suspending hides the published
+   * offers and records exactly those ids here, so resuming puts back the ones it took and
+   * leaves an offer that was already hidden hidden.
+   */
+  suspendedOffers: z.array(z.string().trim().min(1).max(100)).optional(),
 });
 export type Supplier = z.infer<typeof supplierSchema>;
 
@@ -57,6 +72,7 @@ export const defaultSuppliers = (): Supplier[] => [
     id: "kelancare-supply",
     name: "Kelancare Supply",
     ar: "كيلان كير سبلاي",
+    status: "active",
     initials: "KS",
     prepDays: 1,
     rating: 4.9,
@@ -70,6 +86,7 @@ export const defaultSuppliers = (): Supplier[] => [
     id: "nile-supply",
     name: "Nile Supply",
     ar: "نايل سبلاي",
+    status: "active",
     initials: "NS",
     prepDays: 1,
     rating: 4.9,
@@ -83,6 +100,7 @@ export const defaultSuppliers = (): Supplier[] => [
     id: "cairo-dental",
     name: "Cairo Dental",
     ar: "كايرو دنتال",
+    status: "active",
     initials: "CD",
     prepDays: 2,
     rating: 4.8,
@@ -96,6 +114,7 @@ export const defaultSuppliers = (): Supplier[] => [
     id: "delta-dental",
     name: "Delta Dental",
     ar: "دلتا دنتال",
+    status: "active",
     initials: "DD",
     prepDays: 3,
     rating: 4.7,
@@ -106,6 +125,11 @@ export const defaultSuppliers = (): Supplier[] => [
     returnPolicyAr: "المنتجات غير المفتوحة فقط، وتواصل مع المتجر أولًا.",
   },
 ];
+
+/** Whether the shop is selling this supplier's listings today. */
+export function supplierOpen(supplier: Supplier | undefined): boolean {
+  return supplier?.status !== "suspended";
+}
 
 /** The four built-in suppliers, used when a snapshot predates the registry. */
 export function supplierById(

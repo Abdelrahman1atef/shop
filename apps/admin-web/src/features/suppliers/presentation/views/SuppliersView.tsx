@@ -1,95 +1,250 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
-import { PenLine, Truck, Undo2 } from "lucide-react";
+import { PenLine, PlayCircle, Search, PauseCircle, Truck, Undo2 } from "lucide-react";
 import { useLocale } from "@shop/core/i18n";
-import { Button, Card, Field } from "@shop/core/ui";
+import {
+  Button,
+  Card,
+  Field,
+  Select,
+  StatePanel,
+  Toolbar,
+  ToolbarField,
+} from "@shop/core/ui";
 import { WorkspaceTitle } from "@shop/shared/presentation/widgets/WorkspaceTitle";
 import { Dialog } from "@shop/shared/presentation/widgets/AppDialog";
 import { parsePrice, type Role } from "@shop/shared/domain/shop";
+import { supplierReport } from "@shop/shared/domain/sales";
 import {
   returnPolicyFor,
   supplierSchema,
   type Supplier,
+  type SupplierStatus,
 } from "@shop/shared/domain/suppliers";
 import { useShop } from "@shop/shared/state/use_shop";
 import "../styles/suppliers.css";
 
 /**
- * The supplier registry, and the three commercial promises each supplier makes: how long it
- * takes to prepare an order, how long a buyer has to return something, and the words that go
- * with that window. They are stored on the supplier, shown on the product page and enforced by
- * the return command, so they are edited here rather than typed into a page.
+ * The supplier registry, and the commercial promises each supplier makes: how long it takes to
+ * prepare an order, how long a buyer has to return something, and the words that go with that
+ * window. They are stored on the supplier, shown on the product page and enforced by the return
+ * command, so they are edited here rather than typed into a page.
+ *
+ * Management sits on the same records: what each supplier lists, what it has sold, and whether
+ * the shop is taking its orders at all. Suspending is not deleting — the supplier, its terms and
+ * its history stay, and its published offers come off the shelf until it is resumed.
  */
 export function SuppliersView({ role }: { role: Role }) {
   const { shop } = useShop();
   const { t, label, money, number } = useLocale();
   const [editing, edit] = useState<Supplier | null>(null);
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState<SupplierStatus | "all">("all");
   const suppliers = shop.suppliers ?? [];
+  // One pass per supplier over the orders, so the roster and the accounting cannot disagree.
+  const reports = useMemo(
+    () => new Map(suppliers.map((row) => [row.id, supplierReport(shop, row.id)])),
+    [shop, suppliers],
+  );
+  // How many products this supplier lists, counted once per product however many offers it has.
+  const listings = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const product of shop.products) {
+      for (const supplier of new Set(
+        (product.offers ?? []).map((offer) => offer.supplier),
+      )) {
+        counts.set(supplier, (counts.get(supplier) ?? 0) + 1);
+      }
+    }
+    return counts;
+  }, [shop.products]);
+  const needle = query.trim().toLowerCase();
+  const shown = suppliers.filter(
+    (supplier) =>
+      (status === "all" || supplier.status === status) &&
+      (!needle ||
+        supplier.name.toLowerCase().includes(needle) ||
+        supplier.ar.toLowerCase().includes(needle) ||
+        supplier.area.toLowerCase().includes(needle)),
+  );
+  const narrowed = Boolean(needle) || status !== "all";
   return (
     <>
-      <WorkspaceTitle title={t("Suppliers")} />
+      <WorkspaceTitle title={t("Suppliers")}>
+        <small className="muted">
+          {t("{{count}} suppliers", { count: number(suppliers.length) })}
+        </small>
+      </WorkspaceTitle>
       <Card className="stack">
         <p className="muted">
           {t(
             "Each supplier prepares its own orders and sets its own return window. A buyer sees both on the product page, and the return window is what the return command enforces.",
           )}
         </p>
-        <div className="grid supplier-cards">
-          {suppliers.map((supplier) => {
-            const products = shop.products.filter((product) =>
-              (product.offers ?? []).some((offer) => offer.supplier === supplier.id),
-            ).length;
-            return (
-              <Card as="article" size="compact" className="supplier-card stack" key={supplier.id}>
-                <div className="between">
-                  <div className="inline">
-                    <span className="badge">{supplier.initials}</span>
-                    <div>
-                      <strong>
-                        <bdi>{label(supplier)}</bdi>
-                      </strong>
-                      <small>
-                        <bdi>{supplier.area}</bdi>
-                      </small>
+        <Toolbar label={t("Search and filter suppliers")} flush>
+          <ToolbarField label={t("Search")} wide>
+            <span className="search-field">
+              <Search size={18} aria-hidden />
+              <input
+                type="search"
+                aria-label={t("Search suppliers")}
+                placeholder={t("Search by name or area")}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </span>
+          </ToolbarField>
+          <ToolbarField label={t("Status")}>
+            <Select
+              label={t("Status")}
+              value={status}
+              onChange={(value) => setStatus(value as SupplierStatus | "all")}
+              options={[
+                { value: "all", label: t("All") },
+                { value: "active", label: t("Active") },
+                { value: "suspended", label: t("Suspended") },
+              ]}
+            />
+          </ToolbarField>
+        </Toolbar>
+        {shown.length ? (
+          <div className="grid supplier-cards">
+            {shown.map((supplier) => {
+              const report = reports.get(supplier.id);
+              const suspended = supplier.status === "suspended";
+              return (
+                <Card
+                  as="article"
+                  size="compact"
+                  className={"supplier-card stack" + (suspended ? " supplier-card--suspended" : "")}
+                  key={supplier.id}
+                >
+                  <div className="between">
+                    <div className="inline">
+                      <span className="badge">{supplier.initials}</span>
+                      <div>
+                        <strong>
+                          <bdi>{label(supplier)}</bdi>
+                        </strong>
+                        <small>
+                          <bdi>{supplier.area}</bdi>
+                        </small>
+                      </div>
                     </div>
+                    <span
+                      className={"pill " + (suspended ? "Rejected" : "Published")}
+                    >
+                      {t(suspended ? "Suspended" : "Active")}
+                    </span>
                   </div>
+                  <dl className="supplier-facts">
+                    <div>
+                      <dt>{t("Products")}</dt>
+                      <dd>{number(listings.get(supplier.id) ?? 0)}</dd>
+                    </div>
+                    <div>
+                      <dt>{t("Orders")}</dt>
+                      <dd>{number(report?.orders.length ?? 0)}</dd>
+                    </div>
+                    <div>
+                      <dt>{t("Revenue")}</dt>
+                      <dd>
+                        <bdi>{money(report?.gross ?? 0)}</bdi>
+                      </dd>
+                    </div>
+                  </dl>
+                  <ul className="stack supplier-terms">
+                    <li className="inline">
+                      <Truck size={17} />
+                      {t("Prepares in")} {number(supplier.prepDays)}{" "}
+                      {t(supplier.prepDays === 1 ? "working day" : "working days")}
+                    </li>
+                    <li className="inline">
+                      <Undo2 size={17} />
+                      {t("Returns within")} {number(supplier.returnWindowDays)}{" "}
+                      {t(supplier.returnWindowDays === 1 ? "day" : "days")}
+                    </li>
+                    <li className="muted" lang="en" dir="ltr">
+                      {returnPolicyFor(supplier, "en")}
+                    </li>
+                    <li className="muted" lang="ar" dir="rtl">
+                      {returnPolicyFor(supplier, "ar")}
+                    </li>
+                    <li className="muted">
+                      {supplier.fee === undefined
+                        ? t("Zone delivery fee")
+                        : t("Delivery fee") + " " + money(supplier.fee)}
+                    </li>
+                  </ul>
                   {role === "admin" && (
-                    <Button variant="text" onClick={() => edit(supplier)}>
-                      <PenLine size={16} />
-                      {t("Edit terms")}
-                    </Button>
+                    <div className="inline supplier-card__actions">
+                      <Button variant="secondary" size="sm" onClick={() => edit(supplier)}>
+                        <PenLine size={16} />
+                        {t("Edit terms")}
+                      </Button>
+                      <SupplierStatusButton supplier={supplier} />
+                    </div>
                   )}
-                </div>
-                <ul className="stack supplier-terms">
-                  <li className="inline">
-                    <Truck size={17} />
-                    {t("Prepares in")} {number(supplier.prepDays)}{" "}
-                    {t(supplier.prepDays === 1 ? "working day" : "working days")}
-                  </li>
-                  <li className="inline">
-                    <Undo2 size={17} />
-                    {t("Returns within")} {number(supplier.returnWindowDays)}{" "}
-                    {t(supplier.returnWindowDays === 1 ? "day" : "days")}
-                  </li>
-                  <li className="muted">
-                    <bdi>{returnPolicyFor(supplier, "en")}</bdi>
-                  </li>
-                  <li className="muted">
-                    {number(products)} {t("listings")} ·{" "}
-                    {supplier.fee === undefined
-                      ? t("Zone delivery fee")
-                      : t("Delivery fee") + " " + money(supplier.fee)}
-                  </li>
-                </ul>
-              </Card>
-            );
-          })}
-        </div>
+                </Card>
+              );
+            })}
+          </div>
+        ) : (
+          <StatePanel
+            tone="empty"
+            title={
+              narrowed
+                ? t("No suppliers match this search.")
+                : t("No suppliers registered.")
+            }
+            detail={
+              narrowed
+                ? t("Clear the search to see every supplier again.")
+                : t("Suppliers are registered with the marketplace; this screen manages them.")
+            }
+            action={
+              narrowed
+                ? {
+                    label: t("Clear search"),
+                    onClick: () => {
+                      setQuery("");
+                      setStatus("all");
+                    },
+                  }
+                : undefined
+            }
+          />
+        )}
       </Card>
-      {editing && (
-        <SupplierEditor supplier={editing} close={() => edit(null)} />
-      )}
+      {editing && <SupplierEditor supplier={editing} close={() => edit(null)} />}
     </>
+  );
+}
+
+/** Suspends or resumes one supplier, with the catalogue consequence written beside it. */
+function SupplierStatusButton({ supplier }: { supplier: Supplier }) {
+  const { t } = useLocale();
+  const { send } = useShop();
+  const suspended = supplier.status === "suspended";
+  return (
+    <Button
+      variant={suspended ? "secondary" : "danger"}
+      size="sm"
+      onClick={() =>
+        send(
+          {
+            type: "supplierStatus",
+            role: "admin",
+            supplier: supplier.id,
+            status: suspended ? "active" : "suspended",
+          },
+          suspended ? "Supplier resumed" : "Supplier suspended",
+        )
+      }
+    >
+      {suspended ? <PlayCircle size={16} /> : <PauseCircle size={16} />}
+      {t(suspended ? "Resume" : "Suspend")}
+    </Button>
   );
 }
 
