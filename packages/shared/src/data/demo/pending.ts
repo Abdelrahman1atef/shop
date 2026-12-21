@@ -15,3 +15,20 @@ export function demoInstalling(): boolean {
 export function setDemoInstalling(value: boolean): void {
   installing = value;
 }
+
+/**
+ * Whether the demo install has finished and its result has been read into the store.
+ *
+ * A screen that compares the cart against the one it arrived with needs this: until the install
+ * lands, the cart is still being replaced, and every one of those replacements looks like the
+ * person changing it. This is a fact the installer reports, not a guess about elapsed time.
+ */
+let settled = false;
+
+export function demoInstallSettled(): boolean {
+  return settled;
+}
+
+export function setDemoInstallSettled(value: boolean): void {
+  settled = value;
+}
