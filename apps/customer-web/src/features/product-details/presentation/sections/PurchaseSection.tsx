@@ -80,6 +80,9 @@ export function PurchaseSection({
   );
   const remaining = Math.max(0, Math.min(stock, shelf.units) - inCart);
   const limit = Math.floor(remaining / units);
+  // What the badge counts is the format on screen, not the listing's single units: a pack that
+  // cannot be filled used to sit under "245 in stock" while its own button said "Out of stock".
+  const formatStock = Math.floor(Math.max(0, Math.min(stock, shelf.units)) / units);
   const quantity = Math.min(amount, limit);
   const info = productInfo(p, selected);
   const rating = productRating(shop.reviews, p.id);
@@ -119,11 +122,17 @@ export function PurchaseSection({
           <span>
             {t("SKU")} <bdi>{offer?.sku ?? p.id}</bdi>
           </span>
-          <span className={stock ? "availability" : "sold-out"}>
-            {stock ? (
+          <span className={formatStock ? "availability" : "sold-out"}>
+            {formatStock ? (
               <>
                 <i />
-                {number(stock)} {t("in stock")}
+                {units > 1 ? (
+                  t("{{count}} packs in stock", { count: number(formatStock) })
+                ) : (
+                  <>
+                    {number(formatStock)} {t("in stock")}
+                  </>
+                )}
               </>
             ) : (
               t("Out of stock")

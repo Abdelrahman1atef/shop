@@ -182,6 +182,7 @@
   "Kits": "الأطقم",
   "Kits and student collections": "الأطقم ومجموعات الطلاب",
   "A kit is one set from one supplier, bought in one step.": "الطقم مجموعة واحدة من مورّد واحد، تُشترى في خطوة واحدة.",
+  "Nothing in the store yet. Check back soon.": "لا توجد منتجات في المتجر بعد. عُد قريبًا.",
   "No kits yet.": "لا توجد أطقم بعد.",
   "Every year": "كل السنوات",
   "{{count}} in stock": "متوفر {{count}}",
@@ -235,5 +236,6 @@
   "One of these items is no longer offered. Remove it and try again.": "أحد الأصناف لم يعد معروضًا. احذفه وحاول مرة أخرى.",
   "Sign in to place the order": "سجّل الدخول لإتمام الطلب",
   "Signing in places this order. Your cart and this address stay exactly as they are.": "تسجيل الدخول يتمّم هذا الطلب. سلّتك وهذا العنوان يبقيان كما هما.",
-  "Not now": "ليس الآن"
+  "Not now": "ليس الآن",
+  "{{count}} packs in stock": "متوفر {{count}} عبوة"
 }

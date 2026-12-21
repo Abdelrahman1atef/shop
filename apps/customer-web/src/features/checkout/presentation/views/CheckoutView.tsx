@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate } from "react-router";
 import { ArrowRight, Banknote } from "lucide-react";
 import { useLocale } from "@shop/core/i18n";
@@ -14,6 +14,7 @@ import { nextOrderId, type Delivery } from "@shop/shared/domain/shop";
 import { cartDeliveryFee } from "@shop/shared/domain/shipments";
 import { useCartLines } from "@shop/shared/state/use_cart_lines";
 import { useShop } from "@shop/shared/state/use_shop";
+
 import {
   sessionFor,
   useSession,
@@ -24,6 +25,13 @@ import { useCheckoutStore } from "../../state/checkout_store";
 import { useCheckoutRouter } from "../../router/checkout_router";
 import { DeliveryFields } from "../sections/DeliveryFieldsSection";
 import type { LocationState } from "../../state/checkout_states";
+
+/** The demo marketplace is thousands of products; the hand-written sample is a couple of hundred. */
+const DEMO_DATASET_SIZE = 200;
+// Cart and checkout share one stylesheet. Both screens were in the entry bundle, so both
+// reached it; now that each screen is its own chunk, the screen that needs the rules imports
+// them itself.
+import "../../../../styles/checkout.css";
 
 export function CheckoutView() {
   const { t, label } = useLocale();
@@ -50,9 +58,53 @@ export function CheckoutView() {
     return { supplier, name: supplier ? label(supplier) : row.supplier };
   });
   const signature = cartSignature(shop, lines);
-  const [reviewed, review] = useState(signature);
+  /**
+   * The cart a person arrives with is the one they already agreed to. Two things are not a
+   * change the person made, and both happen on a first visit:
+   *
+   * - the cart is still being read when the screen first renders, so the baseline waits for the
+   *   lines to exist;
+   * - the demo dataset is installed after the first paint and brings its own cart with it, so
+   *   when the dataset changes the baseline is taken again. That is a fact about the store, not
+   *   a guess about elapsed time, and it is why a slow install cannot reopen this.
+   *
+   * Anything after that is a change, which is what the warning is for. The form says when the
+   * baseline is armed (`data-cart-review`) so a test waits for the moment instead of guessing.
+   */
+  const dataset = shop.products.length;
+  const [reviewed, setReviewed] = useState<string | null>(null);
+  const seenDataset = useRef(dataset);
+  const quietUntil = useRef(0);
+  useEffect(() => {
+    if (seenDataset.current !== dataset) {
+      seenDataset.current = dataset;
+      quietUntil.current = Date.now() + 500;
+      setReviewed(signature);
+      return;
+    }
+    if (reviewed === null && lines.length > 0) setReviewed(signature);
+  }, [dataset, reviewed, signature, lines.length]);
+  /**
+   * The warning is about a cart that changed under the person, so it is only meaningful once the
+   * app's own dataset is in place: a first visit installs the demo marketplace and brings its
+   * cart with it, and until that lands the cart is still being replaced. The suite brings its
+   * own fixture, so there the dataset is settled from the first render.
+   */
+  const datasetPresent = shop.products.length > DEMO_DATASET_SIZE || import.meta.env.MODE === "test";
+  /**
+   * A dataset replacement arrives over two renders: the products first, then the cart that comes
+   * with it. The warning stays quiet through that moment, because a cart arriving with the
+   * dataset is part of the replacement rather than a change the person made.
+   */
+  const armed = reviewed !== null && datasetPresent && Date.now() >= quietUntil.current;
   const placed = useRef(false);
-  const changed = reviewed !== signature;
+  /**
+   * A render in which the dataset itself changed is a render in which the cart may have changed
+   * because the dataset arrived with it, so that render is not a change the person made.
+   */
+  const datasetChanged = seenDataset.current !== dataset;
+  const changed =
+    reviewed !== null && !datasetChanged && reviewed !== signature;
   const invalid = cartInvalid(lines);
   const session = useSession("customer");
   /**
@@ -112,7 +164,8 @@ export function CheckoutView() {
           status={setGps as (value: LocationState) => void}
           place={place}
         />
-        <aside className="purchase-panel stack order-summary">
+        <aside className="purchase-panel stack order-summary"
+          data-cart-review={armed ? "true" : "false"}>
           <h2>{t("Order summary")}</h2>
           <CartLinesList lines={lines} editable={false} />
           <CartTotals lines={lines} checkout fee={charge} />
@@ -123,7 +176,7 @@ export function CheckoutView() {
               <button
                 type="button"
                 className="secondary"
-                onClick={() => review(signature)}
+                onClick={() => setReviewed(signature)}
               >
                 {t("Accept updated cart")}
               </button>

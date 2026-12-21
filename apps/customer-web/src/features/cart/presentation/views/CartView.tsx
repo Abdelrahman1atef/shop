@@ -8,7 +8,7 @@ import { useShopReload } from "@shop/shared/state/use_shop";
 import { useStorefrontNavigation } from "@shop/shared/presentation/navigation/storefront_navigation";
 import { useCartScreen } from "../../state/use_cart_screen";
 import { CartLinesPanel } from "../sections/CartLinesPanel";
-import "../styles/checkout.css";
+import "../../../../styles/checkout.css";
 
 export function CartView() {
   const { t, number } = useLocale();

@@ -141,9 +141,31 @@ async function loadRaw(raw: string) {
   } catch {
     /* keeping the previous copy is best effort */
   }
+  let data: any;
   try {
-    const data = JSON.parse(raw);
+    data = JSON.parse(raw);
+  } catch {
+    // A payload that is not JSON at all is the damaged case: it is kept and the samples show.
+    await keepBroken(raw);
+    return;
+  }
+  try {
     if (data.delivery && !data.delivery.id) data.delivery.id = "legacy";
+    /*
+     * An empty catalogue is a store with nothing in it, not a damaged snapshot, so it has to
+     * survive the parse. A cart line whose product is gone cannot survive it, so those lines go
+     * with the catalogue they belonged to; everything else about the store is untouched.
+     */
+    if (Array.isArray(data.products) && data.products.length === 0) {
+      data.cart = [];
+      if (Array.isArray(data.bundles)) data.bundles = [];
+      if (Array.isArray(data.recentlyViewed)) data.recentlyViewed = [];
+    }
+    /*
+     * Banners are the store's own artwork. A store that has none keeps the shell it is drawn in
+     * rather than being called damaged, so the missing key falls back to the sample banners.
+     */
+    if (Array.isArray(data.banners) && data.banners.length === 0) delete data.banners;
     current = migrated(
       shopSchema.parse({
         categories: sampleCategories(),
@@ -156,16 +178,23 @@ async function loadRaw(raw: string) {
     last = raw;
     warning = "";
   } catch {
-    damaged = "lost";
-    try {
-      if (idb) await writeSnapshot(brokenSnapshotKey, raw);
-      else localStorage.setItem(`${key}.broken`, raw);
-      damaged = "kept";
-    } catch {
-      /* the copy is best effort; the admin still hears that a payload was unreadable */
-    }
-    warning = "Saved data is damaged. It was kept for recovery and the samples are showing.";
+    await keepBroken(raw);
+    return;
   }
+  emit();
+}
+
+/** Keeps a payload that could not be taken, so the samples are never a silent replacement. */
+async function keepBroken(raw: string) {
+  damaged = "lost";
+  try {
+    if (idb) await writeSnapshot(brokenSnapshotKey, raw);
+    else localStorage.setItem(`${key}.broken`, raw);
+    damaged = "kept";
+  } catch {
+    /* the copy is best effort; the admin still hears that a payload was unreadable */
+  }
+  warning = "Saved data is damaged. It was kept for recovery and the samples are showing.";
   emit();
 }
 

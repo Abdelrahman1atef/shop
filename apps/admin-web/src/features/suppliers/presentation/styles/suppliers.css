@@ -69,3 +69,17 @@
 .supplier-card .pill {
   white-space: nowrap;
 }
+
+.supplier-card { position: relative; }
+.supplier-open {
+  position: absolute; inset: 0; z-index: 1;
+  border: 0; padding: 0; background: transparent;
+  border-radius: inherit; cursor: pointer;
+}
+.supplier-card > *:not(.supplier-open) { position: relative; }
+.supplier-card .supplier-card__actions { z-index: 2; }
+.supplier-open:focus-visible { outline: 2px solid var(--focus, currentColor); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .supplier-card .supplier-terms { display: none; }
+  .supplier-card .supplier-facts > div:last-child { display: none; }
+}

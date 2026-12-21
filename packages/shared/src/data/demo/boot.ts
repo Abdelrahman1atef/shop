@@ -1,6 +1,6 @@
 import { store } from "../shop_storage";
 import { demoDatasetMarker } from "./marker";
-import { setDemoInstalling } from "./pending";
+import { setDemoInstalling, setDemoInstallSettled } from "./pending";
 
 /** Below this many products the store is holding the small hand-written sample, not the demo. */
 const SAMPLE_SIZE = 200;
@@ -39,6 +39,9 @@ function install(force = false) {
     .catch(() => undefined)
     .finally(() => {
       setDemoInstalling(false);
+      // Marked before the wake-up, so every screen that renders on the refresh already sees a
+      // settled store: a flag set after the emit would not reach them until the next change.
+      setDemoInstallSettled(true);
       // The store was held in its loading state while the install ran; this is the wake-up.
       store.refresh();
     });
@@ -47,11 +50,15 @@ function install(force = false) {
 /** The suite brings its own fixtures, so nothing is generated or held back there. */
 const test = import.meta.env.MODE === "test";
 
+if (test || marked()) setDemoInstallSettled(true);
 if (!test && !marked()) void install();
 
 let busy = false;
 store.subscribe(() => {
   if (test || busy) return;
+  // Installed already: the snapshot may still hold the sample for a moment while the install
+  // lands, and reinstalling on that would run the whole install a second time on a cold start.
+  if (marked()) return;
   if (store.snapshot().products.length >= SAMPLE_SIZE) return;
   // "Reset demo data" writes the small sample; the demo store's own reset restores the dataset.
   busy = true;

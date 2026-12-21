@@ -239,3 +239,51 @@ dialog .order-detail .purchase-panel {
     align-items: stretch;
   }
 }
+
+/*
+ * The row is one tap target. The button is laid over the card and the card's own content sits
+ * under it, so a tap anywhere opens the order; the actions sit above it so they still work.
+ */
+.order {
+  position: relative;
+}
+.order-open {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: inherit;
+  cursor: pointer;
+}
+.order > *:not(.order-open) {
+  position: relative;
+}
+.order .order-advance {
+  z-index: 2;
+}
+.order-open:focus-visible {
+  outline: 2px solid var(--focus, currentColor);
+  outline-offset: 2px;
+}
+/*
+ * On a phone an admin is triaging, not auditing: the lines are one tap away on the order
+ * itself, and keeping them here costs 400 px of scrolling per row.
+ */
+@media (max-width: 600px) {
+  .order {
+    gap: var(--space-2);
+    padding: var(--space-3);
+  }
+  .order .line {
+    display: none;
+  }
+  /* The fee is inside the total that is still on the row, so it is not repeated here. */
+  .order .between.muted {
+    display: none;
+  }
+  .order .text-link {
+    display: none;
+  }
+}

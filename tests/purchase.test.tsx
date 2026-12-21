@@ -396,6 +396,12 @@ it("picks a delivery area in Arabic and requires review after a cart price chang
     "سموحة",
   );
   await click("English");
+  // The screen takes the cart it arrived with as already accepted, once it has settled.
+  await waitFor(() =>
+    expect(
+      document.querySelector('[data-cart-review="true"]'),
+    ).toBeTruthy(),
+  );
   const product = store.snapshot().products.find((p) => p.id === "D103")!;
   act(() =>
     store.send(
