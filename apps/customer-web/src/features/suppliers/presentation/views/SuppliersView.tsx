@@ -1,8 +1,13 @@
+import { useState } from "react";
 import { Check, Store } from "lucide-react";
 import { useLocale } from "@shop/core/i18n";
 import { useShop } from "@shop/shared/state/use_shop";
 import { useStorefrontNavigation } from "@shop/shared/presentation/navigation/storefront_navigation";
 import { followedSuppliers, supplierOffers } from "@shop/shared/domain/following";
+import {
+  Pagination,
+  usePageSize,
+} from "@shop/shared/presentation/widgets/Pagination";
 import "../styles/suppliers.css";
 
 /**
@@ -15,6 +20,15 @@ export function SuppliersView() {
   const { openCart } = useStorefrontNavigation();
   const suppliers = shop.suppliers ?? [];
   const followed = new Set(followedSuppliers(shop).map((row) => row.id));
+  // A shopper meets the same hundred sellers the workspace does, so the directory pages too.
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = usePageSize("storefront-suppliers", 25);
+  const lastPage = Math.max(0, Math.ceil(suppliers.length / pageSize) - 1);
+  const current = Math.min(page, lastPage);
+  const visible = suppliers.slice(
+    current * pageSize,
+    current * pageSize + pageSize,
+  );
   return (
     <div className="shopping-flow stack">
       <h1>{t("Suppliers")}</h1>
@@ -27,7 +41,7 @@ export function SuppliersView() {
         </div>
       )}
       <div className="supplier-cards">
-        {suppliers.map((supplier) => {
+        {visible.map((supplier) => {
           const offers = supplierOffers(shop, supplier.id);
           const following = followed.has(supplier.id);
           return (
@@ -92,6 +106,17 @@ export function SuppliersView() {
           );
         })}
       </div>
+      <Pagination
+        page={current}
+        pageSize={pageSize}
+        total={suppliers.length}
+        onPage={setPage}
+        onPageSize={(size) => {
+          setPageSize(size);
+          setPage(0);
+        }}
+        label={t("Supplier pages")}
+      />
     </div>
   );
 }

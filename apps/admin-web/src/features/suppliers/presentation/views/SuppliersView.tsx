@@ -12,6 +12,10 @@ import {
   ToolbarField,
 } from "@shop/core/ui";
 import { WorkspaceTitle } from "@shop/shared/presentation/widgets/WorkspaceTitle";
+import {
+  Pagination,
+  usePageSize,
+} from "@shop/shared/presentation/widgets/Pagination";
 import { Dialog } from "@shop/shared/presentation/widgets/AppDialog";
 import { parsePrice, type Role } from "@shop/shared/domain/shop";
 import { supplierReport } from "@shop/shared/domain/sales";
@@ -40,6 +44,9 @@ export function SuppliersView({ role }: { role: Role }) {
   const [editing, edit] = useState<Supplier | null>(null);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<SupplierStatus | "all">("all");
+  // The roster is a hundred records deep, so it pages like every other list in the workspace.
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = usePageSize("suppliers", 25);
   const suppliers = shop.suppliers ?? [];
   // One pass per supplier over the orders, so the roster and the accounting cannot disagree.
   const reports = useMemo(
@@ -68,6 +75,10 @@ export function SuppliersView({ role }: { role: Role }) {
         supplier.area.toLowerCase().includes(needle)),
   );
   const narrowed = Boolean(needle) || status !== "all";
+  // A filter that shrinks the roster under the reader lands on a real page, not a blank one.
+  const lastPage = Math.max(0, Math.ceil(shown.length / pageSize) - 1);
+  const current = Math.min(page, lastPage);
+  const visible = shown.slice(current * pageSize, current * pageSize + pageSize);
   return (
     <>
       <WorkspaceTitle title={t("Suppliers")}>
@@ -90,7 +101,10 @@ export function SuppliersView({ role }: { role: Role }) {
                 aria-label={t("Search suppliers")}
                 placeholder={t("Search by name or area")}
                 value={query}
-                onChange={(event) => setQuery(event.target.value)}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setPage(0);
+                }}
               />
             </span>
           </ToolbarField>
@@ -98,7 +112,10 @@ export function SuppliersView({ role }: { role: Role }) {
             <Select
               label={t("Status")}
               value={status}
-              onChange={(value) => setStatus(value as SupplierStatus | "all")}
+              onChange={(value) => {
+                setStatus(value as SupplierStatus | "all");
+                setPage(0);
+              }}
               options={[
                 { value: "all", label: t("All") },
                 { value: "active", label: t("Active") },
@@ -109,7 +126,7 @@ export function SuppliersView({ role }: { role: Role }) {
         </Toolbar>
         {shown.length ? (
           <div className="grid supplier-cards">
-            {shown.map((supplier) => {
+            {visible.map((supplier) => {
               const report = reports.get(supplier.id);
               const suspended = supplier.status === "suspended";
               return (
@@ -218,6 +235,19 @@ export function SuppliersView({ role }: { role: Role }) {
                   }
                 : undefined
             }
+          />
+        )}
+        {shown.length > 0 && (
+          <Pagination
+            page={current}
+            pageSize={pageSize}
+            total={shown.length}
+            onPage={setPage}
+            onPageSize={(size) => {
+              setPageSize(size);
+              setPage(0);
+            }}
+            label={t("Supplier pages")}
           />
         )}
       </Card>
