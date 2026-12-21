@@ -18,6 +18,24 @@ jobs:
   workspaces:
     name: Typecheck, boundaries, tests, builds
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: shop
+          MYSQL_USER: shop
+          MYSQL_PASSWORD: shop
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      DATABASE_URL: mysql://shop:shop@127.0.0.1:3306/shop
+      SESSION_SECRET: ci-session-secret-ci-session-secret-32
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,6 +44,14 @@ jobs:
           cache: npm
       - run: npm install --global npm@11
       - run: npm ci
+      - name: Generate the Prisma client
+        run: npm run prisma:generate --workspace @shop/api
+      - name: Database migrations apply to a fresh MySQL
+        run: npm run db:migrate
+      - name: Schema and migrations agree (no drift)
+        run: npx prisma migrate diff --exit-code --from-url "$DATABASE_URL" --to-schema-datamodel apps/api/prisma/schema.prisma
+      - name: Seed the development accounts
+        run: npm run db:seed
       - name: Typecheck every workspace
         run: npm run typecheck
       - name: Workspace boundaries (no app imports another app)

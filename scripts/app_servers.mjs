@@ -21,6 +21,15 @@ export const APPS = [
 export const ORIGIN_PORT = 5170;
 
 /**
+ * The marketplace API, served under the same origin as the three apps.
+ *
+ * The browser talks to /api/v1 on :5170 exactly as it will in production, so the session cookie
+ * and the CSRF header are first-party in development too and there is no CORS path that only
+ * exists locally. Set API_PORT to move it.
+ */
+export const API_PORT = Number(process.env.API_PORT ?? 4000);
+
+/**
  * The loopback addresses a dev server can end up on.
  *
  * Vite's default `server.host` is the name `localhost`, and it hands that name straight to
@@ -438,6 +447,27 @@ export function startPreviewServer(app, { port = app.port } = {}) {
 export function startProxy({ port = ORIGIN_PORT } = {}) {
   const server = createServer((request, response) => {
     const path = request.url ?? "/";
+    if (path === "/api" || path.startsWith("/api/")) {
+      const upstream = httpRequest(
+        {
+          hostname: "127.0.0.1",
+          port: API_PORT,
+          path,
+          method: request.method,
+          headers: { ...request.headers, host: `127.0.0.1:${API_PORT}` },
+        },
+        (answer) => {
+          response.writeHead(answer.statusCode ?? 502, answer.headers);
+          answer.pipe(response);
+        },
+      );
+      upstream.on("error", () => {
+        response.writeHead(502, { "content-type": "text/plain; charset=utf-8" });
+        response.end(`no api listening on port ${API_PORT} (npm run api:dev)`);
+      });
+      request.pipe(upstream);
+      return;
+    }
     const target =
       APPS.find((app) => app.prefix !== "/" && path.startsWith(app.prefix)) ??
       APPS[0];
