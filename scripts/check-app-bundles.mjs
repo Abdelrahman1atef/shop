@@ -20,7 +20,9 @@ const ADMIN = [
   "Home banners",
 ];
 const CUSTOMER = [
-  "Shop by category",
+  // A customer screen's own words. The admin composer names the same rows a shopper sees, so a
+  // row title cannot be a marker; the hero carousel's own controls only exist on the storefront.
+  "Previous slide",
   "Featured collections",
   "Search products, brands and more",
 ];

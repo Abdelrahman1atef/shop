@@ -1,5 +1,55 @@
 # React storefront prototype verification
 
+## Admin control from A to Z · 2026-12-21
+
+Branch `feat/admin-control` off main `17d1c9a`. The home page composer, the two store policy
+pages, the supplier terms and the upload-only photo rule land here.
+
+- `npm run typecheck` exited 0 across the workspaces; `npm run boundaries` reported 3 apps and 2
+  packages; `npm run build` built all three apps.
+- Suites run green on this branch: shop, management, apps, store-customization, catalog-control,
+  purchase, product-details, ui-states, design-pass, home-rows, i18n_keys, architecture,
+  spacing-scale, count-format, money-format, theme, storage, migration, demo_install, demo_seed,
+  demo_store, demo_store_idb, dates, date-format-guard, content-language, market-preview-data,
+  batch6, bundles, bundles-admin, suppliers, lists, lists-ui, scoped-lists, list-empty-states,
+  following, kits, buy-again, buy-again-ui, targets-dialogs, paging, pagination, order-labels,
+  admin-states, catalog-filters, return-window, admin-control. `tests/dev_server_gate.test.mjs`
+  did not run.
+- New file `tests/admin-control.test.ts`, 13 tests: row order, hide/rename/resize, a stale save
+  refused, category and product picks, reorder, supplier refused, a snapshot that predates the
+  composer defaulted, both policy pages including a snapshot that predates them, supplier terms
+  and range refusal, and four photo-rule cases.
+- New file `tests/return-window.test.tsx`, 3 tests: the product page prints the supplier's own
+  `returnWindowDays`, the sentence beside it carries no digits to contradict it, an admin change
+  to the window reaches the page, a supplier with no sentence shows none, and the Arabic page
+  prints the Arabic sentence with Arabic-Indic digits.
+- Five existing tests changed because the rule they relied on changed: fixtures that created a
+  product with a bundled sample image now upload one (`tests/photo.ts` is the helper), the two
+  sample-grid clicks are gone, and one expectation that the sample grid survives a bad upload now
+  checks the field is empty.
+- Captures: 26 screenshots of the two new admin screens, the store pages editor, the photo
+  refusal, a saved old listing, the composed storefront in both languages at 360 and 1440, and the
+  two policy pages, under `/downloads/captures/admin-control` in the run that produced them. Not
+  a browser matrix: 390 and 768 were not captured for the new screens.
+- Rebased onto `design/one-system` (`5c3306d`). The composer, the suppliers screen and the store
+  pages editor now build from `@shop/core/ui`: `Card` for their surfaces, `Button` for every
+  action, `Field` for every labelled input, `Checkbox` for the pickers, `Chip` for the row state
+  and the picked products, and `ChipToggle` for the page and language tabs. Their own stylesheets
+  keep only the local layout, with every spacing value on a token.
+- `scripts/check-app-bundles.mjs` used "Shop by category" as a customer-screen marker. The admin
+  composer names that row too, so the guard failed on a legitimate bundle. The marker is now
+  "Previous slide", the hero carousel's own control, which only the storefront ships. Proof it
+  still bites: with the old marker the guard failed on "Shop by category" in the admin and
+  supplier bundles; with the new marker it passed; planting a real customer import (the
+  storefront's `HeroSection`) in the admin router made it fail on "Previous slide" and "Featured
+  collections"; removing the plant and rebuilding made it pass again.
+- The row's state chip kept its own line at 360 after the review: the header now wraps before the
+  chip does, so "ظاهر" is never split across two lines. Captured at 360, 390 and 1440 in Arabic.
+- Two i18n keys were still missing Arabic before the rebase onto `c6f8c55`: "Applied filters" and "Search and filter
+  products", both introduced by `design/one-system` in the catalogue toolbar. They are the keys
+  that branch is red on, and its follow-up commit carries them. Every key this branch adds has
+  Arabic in the bundle its app registers.
+
 ## Data model review round · 2026-12-20
 
 Branch `feature/unified-data-model` off main `7ea336f`, parent `8fa2364`; the head is the commit that carries this section. Seven review findings are closed, one of them blocking.

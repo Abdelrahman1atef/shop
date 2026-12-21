@@ -8,6 +8,7 @@ import {
   within,
   waitFor,
 } from "@testing-library/react";
+import { photoData, uploadPhoto } from "./photo";
 import { Admin } from "../apps/admin-web/src/App";
 import { Supplier } from "../apps/supplier-web/src/App";
 import { Storefront } from "../apps/customer-web/src/App";
@@ -67,7 +68,7 @@ it("approves supplier categories before use in both editors, storefront search, 
   fill("English name", "Rotary care");
   fill("Arabic name", "عناية دوّارة");
   choose("Product option template", "Endodontics");
-  click("Category image 3");
+  await uploadPhoto();
   click("Submit for review");
   await waitFor(() => expect(store.snapshot().proposals).toHaveLength(1));
   expect(store.snapshot().categories).toHaveLength(8);
@@ -84,7 +85,7 @@ it("approves supplier categories before use in both editors, storefront search, 
   const created = store.snapshot().categories.at(-1)!;
   expect(created).toMatchObject({
     name: "Rotary care",
-    image: 2,
+    image: photoData,
     template: "Endodontics",
     version: 1,
   });
@@ -98,6 +99,7 @@ it("approves supplier categories before use in both editors, storefront search, 
   fill("Product name", "Special kit");
   fill("Brand", "Example");
   fill("Price (EGP)", "55");
+  await uploadPhoto();
   click("File length");
   click("Publish product");
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -324,6 +326,7 @@ it("recovers the storefront when an open custom category is removed by a reset",
     version: 0,
     name: "Cosmetic",
     ar: "تجميل",
+    image: photoData,
   };
   store.send({ type: "category", role: "admin", item }, current);
   mount(Storefront);

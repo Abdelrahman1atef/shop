@@ -1,4 +1,5 @@
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
+import { uploadPhoto } from "./photo";
 import {
   cleanup,
   fireEvent,
@@ -50,15 +51,16 @@ const click = (name: string | RegExp) =>
   fireEvent.click(screen.getByRole("button", { name }));
 const fill = (name: string, value: string) =>
   fireEvent.change(screen.getByLabelText(name), { target: { value } });
-function startProduct() {
+async function startProduct() {
   click("Add product");
   fill("Product name", "Custom dental kit");
   fill("Brand", "Dentora");
   fill("Price (EGP)", "115.55");
+  await uploadPhoto();
 }
 it("configures a supplier option through review, storefront and checkout", async () => {
   mount(<Supplier />);
-  startProduct();
+  await startProduct();
   fill("Category", "Disposables");
   click("Glove size");
   fill("Values", "S, M, XL");
@@ -98,7 +100,7 @@ it("configures a supplier option through review, storefront and checkout", async
 });
 it("supports custom options, Arabic values and removes choices on edit", async () => {
   mount(<Admin />);
-  startProduct();
+  await startProduct();
   click("Custom option");
   fill("Option name", "نوع العبوة");
   fill("Values", "صغير، كبير");
@@ -172,9 +174,12 @@ it("accepts a dropped image, saves its preview and uses it on the product page",
   const data = "data:image/webp;base64,ZmFrZQ==";
   vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(data);
   mount(<Admin />);
-  startProduct();
+  click("Add product");
+  fill("Product name", "Custom dental kit");
+  fill("Brand", "Dentora");
+  fill("Price (EGP)", "115.55");
   const file = new File(["test"], "item.png", { type: "image/png" });
-  const zone = screen.getByRole("button", { name: /Drop an image/ });
+  const zone = screen.getByRole("button", { name: /Upload a photo/ });
   fireEvent.dragOver(zone);
   expect(zone.classList.contains("dragging")).toBe(true);
   fireEvent.drop(zone, { dataTransfer: { files: [file] } });
@@ -202,9 +207,8 @@ it("rejects invalid, corrupt and oversized uploads without losing the current ph
     },
   });
   expect(await screen.findByRole("alert")).toBeTruthy();
-  expect(
-    screen.getByLabelText("Product photo 1").getAttribute("aria-pressed"),
-  ).toBe("true");
+  // The sample grid is gone: a rejected upload leaves the field empty rather than falling back.
+  expect(screen.getByText("Upload a photo")).toBeTruthy();
   const decode = vi.fn().mockRejectedValue(new Error("Bad data"));
   vi.stubGlobal("createImageBitmap", decode);
   await expect(

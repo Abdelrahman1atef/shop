@@ -41,8 +41,10 @@ function CategoryEditor({
   const review = role === "supplier" && shop.settings.review;
   const paused = role === "supplier" && !shop.settings.submissions;
   const valid = categorySchema.safeParse(draft);
+  // A new category is created with the photo the person uploaded, not with a sample image.
+  const missingImage = item.version === 0 && typeof draft.image !== "string";
   const submit = handleSubmit((values) => {
-    if (paused || busy || !valid.success) return;
+    if (paused || busy || !valid.success || missingImage) return;
     if (
       send(
         {
@@ -119,10 +121,20 @@ function CategoryEditor({
             {t("Products remain available in search and Shop all.")}
           </small>
         </div>
+        {missingImage && (
+          <p className="warning" role="alert">
+            {t("Upload an image for this category before saving it.")}
+          </p>
+        )}
         <button
           className="primary"
           disabled={
-            paused || busy || !valid.success || !isDirty || isSubmitting
+            paused ||
+            busy ||
+            !valid.success ||
+            missingImage ||
+            !isDirty ||
+            isSubmitting
           }
         >
           {t(review ? "Submit for review" : "Save category")}

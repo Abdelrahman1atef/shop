@@ -1,7 +1,9 @@
 import type { Shop } from "../domain/shop";
+import { defaultPolicyPages } from "../domain/content";
 
 export function samplePages(): Shop["pages"] {
   return {
+    ...defaultPolicyPages(),
     hero: {
       en: {
         title: "Dental supplies,",

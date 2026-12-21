@@ -1,5 +1,7 @@
+import type { ReactNode } from "react";
 import { useLocale } from "@shop/core/i18n";
 import { SkeletonCards, SkeletonGroup } from "@shop/core/ui";
+import { homeSection, type HomeSectionId } from "@shop/shared/domain/home";
 import { useHomeScreen } from "../../state/use_home_screen";
 import { useHomeRouter } from "../../router/home_router";
 import { ScreenState } from "@shop/shared/presentation/widgets/ScreenState";
@@ -13,6 +15,7 @@ import {
   FollowedSellersSection,
   RecentlyViewedSection,
 } from "../sections/PersonalRowsSection";
+import { RowHeading } from "../widgets/RowHeading";
 
 export function HomeView() {
   const { t } = useLocale();
@@ -39,6 +42,10 @@ export function HomeView() {
   );
 }
 
+/**
+ * The home page, in the order the admin put it in: every row the admin kept, with the heading and
+ * the size they gave it. A row that has nothing to show still renders nothing.
+ */
 function HomeSections({
   highlights,
   openScope,
@@ -47,30 +54,45 @@ function HomeSections({
   openScope: (target: string) => void;
 }) {
   const { t } = useLocale();
-  const { banners, categories, bestSellers, pages } = highlights;
+  const { home, banners, categories, bestSellers, pages } = highlights;
+  const section = (id: HomeSectionId) => homeSection(home, id);
+  const rows: Record<HomeSectionId, ReactNode> = {
+    hero: <HeroSection key="hero" banners={banners} pages={pages} />,
+    categories: categories.length ? (
+      <section key="categories">
+        <RowHeading
+          section={section("categories")}
+          action={{ label: t("View all"), onClick: () => openScope("Shop all") }}
+        />
+        <CategoryStripSection categories={categories} />
+      </section>
+    ) : null,
+    recentlyViewed: (
+      <RecentlyViewedSection key="recentlyViewed" section={section("recentlyViewed")} />
+    ),
+    buyAgain: <BuyAgainSection key="buyAgain" section={section("buyAgain")} />,
+    followedSellers: (
+      <FollowedSellersSection
+        key="followedSellers"
+        section={section("followedSellers")}
+      />
+    ),
+    bestSellers: bestSellers.length ? (
+      <section key="bestSellers">
+        <RowHeading
+          section={section("bestSellers")}
+          action={{ label: t("View all"), onClick: () => openScope("Best sellers") }}
+        />
+        <BestSellersSection products={bestSellers} />
+      </section>
+    ) : null,
+  };
   return (
     <>
-      <HeroSection
-        banners={banners}
-        categories={categories}
-        bestSellers={bestSellers}
-        pages={pages}
-      />
-      {categories.length > 0 && (
-        <section>
-          <div className="between heading">
-            <h2>{t("Shop by category")}</h2>
-            <button className="text-link" onClick={() => openScope("Shop all")}>
-              {t("View all")}
-            </button>
-          </div>
-          <CategoryStripSection categories={categories} />
-        </section>
-      )}
-      <RecentlyViewedSection />
-      <BuyAgainSection />
-      <FollowedSellersSection />
-      <BestSellersSection products={bestSellers} />
+      {home.sections
+        .filter((row) => row.visible)
+        .map((row) => rows[row.id])
+        .filter(Boolean)}
     </>
   );
 }

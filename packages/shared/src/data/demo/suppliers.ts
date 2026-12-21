@@ -102,6 +102,22 @@ const slug = (value: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
+/** The policy sentences a generated supplier can carry, in both languages. */
+const returnNotes = [
+  {
+    en: "Unopened items in their original packaging.",
+    ar: "المنتجات غير المفتوحة بغلافها الأصلي.",
+  },
+  {
+    en: "Unopened items only; contact the store first.",
+    ar: "المنتجات غير المفتوحة فقط، وتواصل مع المتجر أولًا.",
+  },
+  {
+    en: "Unopened items only; the supplier arranges the pickup.",
+    ar: "المنتجات غير المفتوحة فقط، والمورّد يرتب الاستلام.",
+  },
+] as const;
+
 /** The supplier id a generated name becomes. */
 export const demoSellerId = (name: string) => slug(name);
 
@@ -146,7 +162,9 @@ export function demoSellers(count: number, seed = DEMO_SEED): Supplier[] {
       area: placeArea[combo.place] ?? pick(rng, areas),
       policy: pick(rng, policies),
       returnWindowDays,
-      returnPolicy: `Unopened items within ${returnWindowDays} days of delivery.`,
+      // The sentence never repeats the number: the window is its own field, printed beside it.
+      returnPolicy: returnNotes[extra.length % returnNotes.length].en,
+      returnPolicyAr: returnNotes[extra.length % returnNotes.length].ar,
     });
   }
   if (coreSupplierCount + extra.length < wanted) {

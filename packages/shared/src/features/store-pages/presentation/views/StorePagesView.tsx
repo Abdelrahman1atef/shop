@@ -19,7 +19,7 @@ import { PageArticle } from "../widgets/PageArticle";
 import { useLocale } from "@shop/core/i18n";
 import { useShop } from "../../../../state/use_shop";
 import { supplierSession } from "../../../../state/supplier_session";
-import { StatePanel } from "@shop/core/ui";
+import { Button, Card, ChipToggle, StatePanel } from "@shop/core/ui";
 import "../styles/content.css";
 
 function ContentForm({
@@ -90,14 +90,10 @@ function ContentForm({
           {t(contentLabel(page, shop.pages, language))} ·{" "}
           {language === "ar" ? "العربية" : "English"}
         </strong>
-        <button
-          type="button"
-          className="text-link"
-          onClick={() => setPreview(!preview)}
-        >
+        <Button variant="text" onClick={() => setPreview(!preview)}>
           {preview ? <PenLine size={16} /> : <Eye size={16} />}
           {t(preview ? "Edit" : "Preview")}
-        </button>
+        </Button>
       </div>
       {preview ? (
         article ? (
@@ -164,9 +160,8 @@ function ContentForm({
         </p>
       )}
       <div className="between copy-actions">
-        <button
-          className="text-link"
-          type="button"
+        <Button
+          variant="text"
           disabled={!isDirty && !stale}
           onClick={() => {
             reset(saved);
@@ -174,9 +169,9 @@ function ContentForm({
           }}
         >
           {t(stale ? "Reload saved text" : "Discard changes")}
-        </button>
-        <button
-          className="primary"
+        </Button>
+        <Button
+          type="submit"
           disabled={
             paused ||
             pending ||
@@ -193,7 +188,7 @@ function ContentForm({
                 ? "Submit for review"
                 : "Publish changes",
           )}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -220,7 +215,7 @@ export function StorePagesView({
   // guards the tab that is selected by default.
   if (!sections.length) {
     return (
-      <div className="panel stack content-panel">
+      <Card className="stack content-panel">
         <StatePanel
           tone="empty"
           title={t("No banners yet.")}
@@ -236,21 +231,21 @@ export function StorePagesView({
             }}
           />
         )}
-      </div>
+      </Card>
     );
   }
   return (
-    <div className="panel stack content-panel">
+    <Card className="stack content-panel">
       {banners && role === "admin" && (
         <div className="between">
           <strong>
             {t("On homepage")} · {number(shop.banners.filter((b) => b.visible).length)}{" "}
             / {number(shop.banners.length)}
           </strong>
-          <button className="primary" onClick={() => create(true)}>
+          <Button onClick={() => create(true)}>
             <Plus size={17} />
             {t("Add banner")}
-          </button>
+          </Button>
         </div>
       )}
       {creating && (
@@ -263,15 +258,15 @@ export function StorePagesView({
         />
       )}
       <div className="between">
-        <div className="order-filters inline">
+        <div className="inline">
           {sections.map((id) => (
-            <button
+            <ChipToggle
               key={id}
-              aria-pressed={page === id}
+              pressed={page === id}
               onClick={() => choose(id)}
             >
               {t(contentLabel(id, shop.pages, language))}
-            </button>
+            </ChipToggle>
           ))}
         </div>
         {(isPage(page) ||
@@ -298,17 +293,16 @@ export function StorePagesView({
             <BannerControls banner={b} index={i} />
           </div>
         ))}
-      <div className="order-filters inline">
+      <div className="inline">
         {languages.map((lang) => (
-          <button
+          <ChipToggle
             key={lang}
-            lang={lang}
-            aria-label={t(lang === "ar" ? "Arabic content" : "English content")}
-            aria-pressed={language === lang}
+            pressed={language === lang}
+            label={t(lang === "ar" ? "Arabic content" : "English content")}
             onClick={() => select(lang)}
           >
             {lang === "ar" ? "العربية" : "English"}
-          </button>
+          </ChipToggle>
         ))}
       </div>
       {sections.flatMap((id) =>
@@ -318,6 +312,6 @@ export function StorePagesView({
           </div>
         )),
       )}
-    </div>
+    </Card>
   );
 }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router";
 import {
   Banknote,
   Bookmark,
@@ -8,7 +9,10 @@ import {
   Plus,
   ShoppingCart,
   SlidersHorizontal,
+  Truck,
+  Undo2,
 } from "lucide-react";
+import { routeNames } from "@shop/core/router/route_names";
 import { useLocale } from "@shop/core/i18n";
 import { PriceTag } from "@shop/shared/presentation/widgets/product/PriceTag";
 import { useShop } from "@shop/shared/state/use_shop";
@@ -24,6 +28,7 @@ import { shipsOn } from "@shop/shared/domain/order_service";
 import { supplierById } from "@shop/shared/domain/suppliers";
 import type { Offer } from "@shop/shared/domain/offers";
 import type { Product } from "@shop/shared/domain/shop";
+import { returnPolicyFor } from "@shop/shared/domain/suppliers";
 import { productInfo } from "../../data/model/responses/product_info";
 import { useProductDetailsStore } from "../../state/product_details_store";
 import { Choices } from "../widgets/Choices";
@@ -38,8 +43,13 @@ export function PurchaseSection({
   offer?: Offer;
 }) {
   const { shop, send } = useShop();
-  const { t, label, money, number, date } = useLocale();
+  const { t, label, money, number, date, rtl } = useLocale();
   const openCart = useUiStore((state) => state.open);
+  const navigate = useNavigate();
+  // The seller behind the lead offer is the one that prepares and takes back this listing.
+  const seller = shop.suppliers?.find(
+    (supplier) => supplier.id === p.offers?.[0]?.supplier,
+  );
   const packSize = useProductDetailsStore((state) => state.packSize);
   const choosePack = useProductDetailsStore((state) => state.choosePack);
   const pack = p.pack?.size === packSize ? p.pack : undefined;
@@ -242,6 +252,31 @@ export function PurchaseSection({
           <Banknote size={19} />
           {t("Cash on delivery")}
         </div>
+        {seller && (
+          <div className="delivery-facts stack">
+            <span className="inline">
+              <Truck size={18} />
+              {t("Ships in")} {number(seller.prepDays)}{" "}
+              {t(seller.prepDays === 1 ? "working day" : "working days")}
+            </span>
+            <span className="inline">
+              <Undo2 size={18} />
+              {t("Returns within")} {number(seller.returnWindowDays)}{" "}
+              {t(seller.returnWindowDays === 1 ? "day" : "days")}
+            </span>
+            {returnPolicyFor(seller, rtl ? "ar" : "en") && (
+              <small className="muted">
+                <bdi>{returnPolicyFor(seller, rtl ? "ar" : "en")}</bdi>
+              </small>
+            )}
+            <button
+              className="text-link"
+              onClick={() => navigate(routeNames.customer.returns)}
+            >
+              {t("Read the return policy")}
+            </button>
+          </div>
+        )}
       </section>
       {listing && (
         <AddToListDialog

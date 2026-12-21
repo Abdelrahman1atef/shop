@@ -1,4 +1,5 @@
 import { sampleZones } from "../domain/delivery";
+import { defaultHome } from "../domain/home";
 import { samplePages } from "./pages";
 import {
   defaultBanners,
@@ -159,6 +160,7 @@ export function seed(): Shop {
     categories: sampleCategories(),
     proposals: [],
     pages: samplePages(),
+    home: defaultHome(),
     accent: "Ocean",
     settings: { submissions: true, review: true, multiSupplierCart: true },
     saved: [],

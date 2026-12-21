@@ -16,7 +16,8 @@ const data: Details = {
   price: 12099,
   brand: "Sample",
   category: "Disposables",
-  image: 10,
+  // A listing is created with the photo its seller uploaded, never with a sample image.
+  image: "data:image/webp;base64,ZmFrZQ==",
 };
 const submit = { type: "save", role: "supplier", data } as const;
 describe("Demo catalog", () => {
@@ -383,7 +384,7 @@ describe("Cart lines and shipments", () => {
         price: 12099,
         brand: "Sample",
         category: "Disposables",
-        image: 10,
+        image: "data:image/webp;base64,ZmFrZQ==",
       },
     } as never);
     expect(created.products[0].addedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);

@@ -5,4 +5,6 @@ import { StorePageView } from "../presentation/views/StorePageView";
 export const storePagesRoutes: RouteObject[] = [
   { path: "about", element: <StorePageView id="about" /> },
   { path: "privacy", element: <StorePageView id="privacy" /> },
+  { path: "returns", element: <StorePageView id="returns" /> },
+  { path: "delivery", element: <StorePageView id="delivery" /> },
 ];

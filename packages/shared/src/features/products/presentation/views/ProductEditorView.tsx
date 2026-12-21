@@ -102,6 +102,10 @@ export function ProductEditorView({
   const offersValid =
     (!single || (sale > 0 && sale < regular)) &&
     (!bulk || (packSale > 0 && packSale < packRegular));
+  // A listing is created with a real photo. An existing listing keeps whatever it has until the
+  // seller replaces it, so editing a price never demands a new upload.
+  const photo = watch("image");
+  const missingPhoto = !p && typeof photo !== "string";
   const needsReview = role === "supplier" && shop.settings.review;
   const paused = role === "supplier" && !shop.settings.submissions;
   const locked =
@@ -113,7 +117,8 @@ export function ProductEditorView({
       locked ||
       paused ||
       !offersValid ||
-      !packValid
+      !packValid ||
+      missingPhoto
     )
       return;
     const price = single ? sale : regular;
@@ -333,6 +338,11 @@ export function ProductEditorView({
               {t("Offer prices must be positive and below the regular price.")}
             </p>
           )}
+          {missingPhoto && (
+            <p className="warning" role="alert">
+              {t("Add a photo for this product before publishing it.")}
+            </p>
+          )}
           {!pricing && (
             <OptionEditor
               category={template}
@@ -345,8 +355,8 @@ export function ProductEditorView({
         </div>
         {!pricing && (
           <ImagePicker
-            image={watch("image")}
-            choose={(value) => setValue("image", value)}
+            image={photo}
+            choose={(value) => setValue("image", value, { shouldDirty: true })}
             busy={busy}
             setBusy={setBusy}
           />
@@ -383,6 +393,7 @@ export function ProductEditorView({
               !offersValid ||
               !packValid ||
               !groups.success ||
+              missingPhoto ||
               isSubmitting
             }
           >

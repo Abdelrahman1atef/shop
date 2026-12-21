@@ -15,6 +15,7 @@ import { AccountingProvider } from "@shop/shared/features/accounting/di/accounti
 import { DeliveryZonesProvider } from "./features/delivery-zones/di/delivery_zones_di";
 import { StorePagesProvider } from "@shop/shared/features/store-pages/di/store_pages_di";
 import { SettingsProvider } from "./features/settings/di/settings_di";
+import { HomePageProvider } from "./features/home-page/di/home_page_di";
 
 /** Composition root for the admin app: one provider per feature. */
 export function AdminProviders({ children }: { children: ReactNode }) {
@@ -29,8 +30,10 @@ export function AdminProviders({ children }: { children: ReactNode }) {
                   <DeliveryZonesProvider>
                       <StorePagesProvider>
                         <SettingsProvider>
-                          {children}
-                          <ShopToastHost />
+                          <HomePageProvider>
+                            {children}
+                            <ShopToastHost />
+                          </HomePageProvider>
                         </SettingsProvider>
                       </StorePagesProvider>
                   </DeliveryZonesProvider>

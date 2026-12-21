@@ -43,10 +43,13 @@ export function Chip({
 export function ChipToggle({
   pressed,
   onClick,
+  label,
   children,
 }: {
   pressed: boolean;
   onClick: () => void;
+  /** An accessible name when the visible text alone would be ambiguous, such as a language. */
+  label?: string;
   children: ReactNode;
 }) {
   return (
@@ -54,6 +57,7 @@ export function ChipToggle({
       type="button"
       className="chip-toggle"
       aria-pressed={pressed}
+      aria-label={label}
       onClick={onClick}
     >
       {children}
