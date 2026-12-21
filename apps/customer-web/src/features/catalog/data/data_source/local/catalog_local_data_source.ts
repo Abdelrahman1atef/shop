@@ -1,4 +1,6 @@
 import type { Product, Shop } from "@shop/shared/domain/shop";
+import { arrivesTomorrow } from "@shop/shared/domain/dispatch";
+import { supplierById } from "@shop/shared/domain/suppliers";
 import type { ShopRepository } from "@shop/shared/data/repo/shop_repository";
 import type { CatalogDataSource } from "../catalog_data_source";
 import type {
@@ -42,11 +44,17 @@ export class CatalogLocalDataSource implements CatalogDataSource {
     filters,
     page = 0,
     pageSize = 24,
+    now,
   }: CatalogQuery) {
     const shop = this.snapshot();
     const home = scope === "Home";
     const arrivals = scope === "New arrivals";
-    let products = this.narrow(this.scoped(shop, scope, search), filters ?? {});
+    let products = this.narrow(
+      this.scoped(shop, scope, search),
+      filters ?? {},
+      shop,
+      now ?? new Date().toISOString(),
+    );
 
     // New arrivals is the newest shelf, so it sorts by the date a product was added unless the
     // shopper asks for something else.
@@ -80,19 +88,20 @@ export class CatalogLocalDataSource implements CatalogDataSource {
    * brands that are still there, and the price range does not lie about how many
    * products a category holds.
    */
-  facets({ scope, search, filters = {} }: CatalogQuery): CatalogFacets {
+  facets({ scope, search, filters = {}, now }: CatalogQuery): CatalogFacets {
     const shop = this.snapshot();
+    const at = now ?? new Date().toISOString();
     const scoped = this.scoped(shop, scope, search);
     const byBrand = countBy(
-      this.narrow(scoped, { ...filters, brand: undefined }),
+      this.narrow(scoped, { ...filters, brand: undefined }, shop, at),
       (product) => product.brand,
     );
     const byCategory = countBy(
-      this.narrow(scoped, { ...filters, category: undefined }),
+      this.narrow(scoped, { ...filters, category: undefined }, shop, at),
       (product) => product.category,
     );
     return {
-      total: this.narrow(scoped, filters).length,
+      total: this.narrow(scoped, filters, shop, at).length,
       brands: [...byBrand.entries()]
         .map(([value, count]) => ({ value, count }))
         .sort((a, b) => a.value.localeCompare(b.value)),
@@ -136,8 +145,13 @@ export class CatalogLocalDataSource implements CatalogDataSource {
   }
 
   /** The extra constraints inside the scope, applied before anything is counted. */
-  private narrow(products: Product[], filters: CatalogFilters) {
-    const { category, brand, minPrice, maxPrice, inStock } = filters;
+  private narrow(
+    products: Product[],
+    filters: CatalogFilters,
+    shop: Shop,
+    now: string,
+  ) {
+    const { category, brand, minPrice, maxPrice, inStock, nextDay } = filters;
     let narrowed = products;
     if (category) narrowed = narrowed.filter((p) => p.category === category);
     if (brand) narrowed = narrowed.filter((p) => p.brand === brand);
@@ -146,6 +160,19 @@ export class CatalogLocalDataSource implements CatalogDataSource {
     if (maxPrice !== undefined)
       narrowed = narrowed.filter((p) => priceOf(p) <= maxPrice);
     if (inStock) narrowed = narrowed.filter((p) => p.stock > 0);
+    // A product qualifies for "arrives tomorrow" when one of its sellers can still get it on the
+    // road today, which is the same promise the product page counts down to.
+    if (nextDay) {
+      const suppliers = shop.suppliers ?? [];
+      narrowed = narrowed.filter((p) =>
+        (p.offers ?? []).some(
+          (offer) =>
+            offer.status === "Published" &&
+            offer.stock > 0 &&
+            arrivesTomorrow(now, supplierById(suppliers, offer.supplier)),
+        ),
+      );
+    }
     return narrowed;
   }
 

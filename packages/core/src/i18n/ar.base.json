@@ -420,5 +420,15 @@
   "day": "يوم",
   "days": "أيام",
   "working day": "يوم عمل",
-  "working days": "أيام عمل"
+  "working days": "أيام عمل",
+  "Rated {{rating}} out of 5 from {{count}} reviews": "التقييم {{rating}} من ٥ بناءً على {{count}} مراجعة",
+  "Rate this item": "قيّم هذا الصنف",
+  "Rating": "التقييم",
+  "{{count}} stars": "{{count}} نجوم",
+  "Add a note (optional)": "أضف ملاحظة (اختياري)",
+  "Save review": "احفظ المراجعة",
+  "Thanks. Your review is saved.": "شكرًا، تم حفظ مراجعتك.",
+  "You rated this {{count}} out of 5": "تقييمك {{count}} من ٥",
+  "Verified purchase": "شراء موثّق",
+  "Reviews": "المراجعات"
 }

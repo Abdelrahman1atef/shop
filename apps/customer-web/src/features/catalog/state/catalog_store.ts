@@ -7,7 +7,7 @@ import type { CatalogState } from "./catalog_states";
 export type CatalogFilterState = Required<Pick<CatalogFilters, "inStock">> &
   Omit<CatalogFilters, "inStock">;
 
-export const noFilters: CatalogFilterState = { inStock: false };
+export const noFilters: CatalogFilterState = { inStock: false, nextDay: false };
 
 /** Whether anything is narrowing the list, which decides what an empty result means. */
 export function filtersActive(filters: CatalogFilterState) {
@@ -15,6 +15,7 @@ export function filtersActive(filters: CatalogFilterState) {
     filters.category ||
     filters.brand ||
     filters.inStock ||
+    filters.nextDay ||
     filters.minPrice !== undefined ||
     filters.maxPrice !== undefined,
   );
@@ -26,6 +27,7 @@ export function activeFilterCount(filters: CatalogFilterState) {
     filters.category,
     filters.brand,
     filters.inStock || undefined,
+    filters.nextDay || undefined,
     filters.minPrice !== undefined || filters.maxPrice !== undefined
       ? true
       : undefined,

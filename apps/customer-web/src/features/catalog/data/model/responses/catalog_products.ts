@@ -10,6 +10,8 @@ export type CatalogFilters = {
   minPrice?: number;
   maxPrice?: number;
   inStock?: boolean;
+  /** Only what the store can put on the road in time to arrive tomorrow. */
+  nextDay?: boolean;
 };
 
 export type CatalogQuery = {
@@ -20,6 +22,8 @@ export type CatalogQuery = {
   /** 24 cards per page; the home rows and New arrivals keep their own short lists. */
   page?: number;
   pageSize?: number;
+  /** The moment a delivery promise is read at; the store's clock when it is not given. */
+  now?: string;
 };
 
 export type CatalogProducts = {

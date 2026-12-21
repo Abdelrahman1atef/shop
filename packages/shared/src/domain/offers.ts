@@ -20,6 +20,13 @@ export const offerSchema = z.object({
   sku: z.string().trim().min(1).max(40),
   /** The exact configuration this offer sells, when it is narrower than the product. */
   options: z.record(label, label).optional(),
+  /**
+   * What the shelf holds of each option value, keyed `Group=Value`. A listing with sizes is
+   * several configurations of one thing, and "two mediums and no larges" is a real shelf. An
+   * offer without this field keeps the older answer — its whole stock in every configuration —
+   * and `domain/availability.ts` is the one place that decides between the two.
+   */
+  variantStock: z.record(label, z.int().min(0).max(9999)).optional(),
   packSize: z.int().min(2).max(9999).optional(),
   status: z.enum(offerStatuses),
   version: z.int().nonnegative(),

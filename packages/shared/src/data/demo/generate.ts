@@ -21,6 +21,7 @@ import { demoSellers } from "./suppliers";
 import { DEMO_PRODUCTS, DEMO_SEED, DEMO_TODAY } from "./seed_value";
 import { chance, createRng, int, pick, pricePoint, shuffle, weighted, type Rng } from "./rng";
 import { arabicOption } from "../../domain/option_arabic";
+import type { Review } from "../../domain/ratings";
 
 export { DEMO_PRODUCTS, DEMO_SEED, DEMO_TODAY };
 
@@ -243,6 +244,39 @@ function draftFrom(
   return { ...base, priceEgp, stock, status, sales, onOffer, pack };
 }
 
+/**
+ * How one listing's stock is spread over its sizes. A shelf is rarely even: some sizes carry the
+ * stock and some carry none, which is the thing the option grid has to be able to show. The counts
+ * add up to the listing's own stock, so the two numbers can never disagree.
+ */
+function variantCounts(
+  draft: Draft,
+  stock: number,
+  rng: Rng,
+): Record<string, number> | undefined {
+  const variant = draft.line.variant;
+  if (!variant || variant.values.length < 2 || stock <= 0) return undefined;
+  const values = shuffle(rng, [...variant.values]);
+  const kept = values.slice(0, Math.max(1, Math.ceil(values.length * 0.6)));
+  const weights = kept.map(() => 0.4 + rng());
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  const counts: Record<string, number> = {};
+  let left = stock;
+  kept.forEach((value, index) => {
+    const share =
+      index === kept.length - 1
+        ? left
+        : Math.min(left, Math.round((stock * weights[index]!) / total));
+    counts[`${variant.group}=${value}`] = share;
+    left -= share;
+  });
+  // A size that is not on the shelf says so explicitly rather than by being left out.
+  for (const value of values.slice(kept.length)) {
+    counts[`${variant.group}=${value}`] = 0;
+  }
+  return counts;
+}
+
 function offersFor(
   draft: Draft,
   productId: string,
@@ -260,6 +294,7 @@ function offersFor(
       price,
       original: draft.onOffer ? pricePoint(draft.priceEgp * (1.15 + rng() * 0.2)) : undefined,
       stock: draft.stock,
+      variantStock: variantCounts(draft, draft.stock, rng),
       sku: `${lead.split("-")[0].slice(0, 2).toUpperCase()}-${productId.slice(1)}-${int(rng, 10, 99)}`,
       packSize: draft.packSize,
       status: draft.status,
@@ -278,13 +313,15 @@ function offersFor(
     const status: Offer["status"] =
       roll < 0.84 ? "Published" : roll < 0.93 ? "Pending" : roll < 0.97 ? "Hidden" : "Rejected";
     const stockRoll = rng();
+    const stock = stockRoll < 0.16 ? 0 : stockRoll < 0.35 ? int(rng, 1, 8) : int(rng, 9, 160);
     offers.push({
       id: offerId(productId, supplier),
       productId,
       supplier,
       price: rivalPrice,
       original: rivalPrice > price && chance(rng, 0.18) ? pricePoint((rivalPrice / 100) * 1.2) : undefined,
-      stock: stockRoll < 0.16 ? 0 : stockRoll < 0.35 ? int(rng, 1, 8) : int(rng, 9, 160),
+      stock,
+      variantStock: variantCounts(draft, stock, rng),
       sku: `${supplier.split("-")[0].slice(0, 2).toUpperCase()}-${productId.slice(1)}-${int(rng, 10, 99)}`,
       packSize: draft.packSize,
       status,
@@ -377,6 +414,24 @@ const returnReasons = [
   "Ordered the wrong size",
 ] as const;
 
+/**
+ * What a buyer wrote about a delivered line, in the language they wrote it in. Review text is the
+ * buyer's own words, not interface copy, so it is stored once and never translated.
+ */
+const reviewNotes = [
+  "وصل قبل الميعاد والتغليف سليم.",
+  "المنتج أصلي والسعر أحسن من السوق.",
+  "الجودة ممتازة، هطلب تاني.",
+  "المقاس مضبوط وزي الصورة.",
+  "العلبة وصلت مفتوحة شوية.",
+  "تاريخ الانتهاء قريب، خدوا بالكم.",
+  "خدمة المورّد سريعة ومحترمة.",
+  "الكمية أقل من اللي كنت متوقعها.",
+  "Arrived sealed and quickly.",
+  "Good quality for the price.",
+  "Second time ordering, still reliable.",
+] as const;
+
 function iso(day: string, hour: number): string {
   return new Date(`${day}T${String(hour).padStart(2, "0")}:15:00.000Z`).toISOString();
 }
@@ -392,9 +447,11 @@ function buildOrders(
   products: Product[],
   today: string,
   sellers: Supplier[],
-): Order[] {
+): { orders: Order[]; reviews: Review[] } {
   const live = products.filter((product) => product.status === "Published" && product.stock > 0);
   const orders: Order[] = [];
+  const reviews: Review[] = [];
+  const reviewed = new Set<string>();
   for (let index = 0; index < 240; index += 1) {
     // A year of trading, denser in the last weeks, the way a growing clinic account looks.
     const age = Math.round(Math.pow(rng(), 0.9) * 360);
@@ -423,6 +480,7 @@ function buildOrders(
       groups.set(offer.supplier, [...(groups.get(offer.supplier) ?? []), item]);
     }
     if (!groups.size) continue;
+    const orderId = String(1400 - index);
     const stage = age < 3 ? "Processing" : age < 9 ? "Shipped" : "Delivered";
     const shipments: Shipment[] = [...groups.entries()].map(([supplier, items]) => {
       const zone = sampleZones()[0];
@@ -441,6 +499,29 @@ function buildOrders(
               },
             ]
           : [];
+      // A delivered line is the only thing a review can be about, so the demo's reviews are
+      // written here, on the lines this marketplace actually delivered. The order has to be old
+      // enough for the buyer to have had a day or two with it, and one line is reviewed once.
+      if (stage === "Delivered" && deliveredAt && age - 3 >= 2) {
+        for (const item of items) {
+          const key = orderId + "|" + item.offerId;
+          if (reviewed.has(key) || !chance(rng, 0.42)) continue;
+          reviewed.add(key);
+          const roll = rng();
+          const rating =
+            roll < 0.55 ? 5 : roll < 0.82 ? 4 : roll < 0.93 ? 3 : roll < 0.98 ? 2 : 1;
+          reviews.push({
+            orderId,
+            offerId: item.offerId,
+            productId: item.productId,
+            rating,
+            text: chance(rng, 0.45) ? pick(rng, reviewNotes) : undefined,
+            at: new Date(
+              Date.parse(deliveredAt) + int(rng, 1, 2) * 24 * 60 * 60 * 1000,
+            ).toISOString(),
+          });
+        }
+      }
       return {
         supplier,
         stage: stage as Shipment["stage"],
@@ -469,7 +550,7 @@ function buildOrders(
       })),
     );
     orders.push({
-      id: String(1400 - index),
+      id: orderId,
       date: day,
       shipments,
       stage: aggregateStage(shipments),
@@ -490,7 +571,12 @@ function buildOrders(
       items,
     });
   }
-  return orders.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.id < b.id ? 1 : -1));
+  return {
+    orders: orders.sort((a, b) =>
+      a.date < b.date ? 1 : a.date > b.date ? -1 : a.id < b.id ? 1 : -1,
+    ),
+    reviews,
+  };
 }
 
 /**
@@ -606,7 +692,7 @@ export function demoShop(options: DemoOptions = {}): Shop {
       new Date(newest - index * 3 * 60 * 60 * 1000).toISOString(),
     ),
   );
-  const orders = buildOrders(rng, products, today, sellers);
+  const { orders, reviews } = buildOrders(rng, products, today, sellers);
   const bundles = demoKits(products, sellers, rng);
   const cartLines = products
     .filter((product) => product.status === "Published" && product.stock > 2 && (product.offers?.length ?? 0) > 0)
@@ -649,6 +735,7 @@ export function demoShop(options: DemoOptions = {}): Shop {
       quantity: index === 0 ? 2 : 1,
     })),
     products,
+    reviews,
     bundles,
     orders,
   };

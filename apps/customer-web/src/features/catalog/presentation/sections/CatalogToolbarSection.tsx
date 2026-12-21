@@ -8,6 +8,8 @@ import {
   Toolbar,
 } from "@shop/core/ui";
 import { parsePrice } from "@shop/shared/domain/shop";
+import { beforeCutoff } from "@shop/shared/domain/dispatch";
+import { useNow } from "@shop/shared/presentation/use_now";
 import { useShop } from "@shop/shared/state/use_shop";
 import { filtersActive, useCatalogStore } from "../../state/catalog_store";
 import { useCatalogFacets } from "../../state/use_catalog_facets";
@@ -58,6 +60,10 @@ export function CatalogToolbarSection({
   const setFilter = useCatalogStore((state) => state.setFilter);
   const clearFilters = useCatalogStore((state) => state.clearFilters);
   const [allBrands, setAllBrands] = useState(false);
+  // "Arrives tomorrow" is only a promise the store can keep while today's courier has not been
+  // collected, so the control says when it cannot be used instead of returning nothing.
+  const now = useNow(60_000);
+  const sameDay = beforeCutoff(now);
   // The store is the source of truth for the price fields, so a clear from anywhere (this row,
   // the empty panel, a new scope or a new search) puts the typed text back to what it holds.
   const [minText, setMinText] = useState(text(filters.minPrice));
@@ -153,6 +159,15 @@ export function CatalogToolbarSection({
                 setFilter("minPrice", undefined);
                 setFilter("maxPrice", undefined);
               }}
+            />
+          )}
+          {filters.nextDay && (
+            <Chip
+              label={t("Get it tomorrow")}
+              removeLabel={t("Remove the {{filter}} filter", {
+                filter: t("Get it tomorrow"),
+              })}
+              onRemove={() => setFilter("nextDay", false)}
             />
           )}
           {filters.inStock && (
@@ -283,6 +298,21 @@ export function CatalogToolbarSection({
                 {t("The minimum price is above the maximum.")}
               </p>
             )}
+          </Facet>
+          <Facet title={t("Delivery")}>
+            <Checkbox
+              label={t("Get it tomorrow")}
+              checked={!!filters.nextDay}
+              disabled={!sameDay}
+              onChange={(checked) => setFilter("nextDay", checked)}
+            />
+            <p className="muted">
+              <small>
+                {sameDay
+                  ? t("Only sellers that can still hand it to the courier today.")
+                  : t("Today's dispatch has closed. This filter opens again tomorrow morning.")}
+              </small>
+            </p>
           </Facet>
           <Facet title={t("Availability")}>
             <Checkbox

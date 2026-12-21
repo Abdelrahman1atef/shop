@@ -51,6 +51,32 @@ export function formatDate(value: string, locale: string): string {
   ].join("/");
 }
 
+/**
+ * The wall-clock fields of a moment in a named zone.
+ *
+ * A rule written in local time — the store's dispatch cut-off is 15:00 in Cairo — has to read the
+ * clock in that zone, and the browser's own idea of "local" is whatever the machine says. This is
+ * the one place a zone is asked, so the formatters above stay the only thing that decides how a
+ * date is written.
+ */
+export function wallClock(
+  value: string,
+  timeZone: string,
+): { year: string; month: string; day: string; hour: string; minute: string } {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date(value));
+  const found: Record<string, string> = {};
+  for (const part of parts) found[part.type] = part.value;
+  return found as { year: string; month: string; day: string; hour: string; minute: string };
+}
+
 /** The same day without the year, for a chart axis where a full date would not fit. */
 export function formatDayMonth(value: string, locale: string): string {
   const day = parts(value);

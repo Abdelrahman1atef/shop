@@ -4,6 +4,8 @@ import { ArrowRight, Banknote } from "lucide-react";
 import { useLocale } from "@shop/core/i18n";
 import { CartLinesList } from "@shop/shared/presentation/widgets/cart/CartLinesList";
 import { CartTotals } from "@shop/shared/presentation/widgets/cart/CartTotals";
+import { DispatchPanel } from "@shop/shared/presentation/widgets/DispatchNote";
+import { supplierById } from "@shop/shared/domain/suppliers";
 import {
   cartInvalid,
   cartSignature,
@@ -18,14 +20,14 @@ import { DeliveryFields } from "../sections/DeliveryFieldsSection";
 import type { LocationState } from "../../state/checkout_states";
 
 export function CheckoutView() {
-  const { t } = useLocale();
+  const { t, label } = useLocale();
   const { shop, send } = useShop();
   const lines = useCartLines();
   const { gps, fee, setGps, setFee } = useCheckoutStore();
   const { openCart, openOrder } = useCheckoutRouter();
   // One fee per supplier in the cart, exactly what checkout will write, so the total the
   // customer reads here is the total on the order.
-  const charge =
+  const quote =
     fee === undefined
       ? undefined
       : cartDeliveryFee(
@@ -34,7 +36,13 @@ export function CheckoutView() {
           shop.suppliers ?? [],
           fee,
           shop.bundles ?? [],
-        ).fee;
+        );
+  const charge = quote?.fee;
+  // Each seller in the cart dispatches on its own day, so the cut-off is shown per seller.
+  const dispatch = (quote?.shipments ?? []).map((row) => {
+    const supplier = supplierById(shop.suppliers ?? [], row.supplier);
+    return { supplier, name: supplier ? label(supplier) : row.supplier };
+  });
   const signature = cartSignature(shop, lines);
   const [reviewed, review] = useState(signature);
   const placed = useRef(false);
@@ -71,6 +79,7 @@ export function CheckoutView() {
           <h2>{t("Order summary")}</h2>
           <CartLinesList lines={lines} editable={false} />
           <CartTotals lines={lines} checkout fee={charge} />
+          <DispatchPanel suppliers={dispatch} />
           {changed && !invalid && (
             <div role="alert" className="warning stack">
               {t("Your cart changed. Check the updated items and prices.")}

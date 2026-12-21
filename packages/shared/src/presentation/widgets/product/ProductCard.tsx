@@ -3,11 +3,15 @@ import { useLocale } from "@shop/core/i18n";
 import { Photo } from "@shop/core/ui";
 import { routeNames } from "@shop/core/router/route_names";
 import { optionsFor } from "../../../domain/options";
+import { lowStock } from "../../../domain/availability";
+import { productRating } from "../../../domain/ratings";
 import type { Product } from "../../../domain/shop";
+import { useShop } from "../../../state/use_shop";
 import { FavoriteButton } from "./FavoriteButton";
 import { OfferBadge } from "./OfferBadge";
 import { PriceTag } from "./PriceTag";
 import { ProductActions } from "./ProductActions";
+import { RatingLine } from "./RatingLine";
 
 export function ProductCard({
   product: p,
@@ -17,7 +21,9 @@ export function ProductCard({
   packed?: boolean;
 }) {
   const { t, label, money, number } = useLocale();
+  const { shop } = useShop();
   const navigate = useNavigate();
+  const rating = productRating(shop.reviews, p.id);
   const pack = p.pack;
   /* A pack product shows its pack price on every card, not only in the pack scopes. */
   const listing = pack
@@ -60,6 +66,16 @@ export function ProductCard({
       </a>
       <OfferBadge product={listing} />
       <FavoriteButton product={p} />
+      {/* What other buyers said, and a shelf that is nearly empty. Both are facts about this
+          listing, so they sit together under its name. */}
+      {(rating.count > 0 || lowStock(p.stock)) && (
+        <div className="product-signals inline">
+          <RatingLine average={rating.average} count={rating.count} />
+          {lowStock(p.stock) && (
+            <span className="low-stock">{t("Fewer than 5 left")}</span>
+          )}
+        </div>
+      )}
       {p.pack && (
         <div className="package-note">
           <span>

@@ -5,6 +5,10 @@
  * digit beside Arabic-Indic money: `ar-EG` gives ٤٬٣٨٤ and `en-EG` gives 4,384 for the same
  * value, and `Intl` picks the grouping and digit shape the locale actually uses.
  */
-export function formatNumber(value: number, locale: string): string {
-  return new Intl.NumberFormat(locale).format(value);
+export function formatNumber(
+  value: number,
+  locale: string,
+  digits?: { minimumFractionDigits: number; maximumFractionDigits: number },
+): string {
+  return new Intl.NumberFormat(locale, digits).format(value);
 }

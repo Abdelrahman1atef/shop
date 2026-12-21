@@ -11,6 +11,7 @@ import { coordinates, sampleZones, zonesSchema } from "./delivery";
 import { bundleProblems, bundleSchema } from "./bundles";
 import { defaultHome, homeSchema } from "./home";
 import { offerSchema } from "./offers";
+import { reviewSchema } from "./ratings";
 import { shipmentSchema } from "./shipments";
 import { supplierSchema } from "./suppliers";
 import { z } from "zod";
@@ -252,6 +253,8 @@ export const shopSchema = z
     home: homeSchema.default(() => defaultHome()),
     accent: z.enum(accents),
     products: z.array(product),
+    /** Reviews of delivered lines; see domain/ratings.ts. */
+    reviews: z.array(reviewSchema).default([]),
     /** Sellable sets of several products; see domain/bundles.ts. */
     bundles: z.array(bundleSchema).optional(),
     orders: z.array(order),

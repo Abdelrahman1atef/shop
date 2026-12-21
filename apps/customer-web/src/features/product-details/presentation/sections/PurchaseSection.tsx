@@ -15,16 +15,23 @@ import {
 import { routeNames } from "@shop/core/router/route_names";
 import { useLocale } from "@shop/core/i18n";
 import { PriceTag } from "@shop/shared/presentation/widgets/product/PriceTag";
+import { RatingLine } from "@shop/shared/presentation/widgets/product/RatingLine";
+import { DispatchNote } from "@shop/shared/presentation/widgets/DispatchNote";
 import { useShop } from "@shop/shared/state/use_shop";
 import { useUiStore } from "@shop/shared/state/ui_store";
 import {
-  cartCount,
   configuredName,
   defaults,
   lineKey,
   validOptions,
 } from "@shop/shared/domain/options";
-import { shipsOn } from "@shop/shared/domain/order_service";
+import { dispatchOn } from "@shop/shared/domain/dispatch";
+import {
+  categoryRank,
+  selectionStock,
+  variantSignature,
+} from "@shop/shared/domain/availability";
+import { productRating } from "@shop/shared/domain/ratings";
 import { supplierById } from "@shop/shared/domain/suppliers";
 import type { Offer } from "@shop/shared/domain/offers";
 import type { Product } from "@shop/shared/domain/shop";
@@ -46,10 +53,6 @@ export function PurchaseSection({
   const { t, label, money, number, date, rtl } = useLocale();
   const openCart = useUiStore((state) => state.open);
   const navigate = useNavigate();
-  // The seller behind the lead offer is the one that prepares and takes back this listing.
-  const seller = shop.suppliers?.find(
-    (supplier) => supplier.id === p.offers?.[0]?.supplier,
-  );
   const packSize = useProductDetailsStore((state) => state.packSize);
   const choosePack = useProductDetailsStore((state) => state.choosePack);
   const pack = p.pack?.size === packSize ? p.pack : undefined;
@@ -62,10 +65,27 @@ export function PurchaseSection({
   const price = pack?.price ?? offer?.price ?? p.price;
   const stock = offer?.stock ?? p.stock;
   const supplier = supplierById(shop.suppliers ?? [], offer?.supplier ?? "");
-  const remaining = Math.max(0, stock - cartCount(shop.cart, p.id));
+  // The shelf the buyer is actually looking at: the offer's count for the chosen size, not the
+  // listing's total, when the listing counts its sizes.
+  const shelf = selectionStock(offer, selected);
+  const soldOut = !stock || (shelf.perVariant && shelf.units === 0);
+  const signature = variantSignature(offer, selected);
+  const inCart = shop.cart.reduce(
+    (sum, line) =>
+      line.id === p.id &&
+      variantSignature(offer, line.options ?? defaults(p)) === signature
+        ? sum + line.quantity * (line.packSize ?? 1)
+        : sum,
+    0,
+  );
+  const remaining = Math.max(0, Math.min(stock, shelf.units) - inCart);
   const limit = Math.floor(remaining / units);
   const quantity = Math.min(amount, limit);
   const info = productInfo(p, selected);
+  const rating = productRating(shop.reviews, p.id);
+  const rank = categoryRank(shop.products, p);
+  const category = shop.categories.find((c) => c.id === p.category);
+  const leaves = dispatchOn(new Date().toISOString(), supplier);
   const add = () => {
     if (!limit) {
       openCart("cart");
@@ -111,6 +131,21 @@ export function PurchaseSection({
           </span>
         </div>
         <h1 tabIndex={-1}>{configuredName(label(p), selected)}</h1>
+        <div className="purchase-signals inline">
+          {rating.count ? (
+            <RatingLine average={rating.average} count={rating.count} size={16} />
+          ) : (
+            <small className="muted">{t("No reviews yet")}</small>
+          )}
+          {rank && rank.rank <= 10 && category && (
+            <small className="rank">
+              {t("#{{rank}} in {{category}}", {
+                rank: number(rank.rank),
+                category: label(category),
+              })}
+            </small>
+          )}
+        </div>
         {info.summary && <p className="muted">{t(info.summary)}</p>}
         <PriceTag
           product={
@@ -136,20 +171,19 @@ export function PurchaseSection({
                 days: number(supplier.returnWindowDays),
               })}
             </span>
-            {shipsOn(new Date().toISOString(), supplier) && (
+            {leaves && (
               <>
                 {" · "}
                 <span>
                   {t("Leaves the supplier on {{date}}", {
-                    date: date(
-                      shipsOn(new Date().toISOString(), supplier)!.slice(0, 10),
-                    ),
+                    date: date(leaves.slice(0, 10)),
                   })}
                 </span>
               </>
             )}
           </p>
         )}
+        <DispatchNote supplier={supplier} />
         <div className="options">
           {p.pack && (
             <fieldset className="choice">
@@ -198,7 +232,12 @@ export function PurchaseSection({
               {t("compared with individual units")}
             </p>
           )}
-          <Choices p={p} selected={selected} onChange={chooseOption} />
+          <Choices p={p} offer={offer} selected={selected} onChange={chooseOption} />
+          {soldOut && (
+            <p className="warning" role="status">
+              {t("This option is out of stock. Choose another one.")}
+            </p>
+          )}
           {selected.Shade && (
             <small>
               {t(
@@ -232,13 +271,13 @@ export function PurchaseSection({
           <button
             className="primary btn--lg"
             aria-label={t(
-              !stock ? "Out of stock" : limit ? "Add to cart" : "View cart",
+              soldOut ? "Out of stock" : limit ? "Add to cart" : "View cart",
             )}
-            disabled={!stock}
+            disabled={soldOut}
             onClick={add}
           >
             <ShoppingCart size={20} />
-            {t(!stock ? "Out of stock" : limit ? "Add to cart" : "View cart")}
+            {t(soldOut ? "Out of stock" : limit ? "Add to cart" : "View cart")}
             {quantity > 0 && (
               <bdi aria-live="polite">{money(price * quantity)}</bdi>
             )}
@@ -252,21 +291,21 @@ export function PurchaseSection({
           <Banknote size={19} />
           {t("Cash on delivery")}
         </div>
-        {seller && (
+        {supplier && (
           <div className="delivery-facts stack">
             <span className="inline">
               <Truck size={18} />
-              {t("Ships in")} {number(seller.prepDays)}{" "}
-              {t(seller.prepDays === 1 ? "working day" : "working days")}
+              {t("Ships in")} {number(supplier.prepDays)}{" "}
+              {t(supplier.prepDays === 1 ? "working day" : "working days")}
             </span>
             <span className="inline">
               <Undo2 size={18} />
-              {t("Returns within")} {number(seller.returnWindowDays)}{" "}
-              {t(seller.returnWindowDays === 1 ? "day" : "days")}
+              {t("Returns within")} {number(supplier.returnWindowDays)}{" "}
+              {t(supplier.returnWindowDays === 1 ? "day" : "days")}
             </span>
-            {returnPolicyFor(seller, rtl ? "ar" : "en") && (
+            {returnPolicyFor(supplier, rtl ? "ar" : "en") && (
               <small className="muted">
-                <bdi>{returnPolicyFor(seller, rtl ? "ar" : "en")}</bdi>
+                <bdi>{returnPolicyFor(supplier, rtl ? "ar" : "en")}</bdi>
               </small>
             )}
             <button
@@ -294,10 +333,7 @@ export function PurchaseSection({
           <dl>
             {[
               ["Brand", p.brand],
-              [
-                "Category",
-                label(shop.categories.find((c) => c.id === p.category)!),
-              ],
+              ["Category", category ? label(category) : p.category],
               ...info.features.filter(([key]) => !Object.hasOwn(selected, key)),
               ...Object.entries(selected),
             ].map(([key, value]) => (

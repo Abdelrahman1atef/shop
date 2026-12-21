@@ -25,6 +25,11 @@ import {
   type SupplierId,
 } from "../domain/suppliers";
 import { CANCEL_WINDOW_MINUTES, supportCaseRef } from "../domain/order_service";
+import { deliveredLine, reviewedLine } from "../domain/ratings";
+import {
+  selectionStock,
+  variantSignature,
+} from "../domain/availability";
 import { supplierForOwner } from "./migration/mappings";
 import {
   customBannerId,
@@ -191,6 +196,18 @@ export type Action =
       offerId: string;
       quantity: number;
       reason: string;
+      date: string;
+    }
+  | {
+      /**
+       * The buyer rates one line of one delivered order. It carries no role: the storefront has no
+       * identity to check, and delivery is the whole of the rule. One review per line.
+       */
+      type: "rate";
+      orderId: string;
+      offerId: string;
+      rating: number;
+      text?: string;
       date: string;
     }
   | {
@@ -1070,6 +1087,19 @@ export function apply(current: Shop, action: Action): Shop {
               )) === key,
       );
       const used = cartCount(cart, action.id) - (line?.quantity ?? 0) * size;
+      // A listing that counts its own sizes has less to sell in one configuration than in total,
+      // so the same configuration already in the cart competes for that smaller shelf.
+      const shelf = selectionStock(offer, options);
+      const variantUsed = cart
+        .filter(
+          (item) =>
+            item.id === action.id &&
+            item !== line &&
+            (item.offerId ?? offer?.id) === offer?.id &&
+            variantSignature(offer, item.options ?? (p ? defaults(p) : {})) ===
+              variantSignature(offer, options),
+        )
+        .reduce((sum, item) => sum + item.quantity * (item.packSize ?? 1), 0);
       check(
         value === 0 ||
           (p &&
@@ -1080,7 +1110,8 @@ export function apply(current: Shop, action: Action): Shop {
             (action.packSize === undefined ||
               p.pack?.size === action.packSize) &&
             // Each offer carries its own stock; the product's is only the fallback.
-            used + value * size <= (offer?.stock ?? p.stock)),
+            used + value * size <= (offer?.stock ?? p.stock) &&
+            (!shelf.perVariant || variantUsed + value * size <= shelf.units)),
         "Check the available quantity.",
       );
       // One supplier per cart unless the admin allows mixing; refused, never silently merged.
@@ -1452,6 +1483,48 @@ export function apply(current: Shop, action: Action): Shop {
       order.cases = [
         ...(order.cases ?? []),
         { kind: "cancel", ref: supportCaseRef(order, "cancel"), at: action.date },
+      ];
+      break;
+    }
+    case "rate": {
+      const order = state.orders.find(
+        (candidate) => candidate.id === action.orderId,
+      );
+      check(order, "Order not found.");
+      const line = deliveredLine(order!, action.offerId);
+      // A review belongs to a delivered line: the order has to have delivered this exact line.
+      check(line, "Reviews open after delivery.");
+      check(
+        !reviewedLine(state.reviews ?? [], action.orderId, action.offerId),
+        "You already reviewed this item.",
+      );
+      check(
+        Number.isInteger(action.rating) &&
+          action.rating >= 1 &&
+          action.rating <= 5,
+        "Choose a rating from 1 to 5.",
+      );
+      const note = action.text?.trim();
+      check(
+        !note || note.length >= 3,
+        "Write a few words, or leave the note empty.",
+      );
+      check(
+        Number.isFinite(Date.parse(action.date)) &&
+          Date.parse(action.date) >=
+            Date.parse(line!.shipment.deliveredAt ?? order!.date),
+        "Check the date.",
+      );
+      state.reviews = [
+        ...(state.reviews ?? []),
+        {
+          orderId: action.orderId,
+          offerId: action.offerId,
+          productId: line!.item.productId,
+          rating: action.rating,
+          text: note || undefined,
+          at: action.date,
+        },
       ];
       break;
     }

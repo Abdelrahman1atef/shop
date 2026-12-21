@@ -154,6 +154,7 @@ export function seed(): Shop {
   return {
     suppliers: defaultSuppliers(),
     products,
+    reviews: [],
     banners: defaultBanners(),
     zones: sampleZones(),
     addresses: [],
