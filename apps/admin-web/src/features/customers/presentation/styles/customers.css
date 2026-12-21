@@ -1,0 +1,191 @@
+/* The customers screen: the list and the panel beside it. The card, the button, the toolbar,
+   the field and the pill come from @shop/core/ui; this file only lays the two columns out and
+   gives a customer row its own shape. */
+
+.customers-layout {
+  display: grid;
+  gap: var(--grid-gap);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+/* Two columns only where there is room for both; below that the panel follows the list. */
+@media (min-width: 1080px) {
+  .customers-layout--open {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  }
+  .customers-layout--open .customers-detail {
+    position: sticky;
+    inset-block-start: var(--space-4);
+    max-block-size: calc(100vh - var(--space-7));
+    overflow-y: auto;
+  }
+}
+
+.customers-list {
+  padding: 0;
+  min-width: 0;
+}
+
+.customers-list > .toolbar,
+.customers-count {
+  padding: var(--space-3) var(--space-4);
+}
+
+.customers-count {
+  margin: 0;
+}
+
+.customers-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* The row is the button: one target that opens the customer, at any width. */
+.customer-row {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  inline-size: 100%;
+  text-align: start;
+  background: none;
+  border: 0;
+  border-block-start: 1px solid var(--border);
+  padding: var(--space-3) var(--space-4);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.customer-row:hover {
+  background: var(--soft);
+}
+
+.customer-row--open {
+  background: var(--soft);
+  box-shadow: inset 3px 0 0 var(--ink);
+}
+
+html[dir="rtl"] .customer-row--open {
+  box-shadow: inset -3px 0 0 var(--ink);
+}
+
+.customer-row__who {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.customer-row__phone {
+  color: var(--muted);
+  font-size: 13px;
+  unicode-bidi: plaintext;
+}
+
+.customer-row__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.customer-row__facts > span {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.customer-row__facts small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.customer-row__facts strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* The facts sit beside the name once the row is wide enough to hold them. */
+@media (min-width: 720px) {
+  .customer-row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .customer-row__facts {
+    grid-column: auto;
+    justify-content: flex-end;
+  }
+}
+
+.customers-detail {
+  min-width: 0;
+}
+
+.customers-detail h2 {
+  margin: 0;
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+
+.customers-detail h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.customer-facts {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  margin: 0;
+}
+
+.customer-facts div {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.customer-facts dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.customer-facts dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.customer-addresses,
+.customer-orders {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.customer-addresses li,
+.customer-orders li {
+  display: grid;
+  gap: var(--space-1);
+  padding-block: var(--space-2);
+  border-block-start: 1px solid var(--border);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.customer-orders li {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.customers-detail__status {
+  gap: var(--space-3);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* The status chip is a chip: it keeps its own width instead of stretching the row's column. */
+.customer-row .pill {
+  justify-self: start;
+}

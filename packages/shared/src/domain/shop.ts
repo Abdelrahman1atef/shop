@@ -14,6 +14,7 @@ import { offerSchema } from "./offers";
 import { reviewSchema } from "./ratings";
 import { shipmentSchema } from "./shipments";
 import { supplierSchema } from "./suppliers";
+import { customerRecordSchema } from "./customer_record";
 import { z } from "zod";
 
 export const categories = [
@@ -247,6 +248,11 @@ export const shopSchema = z
       )
       .default(defaultBanners),
     suppliers: z.array(supplierSchema).optional(),
+    /**
+     * The shop's own fields on a customer: their status and a staff note. Everything else about
+     * a customer is derived from their orders; see domain/customers.ts.
+     */
+    customers: z.array(customerRecordSchema).default([]),
     zones: zonesSchema.default(sampleZones),
     addresses: z.array(deliverySchema).default([]),
     delivery: deliverySchema.optional(),

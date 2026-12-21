@@ -153,6 +153,7 @@ export function seed(): Shop {
   };
   return {
     suppliers: defaultSuppliers(),
+    customers: [],
     products,
     reviews: [],
     banners: defaultBanners(),

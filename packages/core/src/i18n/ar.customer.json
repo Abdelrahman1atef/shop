@@ -230,5 +230,7 @@
   "Get it tomorrow": "استلمه بكرة",
   "Only sellers that can still hand it to the courier today.": "الموردون الذين يمكنهم تسليمه للمندوب اليوم فقط.",
   "Today's dispatch has closed. This filter opens again tomorrow morning.": "انتهى موعد الشحن اليوم. الفلتر يرجع بكرة الصبح.",
-  "The courier is collected at {{hour}}:{{minute}} every day": "المندوب يمر يوميًا الساعة {{hour}}:{{minute}}"
+  "The courier is collected at {{hour}}:{{minute}} every day": "المندوب يمر يوميًا الساعة {{hour}}:{{minute}}",
+  "This phone number is blocked. Contact the store to place an order.": "رقم الهاتف هذا محظور. تواصل مع المتجر لتنفيذ الطلب.",
+  "One of these items is no longer offered. Remove it and try again.": "أحد الأصناف لم يعد معروضًا. احذفه وحاول مرة أخرى."
 }

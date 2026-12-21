@@ -20,10 +20,18 @@ import { aggregateStage, deliveryFee, type Shipment } from "../domain/shipments"
 import {
   activeSupplierId,
   defaultSuppliers,
+  supplierOpen,
   supplierSchema,
   type Supplier,
   type SupplierId,
+  type SupplierStatus,
 } from "../domain/suppliers";
+import {
+  blockedPhone,
+  customerRecordSchema,
+  phoneKey,
+  type CustomerStatus,
+} from "../domain/customers";
 import { CANCEL_WINDOW_MINUTES, supportCaseRef } from "../domain/order_service";
 import { deliveredLine, reviewedLine } from "../domain/ratings";
 import {
@@ -112,6 +120,29 @@ export type Action =
       type: "supplier";
       role: "admin";
       supplier: Supplier;
+    }
+  | {
+      /**
+       * Suspends or resumes a supplier. Suspending takes the supplier's published offers off the
+       * shelf and records which ones it took, so resuming puts back exactly those.
+       */
+      type: "supplierStatus";
+      role: "admin";
+      supplier: SupplierId;
+      status: SupplierStatus;
+    }
+  | {
+      /**
+       * The shop's own fields on a customer: their status and an internal note. Everything else
+       * about a customer is their orders, so there is nothing else to write.
+       */
+      type: "customer";
+      role: "admin";
+      phone: string;
+      status?: CustomerStatus;
+      note?: string;
+      /** When the change was made, from the screen that made it. */
+      at: string;
     }
   | {
       type: "newBanner";
@@ -711,6 +742,69 @@ export function apply(current: Shop, action: Action): Shop {
       state.suppliers = suppliers;
       break;
     }
+    case "supplierStatus": {
+      check(action.role === "admin", "Only an admin can suspend a supplier.");
+      const suppliers = [...(state.suppliers ?? defaultSuppliers())];
+      const index = suppliers.findIndex((row) => row.id === action.supplier);
+      check(index >= 0, "This supplier is no longer here.");
+      const supplier = { ...suppliers[index]! };
+      const offers = products
+        .flatMap((product) => product.offers ?? [])
+        .filter((offer) => offer.supplier === supplier.id);
+      if (action.status === "suspended") {
+        check(supplier.status !== "suspended", "This supplier is already suspended.");
+        const taken: string[] = [];
+        for (const offer of offers) {
+          if (offer.status !== "Published") continue;
+          taken.push(offer.id);
+          offer.status = "Hidden";
+          offer.version++;
+        }
+        supplier.status = "suspended";
+        supplier.suspendedOffers = taken;
+      } else {
+        check(supplier.status === "suspended", "This supplier is not suspended.");
+        const restore = new Set(supplier.suspendedOffers ?? []);
+        for (const offer of offers) {
+          // Only what the suspension took goes back: an offer that was hidden before it stays
+          // hidden, which is why the ids are recorded rather than guessed at from the status.
+          if (!restore.has(offer.id) || offer.status !== "Hidden") continue;
+          offer.status = "Published";
+          offer.version++;
+        }
+        supplier.status = "active";
+        supplier.suspendedOffers = undefined;
+      }
+      suppliers[index] = supplier;
+      state.suppliers = suppliers;
+      break;
+    }
+    case "customer": {
+      check(action.role === "admin", "Only an admin can change a customer.");
+      const phone = phoneKey(action.phone);
+      check(phone, "Choose a customer first.");
+      // A record is only kept for someone who has ordered here: the orders are the customer.
+      check(
+        state.orders.some(
+          (order) => phoneKey(order.delivery?.phone ?? "") === phone,
+        ),
+        "This customer has no orders here.",
+      );
+      const rows = [...(state.customers ?? [])];
+      const index = rows.findIndex((row) => row.phone === phone);
+      const current = rows[index] ?? { phone, status: "active" as const, note: "" };
+      const result = customerRecordSchema.safeParse({
+        ...current,
+        status: action.status ?? current.status,
+        note: action.note ?? current.note,
+        updatedAt: action.at,
+      });
+      check(result.success, "Check the customer note.");
+      if (index >= 0) rows[index] = result.data;
+      else rows.push(result.data);
+      state.customers = rows;
+      break;
+    }
     case "zone": {
       const result = zoneSchema.safeParse(action.zone);
       check(
@@ -1257,6 +1351,11 @@ export function apply(current: Shop, action: Action): Shop {
     case "checkout": {
       const details = deliverySchema.safeParse(action.delivery);
       check(details.success, "Check your delivery details.");
+      // The storefront has no account to refuse, so the phone number is the whole of the block.
+      check(
+        !blockedPhone(state.customers, details.data.phone),
+        "This phone number is blocked. Contact the store to place an order.",
+      );
       const { country = "Egypt", city, district } = details.data;
       const { fee } = quote(state.zones, country, city, district);
       check(fee !== undefined, "Delivery is unavailable for this location.");
@@ -1283,6 +1382,10 @@ export function apply(current: Shop, action: Action): Shop {
           check(
             kit && bundleAvailable(kit, index),
             "This bundle is not available.",
+          );
+          check(
+            supplierOpen(suppliers.find((row) => row.id === kit!.supplier)),
+            "One of these items is no longer offered. Remove it and try again.",
           );
           check(
             bundleStock(kit!, index) >= quantity,
@@ -1344,6 +1447,11 @@ export function apply(current: Shop, action: Action): Shop {
         // The offer's own numbers win; the legacy fields stay the fallback for older carts.
         const unitPrice = offer?.price ?? p.price;
         const supplier = offer?.supplier ?? supplierForOwner[p.owner];
+        // A cart line can outlive the supplier's suspension; the shelf it came from is shut.
+        check(
+          supplierOpen(suppliers.find((row) => row.id === supplier)),
+          "One of these items is no longer offered. Remove it and try again.",
+        );
         if (offer) {
           offer.stock = Math.max(0, offer.stock - units);
           offer.version++;

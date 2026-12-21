@@ -12,6 +12,7 @@ import {
   Settings2,
   ShoppingBag,
   Truck,
+  Users,
 } from "lucide-react";
 import { Outlet } from "react-router";
 import { WorkspaceShell } from "@shop/shared/presentation/widgets/WorkspaceShell";
@@ -32,6 +33,7 @@ export function AdminWorkspaceLayout() {
         { path: routeNames.admin.packages, label: "Packages & offers", icon: BadgePercent },
         { path: routeNames.admin.categories, label: "Categories", icon: LayoutGrid },
         { path: routeNames.admin.suppliers, label: "Suppliers", icon: Truck },
+        { path: routeNames.admin.customers, label: "Customers", icon: Users },
         { path: routeNames.admin.reviews, label: "Reviews", icon: ClipboardCheck, badge: pending },
         { path: routeNames.admin.orders, label: "Orders", icon: ShoppingBag },
         { path: routeNames.admin.deliveryZones, label: "Delivery zones", icon: MapPinned },

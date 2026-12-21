@@ -27,6 +27,7 @@ export const routeNames = {
     packages: "/packages",
     categories: "/categories",
     suppliers: "/suppliers",
+    customers: "/customers",
     reviews: "/reviews",
     orders: "/orders",
     deliveryZones: "/delivery-zones",
