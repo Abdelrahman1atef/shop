@@ -6,6 +6,7 @@ export default defineConfig({
     alias: {
       "@shop/core": fileURLToPath(new URL("./packages/core/src", import.meta.url)),
       "@shop/shared": fileURLToPath(new URL("./packages/shared/src", import.meta.url)),
+      "@shop/contract": fileURLToPath(new URL("./packages/contract/src", import.meta.url)),
     },
   },
   test: {

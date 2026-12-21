@@ -19,6 +19,9 @@
       ],
       "@shop/shared/*": [
         "./packages/shared/src/*"
+      ],
+      "@shop/contract/*": [
+        "./packages/contract/src/*"
       ]
     }
   }
