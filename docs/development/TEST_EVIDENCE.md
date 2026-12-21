@@ -321,3 +321,20 @@ left in the cancel window.
 - Captures: the supplier overview at 1440 in Arabic with no Store pages tab, and Packages & offers
   in Arabic at 1440 and 360 with the new action beside "New bundle". The new-package dialog itself
   is proven by the tests above, not by a capture.
+
+## Arabic vocabulary: one word per concept (2026-12-21)
+
+- Copy only: 37 Arabic strings changed across `ar.base.json` (2), `ar.customer.json` (5) and
+  `ar.management.json` (30). No English key, English value or code identifier changed.
+  pack = عبوة / عبوات, kit = طقم / أطقم, bundle = باقة / باقات, offer = عرض / عروض.
+- `tests/arabic-vocabulary.test.ts` (4) is the guard. It fails when a word is claimed by two of the
+  four concepts, when a bundle's copy uses another concept's word for a key whose English names
+  one of them, when such a key names none of its own concept, and when the retired word حقيب
+  appears anywhere. It proves itself on a fixture of the four forbidden shapes and on the fixed
+  copy, and it asserts it reads the three bundles the apps register.
+- The guard found one string the manual pass missed: "Use 2 to 9999 units and a positive pack
+  price…" said only سعرًا موجبًا in Arabic, with no pack in it. It now says سعر عبوة.
+- `npm run typecheck` 0, `npm run boundaries` OK, `npm run build` OK, `npm test` exited 0 with
+  56 files and 380 tests, none skipped.
+- Captures: the supplier's Packages & offers in Arabic at 1440 (العبوات والعروض, عبوة جديدة,
+  باقة جديدة, الباقات) and the storefront's kits page in Arabic at 1440 (الأطقم).
