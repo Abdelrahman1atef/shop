@@ -52,9 +52,8 @@ it("starts with store-owned products, scopes filters and shows new admin publica
   click(/^Supplier products/);
   expect(screen.getByText("D102")).toBeTruthy();
   expect(screen.queryByText("D101")).toBeNull();
-  fireEvent.change(screen.getByLabelText("Status"), {
-    target: { value: "Pending" },
-  });
+  fireEvent.click(screen.getByRole("combobox", { name: "Status" }));
+  fireEvent.click(screen.getByRole("option", { name: "Pending" }));
   expect(screen.queryByText("D102")).toBeNull();
   expect(screen.getByText("D113")).toBeTruthy();
   click(/^All products/);

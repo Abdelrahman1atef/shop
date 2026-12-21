@@ -371,8 +371,9 @@ it("filters the product list from an overview metric card, across owners", async
     expect(screen.getByRole("button", { name: /^Published/ })).toBeTruthy(),
   );
   fireEvent.click(screen.getByRole("button", { name: /^Published/ }));
+  // The status filter is the app's own dropdown: it shows the value it holds.
   await waitFor(() =>
-    expect((screen.getByLabelText("Status") as HTMLSelectElement).value).toBe(
+    expect(screen.getByRole("combobox", { name: "Status" }).textContent).toContain(
       "Published",
     ),
   );

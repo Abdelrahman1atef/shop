@@ -37,7 +37,7 @@ export function HeroSection({
           {intro}
         </h1>
         <p>{body}</p>
-        <button className="primary" onClick={() => openScope(banner.target)}>
+        <button className="primary btn--lg" onClick={() => openScope(banner.target)}>
           {t("Shop now")}
           <ArrowRight className="direction" size={19} />
         </button>

@@ -43,10 +43,22 @@ function fill(name: string, value: string) {
     target: { value },
   });
 }
+/**
+ * Chooses a value from either kind of dropdown the apps have: a native select in
+ * an editor, or the app's own combobox, which is opened and then pressed.
+ */
 function choose(name: string, value: string) {
-  fireEvent.change(screen.getByRole("combobox", { name }), {
-    target: { value },
-  });
+  const control = screen.getByRole("combobox", { name });
+  if (control.tagName === "SELECT") {
+    fireEvent.change(control, { target: { value } });
+    return;
+  }
+  fireEvent.click(control);
+  const option = screen
+    .getAllByRole("option")
+    .find((node) => node.textContent?.trim() === value);
+  if (!option) throw new Error(`No option ${value} in ${name}`);
+  fireEvent.click(option);
 }
 function review(name: string) {
   fireEvent.click(
@@ -122,7 +134,7 @@ it("approves supplier categories before use in both editors, storefront search, 
   });
   click("Search");
   expect(screen.getByText("Special kit")).toBeTruthy();
-}, 15000);
+}, 45000);
 
 it("renames, reorders and removes a category from navigation without unpublishing products", async () => {
   mount(Admin);

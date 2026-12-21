@@ -514,8 +514,12 @@ input::placeholder {
 .chip__x:enabled:hover {
   background: var(--highlight);
 }
-/* A toggle chip: a facet value that is on or off. */
-.chip-toggle {
+/* A toggle chip: a facet value that is on or off. The staff apps' filter rows
+   (.order-filters, .template-buttons) are the same chip, so they are named here
+   rather than drawing a second kind of pill. */
+.chip-toggle,
+.order-filters button,
+.template-buttons button {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -528,7 +532,9 @@ input::placeholder {
   font-size: 13px;
   font-weight: 600;
 }
-.chip-toggle[aria-pressed="true"] {
+.chip-toggle[aria-pressed="true"],
+.order-filters button[aria-pressed="true"],
+.template-buttons button[aria-pressed="true"] {
   border-color: var(--accent-border);
   background: var(--accent-soft);
   color: var(--accent-text);

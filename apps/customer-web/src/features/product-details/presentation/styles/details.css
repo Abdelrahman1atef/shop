@@ -289,10 +289,8 @@ dialog:has(.zoom-shot) {
   font-weight: 650;
 }
 .buy .primary {
+  /* The large size of the one button, filling the row beside the quantity. */
   flex: 1;
-  min-height: 54px;
-  font-size: 16px;
-  border-radius: 13px;
   flex-wrap: wrap;
 }
 .buy bdi {
@@ -354,10 +352,6 @@ dialog:has(.zoom-shot) {
 @media (min-width: 801px) and (max-width: 1100px) {
   .product-layout {
     grid-template-columns: 42% minmax(0, 1fr);
-  }
-  .buy .primary {
-    font-size: 14px;
-    padding-inline: var(--space-2);
   }
 }
 @media (max-width: 800px) {
@@ -423,11 +417,6 @@ dialog:has(.zoom-shot) {
   .buy {
     gap: var(--space-2);
     margin-block-start: var(--space-5);
-  }
-  .buy .primary {
-    font-size: 14px;
-    padding: var(--space-2);
-    gap: var(--space-1);
   }
   .buy bdi {
     padding-inline-start: var(--space-2);

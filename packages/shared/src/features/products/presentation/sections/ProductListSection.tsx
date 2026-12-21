@@ -1,6 +1,12 @@
 import { Search } from "lucide-react";
 import { useLocale } from "@shop/core/i18n";
-import { SkeletonGroup, SkeletonRows, Toolbar, ToolbarField } from "@shop/core/ui";
+import {
+  Select,
+  SkeletonGroup,
+  SkeletonRows,
+  Toolbar,
+  ToolbarField,
+} from "@shop/core/ui";
 import { ScreenState } from "../../../../presentation/widgets/ScreenState";
 import { useShop, useShopReload } from "../../../../state/use_shop";
 import { statuses, type Product, type Role } from "../../../../domain/shop";
@@ -111,6 +117,7 @@ export function ProductListSection({
       <Toolbar
         label={t("Search and filter products")}
         className="listings-toolbar"
+        flush
         hidden={!!fixedStatus}
       >
         <ToolbarField label={t("Search")} wide>
@@ -126,17 +133,15 @@ export function ProductListSection({
           </span>
         </ToolbarField>
         <ToolbarField label={t("Status")}>
-          <select
-            aria-label={t("Status")}
+          <Select
+            label={t("Status")}
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
-          >
-            {["All", ...statuses].map((option) => (
-              <option value={option} key={option}>
-                {t(option)}
-              </option>
-            ))}
-          </select>
+            onChange={setStatus}
+            options={["All", ...statuses].map((option) => ({
+              value: option,
+              label: t(option),
+            }))}
+          />
         </ToolbarField>
       </Toolbar>
       <ScreenState

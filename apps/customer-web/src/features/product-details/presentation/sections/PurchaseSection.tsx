@@ -230,7 +230,7 @@ export function PurchaseSection({
             </div>
           )}
           <button
-            className="primary"
+            className="primary btn--lg"
             aria-label={t(
               !stock ? "Out of stock" : limit ? "Add to cart" : "View cart",
             )}

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useLocale } from "@shop/core/i18n";
+import { returnPolicyFor } from "../../../../domain/suppliers";
 import { useShop } from "../../../../state/use_shop";
 import type { Role, Order } from "../../../../domain/shop";
 import type { Shipment, ShipmentItem } from "../../../../domain/shipments";
@@ -29,7 +30,7 @@ export function OrderShipmentsSection({
   manage?: boolean;
   role?: Role;
 }) {
-  const { t, label, date, number, money } = useLocale();
+  const { t, label, date, number, money, language } = useLocale();
   const { shop, send } = useShop();
   const suppliers = shop.suppliers ?? [];
   const now = new Date().toISOString();
@@ -124,7 +125,7 @@ export function OrderShipmentsSection({
             </small>
             {supplier?.returnPolicy && (
               <p className="return-policy muted">
-                <bdi>{supplier.returnPolicy}</bdi>
+                <bdi>{returnPolicyFor(supplier, language === "ar" ? "ar" : "en")}</bdi>
               </p>
             )}
             {shipment.stage === "Processing" && !shipment.shippedAt && leaves && (

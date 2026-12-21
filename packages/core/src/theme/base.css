@@ -166,10 +166,6 @@ a[aria-label],
 /* The controls a thumb hits on a phone clear 44px. Everything else keeps the 24px
    floor, because 44px rows would stretch the dense tables the owner approved. */
 @media (max-width: 768px) {
-  .icon,
-  .primary,
-  .secondary,
-  .danger,
   .dots button,
   .arrows .icon,
   .stepper button,
