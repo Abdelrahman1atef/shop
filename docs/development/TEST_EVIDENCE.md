@@ -274,3 +274,27 @@ left in the cancel window.
   signature once, so CheckoutView shows "Your cart changed" with "Accept updated cart" and keeps
   the submit disabled until it is accepted. That is the guard working, not a dead checkout; with
   the accept clicked, the order places.
+
+## Design system pass (2026-12-21)
+
+- One control language: `packages/core/src/theme/primitives.css` owns every button, field,
+  select, menu, chip, facet and card size, and `.primary`/`.secondary`/`.danger`/`.icon`/`.card`
+  are aliases of it, so a screen cannot invent a size of its own.
+- `tests/design-system.test.tsx` (11) covers the primitives where a person uses them: button
+  sizes and variants, a loading button that will not fire twice, the three card sizes, and the
+  dropdown's keyboard contract (open, walk, choose, Escape without choosing, focus back on the
+  trigger, type-ahead, disabled).
+- `tests/design-consistency.test.ts` (3) is the guard: no stylesheet outside `primitives.css`
+  may give `.primary`/`.secondary`/`.danger`/`.btn` a height or a padding, and the catalogue's
+  sort and filters may not go back to a native `<select>`. It proves it fails on the shapes it
+  forbids.
+- The catalogue's sort and filters are one row: the count and the sort share the head row with
+  the Filters button, the applied filters appear as removable chips, and the panel behind the
+  toggle carries the facets with a count per option from the new repository `facets()`.
+- Captures: 99 shots across the three apps, every route at 360, 390, 768 and 1440 in Arabic and
+  English plus dark, each taken only after its own settle condition held. They are listed with
+  their sha256 in the handover rather than committed here.
+- Limit, stated plainly: the error state is covered by tests (`tests/ui-states.test.tsx`,
+  `tests/design-system.test.tsx`) and NOT by a capture. Corrupting the stored snapshot does not
+  reach it, because the store falls back to the seed by design, and failing a repository read on
+  purpose would need a temporary hook in shipping code.
