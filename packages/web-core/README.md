@@ -149,6 +149,10 @@ the layers above work without it.
 - Nothing reads `window` at module scope; the URL adapter and the transport are
   injectable so a test or a server render can supply its own.
 - The digit shape is chosen in one place, through Intl's `numberingSystem`.
+- A date is read as a wall clock in a named zone (`wallClockParts`), never in the
+  device's zone and never by constructing a `DateTimeFormat` at the call site: an
+  instant stored at 02:30 UTC is still the previous day in Los Angeles, and the
+  zone that decides which day is a decision, not a default.
 
 ## Test it
 

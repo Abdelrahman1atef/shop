@@ -132,20 +132,34 @@ export function createFormatters(config: CoreConfig, language?: string): Formatt
   };
 }
 
+export type WallClock = {
+  year: string;
+  month: string;
+  day: string;
+  hour: string;
+  minute: string;
+  second: string;
+};
+
 /**
- * Fills a pattern from Intl's own parts, so the digits and the pad width come
- * from the locale and only the order comes from the pattern.
+ * The wall-clock reading of one instant in one zone, as the padded strings a
+ * formatter assembles: what the calendar in that city says, not what UTC says.
+ *
+ * This is a base capability rather than a product rule, because every app that
+ * shows a date has to answer the same question: a record stored at
+ * 2026-01-01T02:30:00Z happened on 31 December in Los Angeles, and a shop that
+ * prints the UTC day prints the wrong day for a third of the world's evening.
+ * Reading it here means a project never constructs its own DateTimeFormat.
  */
-export function formatPattern(
-  date: Date,
-  pattern: string,
-  locale: string,
-  numberingSystem: "latn" | "arab" | undefined,
-  timeZone: string | undefined,
-): string {
-  const format = new Intl.DateTimeFormat(locale, {
-    numberingSystem,
-    timeZone,
+export function wallClockParts(
+  value: Date | string | number,
+  options: { timeZone?: string; locale?: string; numberingSystem?: "latn" | "arab" } = {},
+): WallClock | undefined {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return undefined;
+  const format = new Intl.DateTimeFormat(options.locale ?? "en-US", {
+    numberingSystem: options.numberingSystem,
+    timeZone: options.timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -158,19 +172,42 @@ export function formatPattern(
   for (const part of format.formatToParts(date)) {
     if (part.type !== "literal") parts[part.type] = part.value;
   }
-  const strip = (text: string | undefined) => (text ?? "").replace(/^[0٠]/, "");
+  return {
+    year: parts.year ?? "",
+    month: parts.month ?? "",
+    day: parts.day ?? "",
+    hour: parts.hour ?? "",
+    minute: parts.minute ?? "",
+    second: parts.second ?? "",
+  };
+}
+
+/**
+ * Fills a pattern from the wall clock's own parts, so the digits and the pad
+ * width come from the locale and only the order comes from the pattern.
+ */
+export function formatPattern(
+  date: Date,
+  pattern: string,
+  locale: string,
+  numberingSystem: "latn" | "arab" | undefined,
+  timeZone: string | undefined,
+): string {
+  const parts = wallClockParts(date, { locale, numberingSystem, timeZone });
+  if (!parts) return "";
+  const strip = (text: string) => text.replace(/^[0٠]/, "");
   const tokens: Record<string, () => string> = {
-    yyyy: () => parts.year ?? "",
-    yy: () => (parts.year ?? "").slice(-2),
-    MM: () => parts.month ?? "",
+    yyyy: () => parts.year,
+    yy: () => parts.year.slice(-2),
+    MM: () => parts.month,
     M: () => strip(parts.month),
-    dd: () => parts.day ?? "",
+    dd: () => parts.day,
     d: () => strip(parts.day),
-    HH: () => parts.hour ?? "",
+    HH: () => parts.hour,
     H: () => strip(parts.hour),
-    mm: () => parts.minute ?? "",
+    mm: () => parts.minute,
     m: () => strip(parts.minute),
-    ss: () => parts.second ?? "",
+    ss: () => parts.second,
     s: () => strip(parts.second),
   };
   return pattern.replace(/yyyy|yy|MM|M|dd|d|HH|H|mm|m|ss|s/g, (token) => tokens[token]?.() ?? token);

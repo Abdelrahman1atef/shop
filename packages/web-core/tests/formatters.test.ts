@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { createCoreConfig } from "../src/config/core_config";
-import { createFormatters, parseMinorUnits, sumMinorUnits, toDigitSet } from "../src/config/formatters";
+import {
+  createFormatters,
+  parseMinorUnits,
+  sumMinorUnits,
+  toDigitSet,
+  wallClockParts,
+} from "../src/config/formatters";
 
 const config = createCoreConfig({
   languages: {
@@ -82,6 +88,57 @@ describe("formatters", () => {
 
   it("returns an empty string for an unparseable date instead of Invalid Date", () => {
     expect(createFormatters(config, "en").date("not a date")).toBe("");
+  });
+});
+
+describe("wall clock", () => {
+  it("reads the day a city is on, not the day UTC is on", () => {
+    // 02:30 UTC on 1 January is still 31 December in Los Angeles.
+    expect(wallClockParts("2026-01-01T02:30:00Z", { timeZone: "America/Los_Angeles" })).toMatchObject({
+      year: "2025",
+      month: "12",
+      day: "31",
+      hour: "18",
+      minute: "30",
+    });
+    // And it is the evening before in New York too, which is west of UTC.
+    expect(wallClockParts("2026-06-15T02:30:00Z", { timeZone: "America/New_York" })).toMatchObject({
+      day: "14",
+      hour: "22",
+      minute: "30",
+    });
+  });
+
+  it("follows the zone across a daylight-saving boundary", () => {
+    // Cairo is UTC+2 in winter and UTC+3 after the April change. These two
+    // instants are three hours apart in UTC and four hours apart on the wall.
+    expect(wallClockParts("2026-04-23T21:30:00Z", { timeZone: "Africa/Cairo" })).toMatchObject({
+      day: "23",
+      hour: "23",
+      minute: "30",
+    });
+    expect(wallClockParts("2026-04-24T00:30:00Z", { timeZone: "Africa/Cairo" })).toMatchObject({
+      day: "24",
+      hour: "03",
+      minute: "30",
+    });
+    expect(wallClockParts("2026-01-15T10:00:00Z", { timeZone: "Africa/Cairo" })).toMatchObject({
+      hour: "12",
+    });
+  });
+
+  it("keeps the locale's digits when it is asked for them", () => {
+    const parts = wallClockParts("2026-12-20T22:30:00Z", {
+      timeZone: "UTC",
+      locale: "ar-EG",
+      numberingSystem: "arab",
+    });
+    expect(parts).toMatchObject({ year: "٢٠٢٦", month: "١٢", day: "٢٠", hour: "٢٢" });
+  });
+
+  it("returns nothing for an instant that is not a date", () => {
+    expect(wallClockParts("not a date")).toBeUndefined();
+    expect(wallClockParts("20/12/2026")).toBeUndefined();
   });
 });
 
