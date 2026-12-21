@@ -1,0 +1,85 @@
+import { describe, expect, it } from "vitest";
+import { createCoreConfig } from "../src/config/core_config";
+import { createFormatters, parseMinorUnits, sumMinorUnits, toDigitSet } from "../src/config/formatters";
+
+const config = createCoreConfig({
+  languages: {
+    en: { locale: "en-US", direction: "ltr", digits: "locale" },
+    ar: { locale: "ar-EG", direction: "rtl", digits: "locale" },
+    "ar-latin": { locale: "ar-EG", direction: "rtl", digits: "latin" },
+    "en-arabic": { locale: "en-US", direction: "ltr", digits: "arabic-indic" },
+  },
+  defaultLanguage: "ar",
+  currency: "EGP",
+  timeZone: "Africa/Cairo",
+});
+
+describe("core config", () => {
+  it("refuses a default language with no profile", () => {
+    expect(() => createCoreConfig({ defaultLanguage: "fr" })).toThrow(/no profile/);
+  });
+
+  it("merges overrides without dropping sibling values", () => {
+    const merged = createCoreConfig({ api: { timeoutMs: 1000 } });
+    expect(merged.api.timeoutMs).toBe(1000);
+    expect(merged.api.getRetries).toBe(2);
+    expect(merged.app.storagePrefix).toBe("webcore");
+  });
+});
+
+describe("formatters", () => {
+  it("lets Intl choose digits when the profile says locale", () => {
+    const ar = createFormatters(config, "ar");
+    expect(ar.number(4384)).toBe("٤٬٣٨٤");
+    expect(createFormatters(config, "en").number(4384)).toBe("4,384");
+  });
+
+  it("forces a digit shape when the profile asks for one", () => {
+    expect(createFormatters(config, "en-arabic").number(4384)).toBe("٤٬٣٨٤");
+    expect(createFormatters(config, "ar-latin").number(4384)).toBe("4,384");
+  });
+
+  it("formats money from integer minor units, with the currency it was given", () => {
+    const money = createFormatters(config, "en").money(1999);
+    expect(money).toContain("19.99");
+    expect(money).toContain("EGP");
+    expect(createFormatters(config, "en").money(2000)).toContain("20");
+  });
+
+  it("drops the fraction only when it is zero, and obeys an explicit request", () => {
+    const en = createFormatters(config, "en");
+    expect(en.money(2000, { decimals: "always" })).toContain("20.00");
+    expect(en.money(1999, { decimals: "never" })).toContain("20");
+  });
+
+  it("formats dates in the configured zone, not the device zone", () => {
+    const en = createFormatters(config, "en");
+    const text = en.date("2026-01-01T22:30:00Z", { dateStyle: "short", timeStyle: "short" });
+    expect(text).toContain("1/2/26");
+    expect(text).toContain("12:30");
+  });
+
+  it("returns an empty string for an unparseable date instead of Invalid Date", () => {
+    expect(createFormatters(config, "en").date("not a date")).toBe("");
+  });
+});
+
+describe("money arithmetic", () => {
+  it("parses typed money into integer minor units without float multiplication", () => {
+    expect(parseMinorUnits("19.99")).toBe(1999);
+    expect(parseMinorUnits("0.05")).toBe(5);
+    expect(parseMinorUnits("1,200.5")).toBe(120050);
+    expect(parseMinorUnits("19.999")).toBeUndefined();
+    expect(parseMinorUnits("-4")).toBeUndefined();
+    expect(parseMinorUnits("abc")).toBeUndefined();
+  });
+
+  it("sums in minor units, so 0.1 + 0.2 never shows up", () => {
+    expect(sumMinorUnits([{ unitMinor: 10, quantity: 1 }, { unitMinor: 20, quantity: 1 }])).toBe(30);
+  });
+
+  it("converts digit shapes and their separators in both directions", () => {
+    expect(toDigitSet("2,026", "arabic-indic")).toBe("٢٬٠٢٦");
+    expect(toDigitSet("٢٬٠٢٦", "latin")).toBe("2,026");
+  });
+});

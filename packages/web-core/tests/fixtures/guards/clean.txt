@@ -1,0 +1,3 @@
+export function total(minorUnits: readonly number[]): number {
+  return minorUnits.reduce((sum, value) => sum + value, 0);
+}
