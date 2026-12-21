@@ -59,6 +59,21 @@ it("AUTH-OWNERSHIP sends a guest from the orders to the sign-in screen and back 
   expect(screen.getByRole("heading", { name: "My orders" })).toBeTruthy();
 });
 
+it("AUTH-OWNERSHIP puts the admin sign-in screen in front of an admin route", () => {
+  history.replaceState(null, "", "/#/orders");
+  render(<Admin />);
+  // The gate stands in front of the router: the order board is not mounted behind it, and the
+  // only thing on the screen is the one sign-in screen.
+  expect(screen.getByRole("heading", { name: "Log in or sign up" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Orders" })).toBeNull();
+  expect(screen.queryByRole("heading", { name: "Orders" })).toBeNull();
+
+  // The debug action is what opens the route the person asked for.
+  click("Continue as " + seededPeople.admin.name);
+  expect(screen.getByRole("button", { name: "Orders" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
+});
+
 it("AUTH-OWNERSHIP shows a signed-in person their own orders and not another clinic's", () => {
   signInAs("customer");
   const id = placeOrder();
