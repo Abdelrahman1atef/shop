@@ -358,7 +358,12 @@ function toProduct(
           },
         ]
       : undefined,
-    image: draft.line.image,
+    /*
+     * A blueprint line owns one picture, and a list is one category, so the line's own picture
+     * repeats all the way down it: four recommendations in a row came out identical. Spreading
+     * it by the product's own id keeps neighbours distinct and still draws a bundled sample.
+     */
+    image: (draft.line.image + Number(id.replace(/\D/g, ""))) % 12,
     price: lead.price,
     original: lead.original,
     pack: draft.pack
