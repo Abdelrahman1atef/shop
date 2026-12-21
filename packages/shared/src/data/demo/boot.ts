@@ -1,5 +1,6 @@
 import { store } from "../shop_storage";
 import { demoDatasetMarker } from "./marker";
+import { setDemoInstalling } from "./pending";
 
 /** Below this many products the store is holding the small hand-written sample, not the demo. */
 const SAMPLE_SIZE = 200;
@@ -32,9 +33,15 @@ function marked(): boolean {
 
 /** Puts the generated marketplace where the app reads its demo data. */
 function install(force = false) {
+  setDemoInstalling(true);
   return installer()
     .then(({ installDemoSeed }) => installDemoSeed(force ? { force: true } : {}))
-    .catch(() => undefined);
+    .catch(() => undefined)
+    .finally(() => {
+      setDemoInstalling(false);
+      // The store was held in its loading state while the install ran; this is the wake-up.
+      store.refresh();
+    });
 }
 
 if (!marked()) void install();

@@ -62,7 +62,7 @@ const CATALOGUE = "#/Shop%20all";
 
 /** Injected before the app's first byte, so no entry can be missed. */
 const COLLECTOR = `(() => {
-  const perf = { lcp: 0, lcpElement: "", lcpSize: 0, cls: 0, events: [], longTasks: 0 };
+  const perf = { lcp: 0, lcpElement: "", lcpSize: 0, cls: 0, events: [], longTasks: 0, shifts: [] };
   window.__perf = perf;
   try {
     new PerformanceObserver((list) => {
@@ -76,7 +76,23 @@ const COLLECTOR = `(() => {
       }
     }).observe({ type: "largest-contentful-paint", buffered: true });
     new PerformanceObserver((list) => {
-      for (const entry of list.getEntries()) if (!entry.hadRecentInput) perf.cls += entry.value;
+      for (const entry of list.getEntries()) {
+        if (entry.hadRecentInput) continue;
+        perf.cls += entry.value;
+        // Which element moved, from where to where: a shift that cannot be named cannot be fixed.
+        perf.shifts.push({
+          value: Number(entry.value.toFixed(4)),
+          at: Math.round(entry.startTime),
+          sources: (entry.sources || []).slice(0, 3).map((source) => {
+            const node = source.node;
+            const name = node && node.tagName
+              ? node.tagName.toLowerCase() + (node.className ? "." + String(node.className).split(" ").filter(Boolean).slice(0, 2).join(".") : "")
+              : "(removed)";
+            const box = (rect) => (rect ? [Math.round(rect.x), Math.round(rect.y), Math.round(rect.width), Math.round(rect.height)] : null);
+            return { node: name, from: box(source.previousRect), to: box(source.currentRect) };
+          }),
+        });
+      }
     }).observe({ type: "layout-shift", buffered: true });
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
@@ -357,6 +373,7 @@ async function measureScenario(cdp, scenario) {
     lcp: Math.round(collected.lcp ?? 0),
     lcpElement: collected.lcpElement ?? "",
     cls: Number((collected.cls ?? 0).toFixed(4)),
+    shifts: (collected.shifts ?? []).slice(0, 6),
     inp: Math.round(inpOf(collected.events)),
     longTasks: collected.longTasks ?? 0,
     clicked,
