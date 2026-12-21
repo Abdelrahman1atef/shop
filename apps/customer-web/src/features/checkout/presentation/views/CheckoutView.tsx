@@ -55,15 +55,23 @@ export function CheckoutView() {
   });
   const signature = cartSignature(shop, lines);
   /**
-   * The cart a person arrives with is the one they already agreed to. The signature is
-   * therefore taken once the stored lines are on screen, not on the first render, which
-   * happens before the cart has been read: initialising from that render compared the real
-   * cart against an empty one and told every first visitor their cart had changed.
+   * The cart a person arrives with is the one they already agreed to. The baseline is taken
+   * once the screen has been quiet for a moment rather than on the first render: a first visit
+   * hydrates the saved snapshot, reads the delivery zones and installs the demo dataset, and
+   * each of those changes the cart. Comparing against the first of them told every first
+   * visitor their cart had changed, with the order button disabled behind the warning.
+   *
+   * A change after the screen settles is still caught, which is the case this is for. The form
+   * says when the baseline is armed (`data-cart-review`), so a test can wait for that moment
+   * instead of guessing at it.
    */
   const [reviewed, setReviewed] = useState<string | null>(null);
   useEffect(() => {
-    if (reviewed === null && lines.length > 0) setReviewed(signature);
-  }, [reviewed, signature, lines.length]);
+    if (reviewed !== null) return;
+    const id = setTimeout(() => setReviewed(signature), 1200);
+    return () => clearTimeout(id);
+  }, [reviewed, signature]);
+  const armed = reviewed !== null;
   const placed = useRef(false);
   const changed = reviewed !== null && reviewed !== signature;
   const invalid = cartInvalid(lines);
@@ -125,7 +133,8 @@ export function CheckoutView() {
           status={setGps as (value: LocationState) => void}
           place={place}
         />
-        <aside className="purchase-panel stack order-summary">
+        <aside className="purchase-panel stack order-summary"
+          data-cart-review={armed ? "true" : "false"}>
           <h2>{t("Order summary")}</h2>
           <CartLinesList lines={lines} editable={false} />
           <CartTotals lines={lines} checkout fee={charge} />
