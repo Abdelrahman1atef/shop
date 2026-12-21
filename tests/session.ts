@@ -1,6 +1,6 @@
 import { Admin } from "../apps/admin-web/src/App";
 import { Supplier } from "../apps/supplier-web/src/App";
-import { useSessionStore, type SessionRole } from "@shop/shared/state/session";
+import { sessionStoreFor, type SessionRole } from "@shop/shared/state/session";
 
 /**
  * The session a test needs, the way a person gets one: the debug sign-in, no credentials.
@@ -9,7 +9,7 @@ import { useSessionStore, type SessionRole } from "@shop/shared/state/session";
  * for it here. A test about the gate itself leaves this out, which is what makes it a guest.
  */
 export function signInAs(role: SessionRole) {
-  useSessionStore.getState().signIn(role);
+  sessionStoreFor(role).getState().signIn();
 }
 
 /**

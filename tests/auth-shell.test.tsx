@@ -8,8 +8,9 @@ import { store } from "@shop/shared/data/shop_storage";
 import {
   seededPeople,
   sessionFor,
-  sessionStorageKey,
-  useSessionStore,
+  sessionStorageKeys,
+  legacySessionStorageKey,
+  sessionStoreFor,
 } from "@shop/shared/state/session";
 import { signInAs } from "./session";
 
@@ -135,14 +136,50 @@ it("AUTH-SHELL shows who is signed in and signs them out from the account panel"
   click("Account");
   click("Sign out");
   expect(screen.queryByRole("dialog")).toBeNull();
-  expect(useSessionStore.getState().session).toBeNull();
-  expect(localStorage.getItem(sessionStorageKey)).toBeNull();
+  expect(sessionStoreFor("customer").getState().session).toBeNull();
+  expect(localStorage.getItem(sessionStorageKeys.customer)).toBeNull();
   expect(screen.getByRole("button", { name: "Log in or sign up" })).toBeTruthy();
+});
+
+it("AUTH-SHELL keeps each app signed in independently and signs out only that app", () => {
+  signInAs("customer");
+  expect(sessionStoreFor("customer").getState().session?.role).toBe("customer");
+  expect(sessionStoreFor("admin").getState().session).toBeNull();
+
+  signInAs("admin");
+  expect(sessionStoreFor("customer").getState().session?.role).toBe("customer");
+  expect(sessionStoreFor("admin").getState().session?.role).toBe("admin");
+  expect(localStorage.getItem(sessionStorageKeys.customer)).not.toBeNull();
+  expect(localStorage.getItem(sessionStorageKeys.admin)).not.toBeNull();
+
+  sessionStoreFor("customer").getState().signOut();
+  expect(sessionStoreFor("customer").getState().session).toBeNull();
+  expect(localStorage.getItem(sessionStorageKeys.customer)).toBeNull();
+  expect(sessionStoreFor("admin").getState().session?.role).toBe("admin");
+  expect(localStorage.getItem(sessionStorageKeys.admin)).not.toBeNull();
+
+  signInAs("customer");
+  sessionStoreFor("admin").getState().signOut();
+  expect(sessionStoreFor("customer").getState().session?.role).toBe("customer");
+  expect(sessionStoreFor("admin").getState().session).toBeNull();
+});
+
+it("AUTH-SHELL ignores the old shared session record instead of migrating it", async () => {
+  localStorage.setItem(
+    legacySessionStorageKey,
+    JSON.stringify({ ...seededPeople.admin, role: "admin", signedInAt: "old" }),
+  );
+  vi.resetModules();
+  const fresh = await import("@shop/shared/state/session");
+  expect(fresh.sessionStoreFor("customer").getState().session).toBeNull();
+  expect(fresh.sessionStoreFor("admin").getState().session).toBeNull();
+  expect(fresh.sessionStoreFor("supplier").getState().session).toBeNull();
+  expect(localStorage.getItem(legacySessionStorageKey)).not.toBeNull();
 });
 
 it("AUTH-SHELL keeps the person signed in across a reload, and ignores a damaged record", async () => {
   signInAs("customer");
-  expect(JSON.parse(localStorage.getItem(sessionStorageKey)!)).toMatchObject({
+  expect(JSON.parse(localStorage.getItem(sessionStorageKeys.customer)!)).toMatchObject({
     role: "customer",
     name: seededPeople.customer.name,
   });
@@ -150,26 +187,26 @@ it("AUTH-SHELL keeps the person signed in across a reload, and ignores a damaged
   // A fresh load of the module is what a reload does: the session comes back from storage.
   vi.resetModules();
   const reloaded = await import("@shop/shared/state/session");
-  expect(reloaded.useSessionStore.getState().session?.name).toBe(
+  expect(reloaded.sessionStoreFor("customer").getState().session?.name).toBe(
     seededPeople.customer.name,
   );
 
   // A record that cannot be read is a signed-out app, not a crash.
-  localStorage.setItem(sessionStorageKey, "{not json");
+  localStorage.setItem(sessionStorageKeys.customer, "{not json");
   vi.resetModules();
   const damaged = await import("@shop/shared/state/session");
-  expect(damaged.useSessionStore.getState().session).toBeNull();
+  expect(damaged.sessionStoreFor("customer").getState().session).toBeNull();
 
-  // And a session for another role is not this app's session.
+  // A customer record that claims to be the admin is not valid for either app's own slot.
   localStorage.setItem(
-    sessionStorageKey,
+    sessionStorageKeys.customer,
     JSON.stringify({ ...seededPeople.admin, role: "admin" }),
   );
   vi.resetModules();
   const staff = await import("@shop/shared/state/session");
-  expect(staff.useSessionStore.getState().session?.role).toBe("admin");
-  expect(staff.sessionFor("customer")).toBeNull();
-  localStorage.removeItem(sessionStorageKey);
+  expect(staff.sessionStoreFor("customer").getState().session).toBeNull();
+  expect(staff.sessionStoreFor("admin").getState().session).toBeNull();
+  localStorage.removeItem(sessionStorageKeys.customer);
 });
 
 it("AUTH-SHELL puts the admin sign-in screen in front of every admin route", () => {

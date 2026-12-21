@@ -3,7 +3,7 @@ import { useLocale } from "@shop/core/i18n";
 import { Button } from "@shop/core/ui";
 import {
   seededPeople,
-  useSessionStore,
+  sessionStoreFor,
   type SessionRole,
 } from "../../state/session";
 import "../styles/session.css";
@@ -62,7 +62,7 @@ export function SignInScreen({
           size="lg"
           block
           onClick={() => {
-            useSessionStore.getState().signIn(role);
+            sessionStoreFor(role).getState().signIn();
             onSignedIn?.();
           }}
         >
