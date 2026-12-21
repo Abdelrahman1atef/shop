@@ -32,6 +32,13 @@ const delivery = {
 };
 const placedAt = "2026-12-20T10:00:00.000Z";
 
+/**
+ * Who is asking. The command layer refuses an order that belongs to another account, so a
+ * customer action names the number the order carries - the same actor the storefront builds from
+ * its session. A guest has no actor at all, which is what makes the refusal test below meaningful.
+ */
+const customer = { phone: delivery.phone };
+
 /** The seed with one order placed at `date`: the same path the checkout screen takes. */
 function placed(date = placedAt): Shop {
   const shop = shopSchema.parse({ ...seed(), cart: [{ id: "D101", quantity: 2 }] });
@@ -73,6 +80,7 @@ describe("ORDER-LIFECYCLE self-cancel", () => {
     const before = stockOf(shop, "D101");
     const cancelled = apply(shop, {
       type: "cancel",
+      actor: customer,
       id: order.id,
       date: "2026-12-20T10:20:00.000Z",
     });
@@ -89,6 +97,7 @@ describe("ORDER-LIFECYCLE self-cancel", () => {
     expect(() =>
       apply(shop, {
         type: "cancel",
+        actor: customer,
         id: shop.orders[0].id,
         date: "2026-12-20T10:31:00.000Z",
       }),
@@ -97,6 +106,7 @@ describe("ORDER-LIFECYCLE self-cancel", () => {
     expect(
       apply(shop, {
         type: "cancel",
+        actor: customer,
         id: shop.orders[0].id,
         date: "2026-12-20T10:30:00.000Z",
       }).orders[0].cancelledAt,
@@ -108,18 +118,21 @@ describe("ORDER-LIFECYCLE self-cancel", () => {
     expect(() =>
       apply(shop, {
         type: "cancel",
+        actor: customer,
         id: shop.orders[0].id,
         date: "2026-12-21T13:00:00.000Z",
       }),
     ).toThrow(/cancelled before it ships/);
     const cancelled = apply(placed(), {
       type: "cancel",
+      actor: customer,
       id: "1049",
       date: "2026-12-20T10:05:00.000Z",
     });
     expect(() =>
       apply(cancelled, {
         type: "cancel",
+        actor: customer,
         id: "1049",
         date: "2026-12-20T10:06:00.000Z",
       }),
@@ -135,6 +148,7 @@ describe("ORDER-LIFECYCLE self-cancel", () => {
     );
     const cancelled = apply(shop, {
       type: "cancel",
+      actor: customer,
       id: shop.orders[0].id,
       date: "2026-12-20T10:10:00.000Z",
     });
@@ -147,6 +161,7 @@ describe("ORDER-LIFECYCLE self-cancel", () => {
   it("will not move a cancelled order to the next stage", () => {
     const cancelled = apply(placed(), {
       type: "cancel",
+      actor: customer,
       id: "1049",
       date: "2026-12-20T10:05:00.000Z",
     });
@@ -170,6 +185,7 @@ describe("ORDER-LIFECYCLE returns", () => {
     const item = shipment.items[0];
     const asked = apply(shop, {
       type: "returnRequest",
+      actor: customer,
       orderId: order.id,
       offerId: item.offerId,
       quantity: 1,
@@ -197,6 +213,7 @@ describe("ORDER-LIFECYCLE returns", () => {
     const item = order.shipments![0].items[0];
     const ask = (date: string, quantity = 1) => ({
       type: "returnRequest" as const,
+      actor: customer,
       orderId: order.id,
       offerId: item.offerId,
       quantity,
@@ -224,6 +241,7 @@ describe("ORDER-LIFECYCLE returns", () => {
     const item = order.shipments![0].items[0];
     const once = apply(shop, {
       type: "returnRequest",
+      actor: customer,
       orderId: order.id,
       offerId: item.offerId,
       quantity: 2,
@@ -233,6 +251,7 @@ describe("ORDER-LIFECYCLE returns", () => {
     expect(() =>
       apply(once, {
         type: "returnRequest",
+        actor: customer,
         orderId: order.id,
         offerId: item.offerId,
         quantity: 1,
@@ -256,6 +275,7 @@ describe("ORDER-LIFECYCLE returns", () => {
     expect(() =>
       apply(cancelled, {
         type: "returnRequest",
+        actor: customer,
         orderId: order.id,
         offerId: item.offerId,
         quantity: 1,
@@ -271,6 +291,7 @@ describe("ORDER-LIFECYCLE returns", () => {
     const item = order.shipments![0].items[0];
     const asked = apply(shop, {
       type: "returnRequest",
+      actor: customer,
       orderId: order.id,
       offerId: item.offerId,
       quantity: 1,

@@ -103,7 +103,10 @@ it("AUTH-SHELL places the guest's own order once they sign in, and records who p
   });
   expect(store.snapshot().cart).toHaveLength(0);
   expect(location.hash).toBe("#/orders/" + order.id);
-  expect(screen.getByText(/Placed by Dr. Yasmine Adel/)).toBeTruthy();
+  // The order says who placed it, and that is the person who signed in.
+  expect(
+    screen.getByText(new RegExp("Placed by " + seededPeople.customer.name)),
+  ).toBeTruthy();
 });
 
 it("AUTH-SHELL sends a guest from the header to the sign-in screen and back where they were", () => {

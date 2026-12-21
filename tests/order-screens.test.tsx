@@ -14,6 +14,7 @@ import { shopSchema, type Shop } from "@shop/shared/domain/shop";
 import { apply } from "@shop/shared/data/shop_commands";
 import { Storefront } from "../apps/customer-web/src/App";
 import { Admin } from "../apps/admin-web/src/App";
+import { seededPeople } from "@shop/shared/state/session";
 import { signInFor } from "./session";
 
 /**
@@ -25,14 +26,22 @@ import { signInFor } from "./session";
  * reference and a date for each action (F12 FR-WEB-SS06).
  */
 
+/**
+ * The order these screens are about is the signed-in clinic's own, so it carries that clinic's
+ * number: the ownership rule compares the order's number with the session's, and a test order
+ * with any other number would be another account's order and be refused on its own page.
+ */
 const delivery = {
   recipient: "Test",
   city: "Giza",
   district: "Dokki",
   address: "25 Sample Street",
-  phone: "01000000000",
+  phone: seededPeople.customer.phone!,
   notes: "Reception",
 };
+
+/** The same person, in the shape the commands take: the number the order carries. */
+const customer = { phone: delivery.phone };
 
 function placed(date: string): Shop {
   const shop = shopSchema.parse({ ...seed(), cart: [{ id: "D101", quantity: 2 }] });
@@ -172,6 +181,7 @@ it("opens a complaint case with its own reference", async () => {
 it("lets staff decide a return on the order board", async () => {
   const asked = apply(delivered("2026-12-18T10:00:00.000Z"), {
     type: "returnRequest",
+    actor: customer,
     orderId: "1049",
     offerId: "D101@kelancare-supply",
     quantity: 1,

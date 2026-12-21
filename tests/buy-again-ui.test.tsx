@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Storefront } from "../apps/customer-web/src/App";
 import { store } from "@shop/shared/data/shop_storage";
+import { signInFor } from "./session";
 
 /**
  * BUY-AGAIN on screen: the home row offers what this person bought, the order detail offers each
@@ -11,6 +12,8 @@ import { store } from "@shop/shared/data/shop_storage";
 
 function mount(hash: string) {
   cleanup();
+  // The order page is behind the session: what this person bought is read as them.
+  signInFor(Storefront);
   history.replaceState(null, "", "/" + hash);
   render(<Storefront />);
 }

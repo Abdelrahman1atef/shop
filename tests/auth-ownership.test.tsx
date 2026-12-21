@@ -35,6 +35,32 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+/**
+ * Places an order for another clinic through the same command layer the checkout uses, and
+ * returns its id. Its delivery number is not the signed-in person's, so it is that clinic's
+ * order and nobody else's.
+ */
+function orderForAnotherClinic() {
+  store.send({ type: "quantity", id: "D101", value: 1 }, store.snapshot());
+  store.send(
+    {
+      type: "checkout",
+      date: new Date().toISOString(),
+      remember: false,
+      delivery: {
+        recipient: "Dr. Karim El Sayed",
+        city: "Cairo",
+        district: "Nasr City",
+        address: "5 Abbas El Akkad Street",
+        phone: "+201012345678",
+        notes: "",
+      },
+    },
+    store.snapshot(),
+  );
+  return store.snapshot().orders[0]!.id;
+}
+
 /** Places one order for the signed-in customer and returns its id. */
 function placeOrder() {
   render(<Storefront />);
@@ -77,23 +103,21 @@ it("AUTH-OWNERSHIP puts the admin sign-in screen in front of an admin route", ()
 it("AUTH-OWNERSHIP shows a signed-in person their own orders and not another clinic's", () => {
   signInAs("customer");
   const id = placeOrder();
-  const seeded = store.snapshot().orders.filter((order) => order.id !== id);
-  expect(seeded.length).toBeGreaterThan(0);
+  // An order carrying another clinic's number: it is not this person's, so it is not in their list.
+  const other = orderForAnotherClinic();
+  expect(other).not.toBe(id);
 
   cleanup();
   history.replaceState(null, "", "/#/orders");
   render(<Storefront />);
   expect(screen.getByText("Order #" + id)).toBeTruthy();
-  // The seeded orders carry other clinics' numbers, so none of them is this person's.
-  expect(screen.queryByText("Order #" + seeded[0]!.id)).toBeNull();
+  expect(screen.queryByText("Order #" + other)).toBeNull();
 });
 
 it("AUTH-OWNERSHIP refuses another account's order on the screen, with a sentence", () => {
   signInAs("customer");
-  const other = store.snapshot().orders.find(
-    (order) => order.delivery?.phone !== seededPeople.customer.phone,
-  )!;
-  history.replaceState(null, "", "/#/orders/" + other.id);
+  const other = orderForAnotherClinic();
+  history.replaceState(null, "", "/#/orders/" + other);
   render(<Storefront />);
   expect(screen.getByText("This order belongs to another account.")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Cancel order" })).toBeNull();
