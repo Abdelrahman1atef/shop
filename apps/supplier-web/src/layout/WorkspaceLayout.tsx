@@ -3,7 +3,6 @@ import {
   Box,
   ChartNoAxesCombined,
   ClipboardCheck,
-  Files,
   LayoutDashboard,
   LayoutGrid,
 } from "lucide-react";
@@ -31,7 +30,6 @@ export function SupplierWorkspaceLayout() {
         { path: routeNames.supplier.categories, label: "Categories", icon: LayoutGrid },
         { path: routeNames.supplier.reviews, label: "Reviews", icon: ClipboardCheck, badge: pending },
         { path: routeNames.supplier.accounting, label: "Accounting", icon: ChartNoAxesCombined },
-        { path: routeNames.supplier.storePages, label: "Store pages", icon: Files },
       ]}
     >
       <Outlet />

@@ -43,6 +43,5 @@ export const routeNames = {
     categories: "/categories",
     reviews: "/reviews",
     accounting: "/accounting",
-    storePages: "/store-pages",
   },
 } as const;

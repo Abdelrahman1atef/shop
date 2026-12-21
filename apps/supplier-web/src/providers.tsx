@@ -11,7 +11,6 @@ import { ProductsProvider } from "@shop/shared/features/products/di/products_di"
 import { CategoriesProvider } from "@shop/shared/features/categories/di/categories_di";
 import { ReviewsProvider } from "@shop/shared/features/reviews/di/reviews_di";
 import { AccountingProvider } from "@shop/shared/features/accounting/di/accounting_di";
-import { StorePagesProvider } from "@shop/shared/features/store-pages/di/store_pages_di";
 
 /** Composition root for the supplier app. */
 export function SupplierProviders({ children }: { children: ReactNode }) {
@@ -22,10 +21,8 @@ export function SupplierProviders({ children }: { children: ReactNode }) {
           <CategoriesProvider>
             <ReviewsProvider>
               <AccountingProvider>
-                <StorePagesProvider>
-                  {children}
-                  <ShopToastHost />
-                </StorePagesProvider>
+                {children}
+                <ShopToastHost />
               </AccountingProvider>
             </ReviewsProvider>
           </CategoriesProvider>

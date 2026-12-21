@@ -9,7 +9,6 @@ import { OverviewView } from "@shop/shared/features/products/presentation/views/
 import { ReviewsView } from "@shop/shared/features/reviews/presentation/views/ReviewsView";
 import { ProductListSection } from "@shop/shared/features/products/presentation/sections/ProductListSection";
 import { SupplierCategoriesView } from "./views/SupplierCategoriesView";
-import { SupplierStorePagesView } from "./views/SupplierStorePagesView";
 
 export const supplierRoutes: RouteObject[] = [
   {
@@ -43,10 +42,6 @@ export const supplierRoutes: RouteObject[] = [
           {
             path: routeNames.supplier.categories,
             element: <SupplierCategoriesView />,
-          },
-          {
-            path: routeNames.supplier.storePages,
-            element: <SupplierStorePagesView />,
           },
           { path: "*", element: <OverviewView role="supplier" /> },
         ],

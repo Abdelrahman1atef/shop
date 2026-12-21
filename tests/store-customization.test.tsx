@@ -71,7 +71,8 @@ it("starts with store-owned products, scopes filters and shows new admin publica
   mount(Supplier);
   click("Products");
   expect(screen.queryByText("Clinic pack")).toBeNull();
-  expect(button("Store pages")).toBeTruthy();
+  // The supplier portal has neither a store-pages screen nor the admin's settings.
+  expect(screen.queryByRole("button", { name: "Store pages" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Settings" })).toBeNull();
 });
 

@@ -32,12 +32,15 @@ type Fields = {
 };
 export function ProductEditorView({
   pricing = false,
+  packageMode = false,
   product: p,
   role,
   close,
   onCreated,
 }: {
   pricing?: boolean;
+  /** A package: the same form, opened on a new record with the pack fields already on. */
+  packageMode?: boolean;
   product?: Product;
   role: Role;
   close: () => void;
@@ -57,7 +60,7 @@ export function ProductEditorView({
       offerPrice: p?.original ? String(p.price / 100) : "",
       packOffer: !!p?.pack?.original,
       packOfferPrice: p?.pack?.original ? String(p.pack.price / 100) : "",
-      packs: !!p?.pack,
+      packs: p ? !!p.pack : packageMode,
       size: p?.pack?.size ?? 10,
       packPrice: p?.pack ? String((p.pack.original ?? p.pack.price) / 100) : "",
       name: p?.name,
@@ -158,7 +161,13 @@ export function ProductEditorView({
   return (
     <Dialog
       title={t(
-        pricing ? "Packages & offers" : p ? "Edit product" : "Add product",
+        packageMode
+          ? "New package"
+          : pricing
+            ? "Packages & offers"
+            : p
+              ? "Edit product"
+              : "Add product",
       )}
       close={close}
     >
@@ -402,7 +411,9 @@ export function ProductEditorView({
                 ? "Submit for review"
                 : p
                   ? "Save changes"
-                  : "Publish product",
+                  : packageMode
+                    ? "Publish package"
+                    : "Publish product",
             )}
           </button>
         </div>

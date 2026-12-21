@@ -117,6 +117,8 @@
   "You have not submitted any changes yet.": "لم تُرسل أي تغييرات بعد.",
   "Bundles": "الحقائب",
   "New bundle": "حقيبة جديدة",
+  "New package": "عبوة جديدة",
+  "Publish package": "نشر العبوة",
   "No bundles yet.": "لا توجد حقائب بعد.",
   "A bundle is several products sold together as one unit, at one price.": "الحقيبة عدة منتجات تُباع معًا كوحدة واحدة بسعر واحد.",
   "Create the first bundle": "أنشئ أول حقيبة",

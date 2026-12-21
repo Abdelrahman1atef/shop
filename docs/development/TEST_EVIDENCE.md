@@ -298,3 +298,26 @@ left in the cancel window.
   `tests/design-system.test.tsx`) and NOT by a capture. Corrupting the stored snapshot does not
   reach it, because the store falls back to the seed by design, and failing a repository read on
   purpose would need a temporary hook in shipping code.
+
+## Supplier store-pages removal and the create-package flow (2026-12-21)
+
+- `npm run typecheck` exited 0 for the three workspaces and the root project.
+- `npm run boundaries` OK (3 apps, 2 packages). `npm run build` OK for the three apps.
+  `npm run bundle-check` OK: each app ships only its own screens. `npm run app-paths` OK: `/`,
+  `/admin/` and `/supplier/` each serve their own app and load their own assets.
+  `npm run dev:dependency-scan` OK for the three apps.
+- `npm test` exited 0: 55 files, 376 tests, none skipped.
+- `tests/packages-screen.test.tsx` (5) covers the two surfaces this branch changes: the supplier
+  has no Store pages tab and its other tabs are untouched, the old `#/store-pages` path falls to
+  the supplier overview, the admin keeps its store pages editor, no source file still names
+  `SupplierStorePagesView` or `routeNames.supplier.storePages`, a package created from the admin's
+  packages screen is listed there at once with its own pack size and price, a supplier's package
+  lands Pending in the admin's review queue, the paused setting disables the new button, and the
+  bundle keeps its own editor and action.
+- The two store-page proposal tests that used to drive the removed supplier screen now send the
+  same page action directly and keep every assertion: the change stays private until the admin
+  approves it, the published language is isolated, and a rejection reaches the supplier on its
+  Reviews screen where it can be dismissed.
+- Captures: the supplier overview at 1440 in Arabic with no Store pages tab, and Packages & offers
+  in Arabic at 1440 and 360 with the new action beside "New bundle". The new-package dialog itself
+  is proven by the tests above, not by a capture.
