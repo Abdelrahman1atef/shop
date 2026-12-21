@@ -5,7 +5,7 @@ import { homeSection, type HomeSectionId } from "@shop/shared/domain/home";
 import { useHomeScreen } from "../../state/use_home_screen";
 import { useHomeRouter } from "../../router/home_router";
 import { ScreenState } from "@shop/shared/presentation/widgets/ScreenState";
-import { useShopReload } from "@shop/shared/state/use_shop";
+import { useShop, useShopReload } from "@shop/shared/state/use_shop";
 import type { HomeHighlights } from "../../data/model/responses/home_highlights";
 import { HeroSection } from "../sections/HeroSection";
 import { CategoryStripSection } from "../sections/CategoryStripSection";
@@ -54,7 +54,11 @@ function HomeSections({
   openScope: (target: string) => void;
 }) {
   const { t } = useLocale();
+  const { shop } = useShop();
   const { home, banners, categories, bestSellers, pages } = highlights;
+  // A store with no products has no rows to show, and its hero is not an answer to a shopper who
+  // came to buy something. The line stands alone: there is nowhere useful to send them yet.
+  const emptyCatalogue = shop.products.length === 0;
   const section = (id: HomeSectionId) => homeSection(home, id);
   const rows: Record<HomeSectionId, ReactNode> = {
     hero: <HeroSection key="hero" banners={banners} pages={pages} />,
@@ -89,6 +93,12 @@ function HomeSections({
   };
   return (
     <>
+      {/* First, because it is the only thing on the page a shopper needs to read. */}
+      {emptyCatalogue && (
+        <div className="purchase-panel stack">
+          <strong>{t("Nothing in the store yet. Check back soon.")}</strong>
+        </div>
+      )}
       {home.sections
         .filter((row) => row.visible)
         .map((row) => rows[row.id])
