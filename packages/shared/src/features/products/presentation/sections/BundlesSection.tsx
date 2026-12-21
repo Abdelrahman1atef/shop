@@ -37,15 +37,11 @@ export function BundlesSection({
     (shop.suppliers ?? []).find((row) => row.id === id)?.name ?? id;
   return (
     <section className="bundles stack">
-      <div className="between heading">
+      <div className="heading">
         <h2 className="inline">
           <Boxes size={20} />
           {t("Bundles")}
         </h2>
-        <button className="secondary" onClick={() => edit("new")}>
-          <Plus size={18} />
-          {t("New bundle")}
-        </button>
       </div>
       {bundles.length === 0 ? (
         <div className="purchase-panel stack empty-bundles">

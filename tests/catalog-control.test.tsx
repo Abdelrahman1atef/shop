@@ -16,6 +16,7 @@ import { store } from "@shop/shared/data/shop_storage";
 import { apply } from "@shop/shared/data/shop_commands";
 import { shopSchema } from "@shop/shared/domain/shop";
 import { seed } from "@shop/shared/data/seed";
+import { supplierSession } from "@shop/shared/state/supplier_session";
 
 beforeEach(() => {
   history.replaceState(null, "", "/");
@@ -171,14 +172,21 @@ it("renames, reorders and removes a category from navigation without unpublishin
   expect(screen.getByText("Mirror & Probe Set")).toBeTruthy();
 });
 
-it("keeps banner edits private until approval and isolates the published language", async () => {
-  mount(Supplier);
-  click("Store pages");
-  click("Main banner");
-  fill("Headline", "Dental essentials");
-  click("Submit for review");
-  await waitFor(() => expect(store.snapshot().proposals).toHaveLength(1));
-  history.replaceState(null, "", "/");
+it("keeps a supplier's banner edit private until approval and isolates the published language", async () => {
+  // The supplier no longer has a store-pages screen, so its submission is the same action the
+  // editor used to send: what is under test is that it stays a proposal until the admin decides.
+  const hero = store.snapshot().pages.hero;
+  store.send({
+    type: "page",
+    role: "supplier",
+    supplier: supplierSession(),
+    page: "hero",
+    language: "en",
+    previous: hero.en,
+    copy: { ...hero.en, title: "Dental essentials" },
+    requestId: crypto.randomUUID(),
+  }, store.snapshot());
+  expect(store.snapshot().proposals).toHaveLength(1);
   mount(Storefront);
   expect(screen.getByText(/Dental supplies,/)).toBeTruthy();
   mount(Admin);
@@ -191,21 +199,28 @@ it("keeps banner edits private until approval and isolates the published languag
   expect(screen.getByText(/مستلزمات الأسنان/)).toBeTruthy();
   click("English");
 });
-it("returns feedback to the supplier and leaves the existing policy unchanged", async () => {
-  mount(Supplier);
-  click("Store pages");
-  click("Privacy policy");
-  fill("Page title", "New policy");
-  click("Submit for review");
-  await waitFor(() => expect(store.snapshot().proposals).toHaveLength(1));
+it("returns feedback to the supplier on its reviews screen and leaves the existing policy unchanged", async () => {
+  const privacy = store.snapshot().pages.privacy.en;
+  store.send({
+    type: "page",
+    role: "supplier",
+    supplier: supplierSession(),
+    page: "privacy",
+    language: "en",
+    previous: privacy,
+    copy: { ...privacy, title: "New policy" },
+    requestId: crypto.randomUUID(),
+  }, store.snapshot());
+  expect(store.snapshot().proposals).toHaveLength(1);
   mount(Admin);
   click(/^Reviews/);
   review("Reject");
   fill("Feedback for supplier", "Please revise");
   review("Confirm rejection");
   expect(store.snapshot().pages.privacy.en.title).toBe("Privacy policy");
+  // The feedback reaches the supplier where its submissions live now: its reviews screen.
   mount(Supplier);
-  click("Store pages");
+  click(/^Reviews/);
   expect(screen.getByText("Please revise")).toBeTruthy();
   click("Dismiss");
   expect(store.snapshot().proposals).toHaveLength(0);

@@ -88,13 +88,15 @@ Composed in `apps/supplier-web/src/router.tsx` under `SupplierWorkspaceLayout`.
 | `/categories` | Category feedback | `apps/supplier-web/src/views/SupplierCategoriesView.tsx` |
 | `/reviews` | Review feedback | `apps/supplier-web/src/router.tsx` |
 | `/accounting` | Own accounting | `.../accounting/router/accounting_routes.tsx` |
-| `/store-pages` | Store page proposals | `apps/supplier-web/src/views/SupplierStorePagesView.tsx` |
 | anything else | Overview | `apps/supplier-web/src/router.tsx` |
 
-The supplier portal has no `settings` and no `delivery-zones`: those are the admin's. A supplier
-sees only its own listings, its own accounting lines and its own shipments, because the
-supplier-scoped commands refuse another supplier's work: the return and return-status commands
-check that the shipment belongs to the acting supplier before they touch it.
+The supplier portal has no `settings`, no `delivery-zones` and, since 21 December 2026, no
+`store-pages`: the store pages editor and the banner editor are the admin's. A supplier that
+submitted a page or category change still reads the admin's decision on its `/reviews` screen,
+which lists every change it submitted. A supplier sees only its own listings, its own accounting
+lines and its own shipments, because the supplier-scoped commands refuse another supplier's work:
+the return and return-status commands check that the shipment belongs to the acting supplier
+before they touch it.
 
 ## What is gone
 
