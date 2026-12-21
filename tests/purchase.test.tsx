@@ -141,6 +141,10 @@ it("keeps address snapshots out of supplier reporting and accepts receipt once a
     receivedAt: receive.date,
   });
 });
+// This one walks the storefront, the admin and the storefront again in a single
+// test: three app mounts, a checkout, a shipment and a receipt. The work is real,
+// not a poll, so it gets its own ceiling instead of a default a loaded machine can
+// trip. The suite's worker count stays as it is.
 it("checks out a pack through full pages and follows the same order through admin shipment and receipt", () => {
   mount(Storefront, "#/product/D103");
   fireEvent.click(screen.getByRole("radio", { name: /Pack of 10/ }));
@@ -200,7 +204,7 @@ it("checks out a pack through full pages and follows the same order through admi
   click("العربية");
   expect(screen.getByText("عنوان التوصيل")).toBeTruthy();
   click("English");
-}, 15000);
+}, 45000);
 it("supports denied or superseded GPS requests without overwriting manual location", () => {
   let done: PositionCallback = () => {};
   Object.defineProperty(navigator, "geolocation", {

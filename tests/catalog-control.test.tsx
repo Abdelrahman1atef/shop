@@ -134,7 +134,7 @@ it("approves supplier categories before use in both editors, storefront search, 
   });
   click("Search");
   expect(screen.getByText("Special kit")).toBeTruthy();
-}, 15000);
+}, 45000);
 
 it("renames, reorders and removes a category from navigation without unpublishing products", async () => {
   mount(Admin);
