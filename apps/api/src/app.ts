@@ -4,6 +4,7 @@ import { failure, httpStatusForCode } from "@shop/contract/envelope";
 import { ApiError, ok } from "./http/envelope.js";
 import { registerAuthRoutes } from "./auth/routes.js";
 import { registerSupplierRoutes } from "./suppliers/routes.js";
+import { registerCatalogRoutes } from "./catalog/routes.js";
 import { db } from "./db.js";
 import type { Env } from "./env.js";
 
@@ -29,6 +30,7 @@ export async function buildApp(env: Env): Promise<FastifyInstance> {
   const prisma = db(env.DATABASE_URL);
   registerAuthRoutes(app, prisma, env);
   registerSupplierRoutes(app, prisma, env);
+  registerCatalogRoutes(app, prisma, env);
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
     if (error instanceof ApiError) {
