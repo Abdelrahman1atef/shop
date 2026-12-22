@@ -1,11 +1,8 @@
+import { useState } from "react";
 import { ShieldAlert } from "lucide-react";
 import { useLocale } from "@shop/core/i18n";
 import { Button } from "@shop/core/ui";
-import {
-  seededPeople,
-  sessionStoreFor,
-  type SessionRole,
-} from "../../state/session";
+import { seededPeople, sessionStoreFor, type SessionRole } from "../../state/session";
 import "../styles/session.css";
 
 const roleKeys: Record<SessionRole, string> = {
@@ -15,9 +12,12 @@ const roleKeys: Record<SessionRole, string> = {
 };
 
 /**
- * The one sign-in screen. Log in and sign up are the same screen, because this build has no
- * accounts to tell apart: one button signs the person in, and the screen says in as many words
- * that it is a debug shortcut, so nobody later mistakes it for authentication.
+ * The one sign-in screen.
+ *
+ * For a customer it is real: log in or sign up against the API, with the error the server
+ * returns printed on the form rather than a generic failure. For the staff apps it is still the
+ * seeded debug card until supplier sign-in (F1.2) and admin sign-in with its second factor
+ * (F1.3) land, and it says so on the card rather than pretending.
  *
  * `page` stands on its own in front of an app or a route; `prompt` sits inside a screen that
  * already has its own heading, which is the guest wall at the payment step, and takes the
@@ -33,13 +33,147 @@ export function SignInScreen({
   /** Called after the session is written, so a caller can finish what the sign-in interrupted. */
   onSignedIn?: () => void;
 }) {
+  const { t } = useLocale();
+  const heading = t("Log in or sign up");
+  const Title: "h1" | "h2" = variant === "page" ? "h1" : "h2";
+
+  if (role !== "customer") {
+    return (
+      <StaffSignIn
+        role={role}
+        Title={Title}
+        heading={heading}
+        onSignedIn={onSignedIn}
+      />
+    );
+  }
+  return <CustomerSignIn Title={Title} heading={heading} onSignedIn={onSignedIn} />;
+}
+
+function CustomerSignIn({
+  Title,
+  heading,
+  onSignedIn,
+}: {
+  Title: "h1" | "h2";
+  heading: string;
+  onSignedIn?: () => void;
+}) {
+  const { t } = useLocale();
+  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setError("");
+    setBusy(true);
+    try {
+      const store = sessionStoreFor("customer").getState();
+      if (mode === "login") await store.signIn(email.trim(), password);
+      else await store.signUp({ name: name.trim(), email: email.trim(), phone: phone.trim(), password });
+      onSignedIn?.();
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : t("Something went wrong. Try again."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className={"signin " + "page"} aria-label={heading}>
+      <form className="signin-card stack" onSubmit={submit}>
+        <Title>{heading}</Title>
+        {mode === "signup" && (
+          <label className="field">
+            <span>{t("Name")}</span>
+            <input
+              autoComplete="name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              required
+              minLength={2}
+            />
+          </label>
+        )}
+        <label className="field">
+          <span>{t("Email")}</span>
+          <input
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            required
+          />
+        </label>
+        {mode === "signup" && (
+          <label className="field">
+            <span>{t("Phone number")}</span>
+            <input
+              type="tel"
+              autoComplete="tel"
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+              required
+            />
+          </label>
+        )}
+        <label className="field">
+          <span>{t("Password")}</span>
+          <input
+            type="password"
+            autoComplete={mode === "login" ? "current-password" : "new-password"}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            required
+            minLength={mode === "signup" ? 10 : 1}
+          />
+        </label>
+        {error && (
+          <p className="signin-note" role="alert">
+            {error}
+          </p>
+        )}
+        <Button variant="primary" size="lg" block type="submit" disabled={busy}>
+          {mode === "login" ? t("Sign in") : t("Create account")}
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          block
+          type="button"
+          onClick={() => {
+            setMode(mode === "login" ? "signup" : "login");
+            setError("");
+          }}
+        >
+          {mode === "login" ? t("Create an account") : t("I already have an account")}
+        </Button>
+      </form>
+    </section>
+  );
+}
+
+function StaffSignIn({
+  role,
+  Title,
+  heading,
+  onSignedIn,
+}: {
+  role: SessionRole;
+  Title: "h1" | "h2";
+  heading: string;
+  onSignedIn?: () => void;
+}) {
   const { t, label } = useLocale();
   const person = seededPeople[role];
   const name = label(person);
-  const heading = t("Log in or sign up");
-  const Title: "h1" | "h2" = variant === "page" ? "h1" : "h2";
   return (
-    <section className={"signin " + variant} aria-label={heading}>
+    <section className={"signin " + "page"} aria-label={heading}>
       <div className="signin-card stack">
         <span className="signin-flag inline">
           <ShieldAlert size={17} aria-hidden="true" />
@@ -48,7 +182,7 @@ export function SignInScreen({
         <Title>{heading}</Title>
         <p>
           {t(
-            "One screen for both. This build has no accounts yet, so the button signs you in as {{name}}, {{role}}.",
+            "Staff sign-in is not built yet. This button signs you in as {{name}}, {{role}}, so the workspace can be used meanwhile.",
             { name, role: t(roleKeys[role]) },
           )}
         </p>
@@ -62,17 +196,12 @@ export function SignInScreen({
           size="lg"
           block
           onClick={() => {
-            sessionStoreFor(role).getState().signIn();
+            sessionStoreFor(role).getState().signInDebug();
             onSignedIn?.();
           }}
         >
           {t("Continue as {{name}}", { name })}
         </Button>
-        <small>
-          {t(
-            "You stay signed in after a reload, and you can sign out at any time.",
-          )}
-        </small>
       </div>
     </section>
   );

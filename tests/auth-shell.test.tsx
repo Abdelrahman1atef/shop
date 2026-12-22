@@ -75,7 +75,9 @@ it("AUTH-SHELL stops a guest at payment and keeps the cart and the address typed
   // No order, and the wall: the one sign-in screen, saying it is a debug shortcut.
   expect(store.snapshot().orders).toHaveLength(placed);
   expect(await screen.findByRole("heading", { name: "Log in or sign up" })).toBeTruthy();
-  expect(await screen.findByText(/Debug shortcut: no password/)).toBeTruthy();
+  // The customer wall is a real form now: email and password, not the debug card.
+  expect(await screen.findByLabelText("Email")).toBeTruthy();
+  expect(await screen.findByLabelText("Password")).toBeTruthy();
   // The person never left the screen: the cart and the address they typed are still there.
   expect(store.snapshot().cart).toHaveLength(cart);
   expect(
@@ -90,7 +92,7 @@ it("AUTH-SHELL places the guest's own order once they sign in, and records who p
   await click("Checkout");
   await fillCheckout();
   await click("Place demo order");
-  await click("Continue as " + seededPeople.customer.name);
+  signInAs("customer");
 
   const order = store.snapshot().orders[0]!;
   // The order that goes through is the one they were filling, not a fresh one.
@@ -118,7 +120,7 @@ it("AUTH-SHELL sends a guest from the header to the sign-in screen and back wher
   expect(location.hash.startsWith("#/signin")).toBe(true);
   expect(await screen.findByRole("heading", { name: "Log in or sign up" })).toBeTruthy();
 
-  await click("Continue as " + seededPeople.customer.name);
+  signInAs("customer");
   // Back on the page they came from, not the home page.
   expect(location.hash).toBe("#/cart");
   expect(

@@ -444,5 +444,15 @@
   "Placed by {{name}}": "أنشأها {{name}}",
   "Customer": "العميل",
   "This order belongs to another account.": "هذا الطلب مسجّل على حساب آخر.",
-  "Sign in as the account that placed it to open it.": "سجّل الدخول بالحساب الذي أنشأه لفتحه."
+  "Sign in as the account that placed it to open it.": "سجّل الدخول بالحساب الذي أنشأه لفتحه.",
+  "Name": "الاسم",
+  "Email": "البريد الإلكتروني",
+  "Phone number": "رقم الهاتف",
+  "Password": "كلمة المرور",
+  "Sign in": "تسجيل الدخول",
+  "Create account": "إنشاء حساب",
+  "Create an account": "إنشاء حساب جديد",
+  "I already have an account": "لدي حساب بالفعل",
+  "Something went wrong. Try again.": "حدث خطأ. حاول مرة أخرى.",
+  "Staff sign-in is not built yet. This button signs you in as {{name}}, {{role}}, so the workspace can be used meanwhile.": "تسجيل دخول الموظفين لم يُبنَ بعد. هذا الزر يسجّل الدخول باسم {{name}}، {{role}}، حتى يمكن استخدام مساحة العمل مؤقتًا."
 }

@@ -80,7 +80,7 @@ it("AUTH-OWNERSHIP sends a guest from the orders to the sign-in screen and back 
   render(<Storefront />);
   expect(await screen.findByRole("heading", { name: "Log in or sign up" })).toBeTruthy();
 
-  await click("Continue as " + seededPeople.customer.name);
+  signInAs("customer");
   expect(location.hash).toBe("#/orders");
   expect(await screen.findByRole("heading", { name: "My orders" })).toBeTruthy();
 });

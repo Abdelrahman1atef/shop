@@ -8,11 +8,50 @@ import { err, ok, type AsyncResult } from "../result/result";
 import { failure } from "../result/failure";
 import { toFailure } from "../result/error_handler";
 
+/**
+ * Which app is asking. The API issues one session and one CSRF cookie per app, because the three
+ * apps keep independent sessions: a customer session must not open the admin app.
+ */
+export type ApiApp = "customer" | "admin" | "supplier";
+
+export function appForPath(pathname: string): ApiApp {
+  if (pathname.startsWith("/admin")) return "admin";
+  if (pathname.startsWith("/supplier")) return "supplier";
+  return "customer";
+}
+
+/** The readable half of the double submit, for the app the page belongs to. */
+export function csrfTokenFor(app: ApiApp): string | undefined {
+  if (typeof document === "undefined") return undefined;
+  const name = app === "customer" ? "kc-customer-csrf" : `kc-${app}-csrf`;
+  const match = document.cookie
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${name}=`));
+  return match ? decodeURIComponent(match.slice(name.length + 1)) : undefined;
+}
+
+export const CSRF_HEADER = "X-CSRF-Token";
+
 export function createHttpClient(baseUrl: string = apiConfig.baseUrl): AxiosInstance {
   const client = axios.create({
     baseURL: baseUrl,
     timeout: apiConfig.timeoutMs,
+    // The session is an httpOnly cookie, so every request has to carry credentials; without this
+    // the browser drops it and every read looks like a signed-out visitor.
+    withCredentials: true,
     headers: { Accept: "application/json" },
+  });
+  client.interceptors.request.use((config) => {
+    const method = (config.method ?? "get").toLowerCase();
+    if (method !== "get" && method !== "head") {
+      const app = appForPath(
+        typeof window === "undefined" ? "/" : window.location.pathname,
+      );
+      const token = csrfTokenFor(app);
+      if (token) config.headers.set(CSRF_HEADER, token);
+    }
+    return config;
   });
   attachRetryInterceptor(client);
   return client;
