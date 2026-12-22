@@ -1,0 +1,29 @@
+# The database the API runs against in development.
+#
+#   docker compose up -d db
+#
+# MySQL 8 with the same settings CI uses, so a difference between a laptop and CI is a
+# difference in code rather than in the engine. Data lives in the named volume.
+services:
+  db:
+    image: mysql:8
+    container_name: kelancare-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: shop
+      MYSQL_USER: shop
+      MYSQL_PASSWORD: shop
+    ports:
+      - "3306:3306"
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - kelancare-db:/var/lib/mysql
+
+volumes:
+  kelancare-db:
