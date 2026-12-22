@@ -291,6 +291,8 @@ function SupplierSignIn({
   const { t } = useLocale();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  // Off unless the person ticks it: a machine two people use must keep the short session.
+  const [remember, setRemember] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -299,7 +301,7 @@ function SupplierSignIn({
     setError("");
     setBusy(true);
     try {
-      await sessionStoreFor("supplier").getState().signIn(email.trim(), password);
+      await sessionStoreFor("supplier").getState().signIn(email.trim(), password, remember);
       onSignedIn?.();
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : t("Something went wrong. Try again."));
@@ -335,6 +337,14 @@ function SupplierSignIn({
             minLength={1}
           />
         </label>
+      <label className="auth-remember">
+        <input
+          type="checkbox"
+          checked={remember}
+          onChange={(event) => setRemember(event.target.checked)}
+        />
+        <span>{t("Keep me signed in on this device")}</span>
+      </label>
       {error && (
         <p className="auth-error" role="alert">
           {error}

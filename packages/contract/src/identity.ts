@@ -37,6 +37,12 @@ export const loginSchema = z.object({
   email: emailAddress,
   password: z.string().min(1).max(200),
   app: z.enum(appScopes),
+  /**
+   * The opt-in long session. Off by default, so a shared machine keeps the short session unless
+   * somebody deliberately ticks the box on their own device. What it means per app is the
+   * server's decision (`auth/session.ts`), never a lifetime the client picks.
+   */
+  rememberMe: z.boolean().default(false),
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 

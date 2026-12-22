@@ -11,7 +11,10 @@ import {
   sessionStorageKeys,
   legacySessionStorageKey,
   sessionStoreFor,
+  setSessionTransport,
 } from "@shop/shared/state/session";
+import { ok, err } from "@shop/core/result/result";
+import { failure } from "@shop/core/result/failure";
 import { signInAs } from "./session";
 
 /**
@@ -279,6 +282,56 @@ it("AUTH-SHELL signs a supplier in with the invited email and a password, and sc
   await click("Sign in");
   expect(await screen.findByRole("button", { name: "Products" })).toBeTruthy();
   expect(sessionFor("supplier")?.supplierId).toBe("kelancare-supply");
+});
+
+it("AUTH-SHELL sends the remember-me box only when the supplier ticks it", async () => {
+  const sent: Record<string, unknown>[] = [];
+  // A recording transport: the screen, the store and the body it posts are real; only the wire is not.
+  setSessionTransport({
+    get: async () => err(failure("unavailable", "Sign in to continue.")),
+    post: (async (path: string, body: unknown, schema: { parse: (value: unknown) => unknown }) => {
+      // Signing out posts too, and it is not the sign-in this case is recording.
+      if (path.endsWith("/auth/logout")) return ok(schema.parse({ signedOut: true }));
+      sent.push(body as Record<string, unknown>);
+      return ok(
+        schema.parse({
+          userId: "supplier-user",
+          role: "supplier",
+          app: "supplier",
+          name: "Kelancare Supply",
+          email: "supplier@kelancare.example",
+          supplierId: "kelancare-supply",
+          permissions: [],
+          signedInAt: new Date().toISOString(),
+          expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+        }),
+      );
+    }) as never,
+    put: async () => err(failure("unavailable", "Not supported.")),
+    patch: async () => err(failure("unavailable", "Not supported.")),
+    delete: async () => err(failure("unavailable", "Not supported.")),
+  } as never);
+
+  render(<Supplier />);
+  // The box is off when the form opens: a shared machine keeps the short session by default.
+  const box = (await screen.findByLabelText("Keep me signed in on this device")) as HTMLInputElement;
+  expect(box.checked).toBe(false);
+  await fill("Email", "supplier@kelancare.example");
+  await fill("Password", "Supplier#2026");
+  await click("Sign in");
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]).toMatchObject({ app: "supplier", rememberMe: false });
+
+  // Ticked, the same form asks for the long session.
+  cleanup();
+  sessionStoreFor("supplier").getState().signOut();
+  render(<Supplier />);
+  fireEvent.click(await screen.findByLabelText("Keep me signed in on this device"));
+  await fill("Email", "supplier@kelancare.example");
+  await fill("Password", "Supplier#2026");
+  await click("Sign in");
+  await waitFor(() => expect(sent).toHaveLength(2));
+  expect(sent[1]).toMatchObject({ app: "supplier", rememberMe: true });
 });
 
 it("AUTH-SHELL gives the supplier sign-in the same frame as the customer's", async () => {

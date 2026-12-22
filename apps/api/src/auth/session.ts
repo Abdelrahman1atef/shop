@@ -20,8 +20,21 @@ export const csrfCookieName = (app: AppScope, production: boolean) =>
 
 export const CSRF_HEADER = "x-csrf-token";
 
-export const sessionLifetimeMs = (app: AppScope) =>
-  app === "customer" ? 30 * 24 * 60 * 60 * 1000 : 8 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** The short staff session an unticked box gets: one working day. */
+const STAFF_SESSION_MS = 8 * 60 * 60 * 1000;
+/** The long session: a month. */
+const LONG_SESSION_MS = 30 * DAY_MS;
+
+/**
+ * How long a session lives, decided here and nowhere else.
+ *
+ * A customer session is a month already, so the box changes nothing for a customer. A staff
+ * session is one shift, and the box is what lifts it to a month. It is opt-in and off by default,
+ * so a machine two people use keeps the shift unless somebody ticks it deliberately.
+ */
+export const sessionLifetimeMs = (app: AppScope, rememberMe = false) =>
+  app === "customer" || rememberMe ? LONG_SESSION_MS : STAFF_SESSION_MS;
 
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 
@@ -34,11 +47,11 @@ export type IssuedSession = {
 
 export async function createSession(
   prisma: PrismaClient,
-  input: { userId: string; app: AppScope; ip?: string; userAgent?: string },
+  input: { userId: string; app: AppScope; rememberMe?: boolean; ip?: string; userAgent?: string },
 ): Promise<IssuedSession> {
   const handle = randomBytes(32).toString("base64url");
   const csrf = randomBytes(32).toString("base64url");
-  const expiresAt = new Date(Date.now() + sessionLifetimeMs(input.app));
+  const expiresAt = new Date(Date.now() + sessionLifetimeMs(input.app, input.rememberMe === true));
   const session = await prisma.session.create({
     data: {
       userId: input.userId,

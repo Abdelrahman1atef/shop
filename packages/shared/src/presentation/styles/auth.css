@@ -188,3 +188,22 @@
 .auth-form .auth-switch {
   justify-self: center;
 }
+
+/* The opt-in long session. A checkbox, not a toggle: it is a small decision inside a form. */
+.auth-form .auth-remember {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 14px;
+  color: var(--text);
+  cursor: pointer;
+}
+.auth-form .auth-remember input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  flex: none;
+  accent-color: var(--action);
+}
