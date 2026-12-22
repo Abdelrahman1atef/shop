@@ -461,5 +461,7 @@
   "Welcome back": "أهلًا بعودتك",
   "Create your account": "أنشئ حسابك",
   "Sign in to see your orders, lists and saved addresses.": "سجّل الدخول لترى طلباتك وقوائمك وعناوينك المحفوظة.",
-  "One account for ordering from every seller in the shop.": "حساب واحد للطلب من كل الموردين في المتجر."
+  "One account for ordering from every seller in the shop.": "حساب واحد للطلب من كل الموردين في المتجر.",
+  "Confirm password": "تأكيد كلمة المرور",
+  "The passwords do not match.": "كلمتا المرور غير متطابقتين."
 }

@@ -80,12 +80,18 @@ function CustomerSignIn({
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setError("");
+    if (mode === "signup" && password !== confirm) {
+      // A client check only: the server takes one password, so the confirmation never travels.
+      setError(t("The passwords do not match."));
+      return;
+    }
     setBusy(true);
     try {
       const store = sessionStoreFor("customer").getState();
@@ -143,9 +149,22 @@ function CustomerSignIn({
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           required
-          minLength={mode === "signup" ? 10 : 1}
+          minLength={1}
         />
       </label>
+      {mode === "signup" && (
+        <label className="field">
+          <span>{t("Confirm password")}</span>
+          <input
+            type="password"
+            autoComplete="new-password"
+            value={confirm}
+            onChange={(event) => setConfirm(event.target.value)}
+            required
+            minLength={1}
+          />
+        </label>
+      )}
     </>
   );
 

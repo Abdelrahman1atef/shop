@@ -1,7 +1,7 @@
 import { useLayoutEffect } from "react";
 import { Outlet } from "react-router";
 import { useLocale } from "@shop/core/i18n";
-import { Logo } from "@shop/core/ui";
+import { LanguageSwitch, Logo } from "@shop/core/ui";
 import { AppearanceToggle } from "@shop/shared/presentation/widgets/AppearanceToggle";
 import "./auth.css";
 
@@ -37,8 +37,12 @@ export function AuthLayout() {
         </div>
       </aside>
       <main className="auth-panel">
+        {/* The same two controls the store header carries, in the same order: the theme
+            toggle, then the language switch. They travel together so a person can read the
+            screen in their own language before they type anything. */}
         <div className="auth-tools">
           <AppearanceToggle />
+          <LanguageSwitch />
         </div>
         <Outlet />
       </main>
