@@ -22,7 +22,8 @@ const fresh = {
   email: `signup-${stamp}@example.com`,
   password: "Clinic#2026x",
   name: "Test Clinic",
-  phone: "+201012345678",
+  // Derived from the run, so a second run against the same database does not collide on it.
+  phone: "+2010" + String(stamp).slice(-8),
 };
 
 function cookiesFrom(response: { cookies: { name: string; value: string }[] }) {
@@ -74,6 +75,34 @@ describe("sign-up", () => {
     const response = await post("/api/v1/auth/register", { email: "not-an-email", password: "short" });
     expect(response.statusCode).toBe(422);
     expect(response.json().message).toMatch(/email|password|name|phone/);
+  });
+
+  it("accepts a password as short as one character, and signs in with it", async () => {
+    const person = {
+      ...fresh,
+      email: `one-letter-${stamp}@example.com`,
+      phone: "+2011" + String(stamp).slice(-8),
+      password: "a",
+    };
+    const created = await post("/api/v1/auth/register", person);
+    expect(created.statusCode).toBe(200);
+    const signedIn = await post("/api/v1/auth/login", {
+      email: person.email,
+      password: "a",
+      app: "customer",
+    });
+    expect(signedIn.statusCode).toBe(200);
+  });
+
+  it("refuses an empty password, the one rule left", async () => {
+    const response = await post("/api/v1/auth/register", {
+      ...fresh,
+      email: `empty-password-${stamp}@example.com`,
+      phone: "+2012" + String(stamp).slice(-8),
+      password: "",
+    });
+    expect(response.statusCode).toBe(422);
+    expect(response.json().message).toMatch(/password/i);
   });
 
   it("refuses a body that names the same key twice", async () => {

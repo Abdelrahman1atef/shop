@@ -136,6 +136,24 @@ it("AUTH-SHELL sends a guest from the header to the sign-in screen and back wher
   ).toContain(seededPeople.customer.name);
 });
 
+it("AUTH-SHELL stops a sign-up whose two passwords differ, and lets it through when they match", async () => {
+  history.replaceState(null, "", "/#/signup");
+  render(<Storefront />);
+  await fill("Name", "New Clinic");
+  await fill("Email", "new@clinic.example");
+  await fill("Phone number", "+201011111111");
+  await fill("Password", "one");
+  await fill("Confirm password", "two");
+  await click("Create account");
+  expect((await screen.findByRole("alert")).textContent).toContain("The passwords do not match.");
+  // Nothing was sent: the person is still a guest.
+  expect(sessionStoreFor("customer").getState().session).toBeNull();
+
+  await fill("Confirm password", "one");
+  await click("Create account");
+  await waitFor(() => expect(sessionStoreFor("customer").getState().session).not.toBeNull());
+});
+
 it("AUTH-SHELL shows who is signed in and signs them out from the account panel", async () => {
   signInAs("customer");
   render(<Storefront />);

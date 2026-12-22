@@ -48,8 +48,8 @@ beforeEach(() => {
  *
  * The store talks to the API through an ApiConsumer; here that consumer is replaced with an
  * in-memory one, so a test can fill the real form and sign in without a server. Every case
- * starts signed out, and a password of eight characters or more is accepted, which is what the
- * form's own rule requires anyway.
+ * starts signed out, and any password that is not empty is accepted, which is the only rule the
+ * form and the server now share.
  */
 beforeEach(async () => {
   const { ok, err } = await import("@shop/core/result/result");
@@ -72,7 +72,7 @@ beforeEach(async () => {
     post: (async (path: string, body: unknown, schema: { parse: (value: unknown) => unknown }) => {
       if (path.endsWith("/auth/logout")) return ok(schema.parse({ signedOut: true }));
       const input = (body ?? {}) as { password?: string; name?: string };
-      if (typeof input.password === "string" && input.password.length < 8) {
+      if (typeof input.password === "string" && input.password.length < 1) {
         return err(failure("validation", "Email or password is not correct."));
       }
       const view = input.name ? { ...clinic, name: input.name } : clinic;

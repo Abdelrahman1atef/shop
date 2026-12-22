@@ -17,7 +17,12 @@ export const phoneNumber = z
   .string()
   .trim()
   .regex(/^\+?[0-9٠-٩]{7,15}$/, "Enter a phone number");
-export const password = z.string().min(10).max(200);
+/**
+ * A password is anything the person can remember: no length, digit or symbol rule. The one thing
+ * it cannot be is empty, because an empty password is an account anyone can open. The body cap
+ * and the attempt limit are the server's defences, not the password's shape.
+ */
+export const password = z.string().min(1).max(200);
 
 export const registerSchema = z.object({
   name: personName,
