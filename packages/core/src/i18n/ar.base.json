@@ -466,5 +466,11 @@
   "The passwords do not match.": "كلمتا المرور غير متطابقتين.",
   "Supplier sign in": "دخول الموردين",
   "Use the email address an administrator invited, and the password you set.": "استخدم البريد الإلكتروني الذي دعاك به المسؤول، وكلمة المرور التي اخترتها.",
-  "You need an invitation from an administrator to sign in here.": "تحتاج إلى دعوة من المسؤول لتسجيل الدخول من هنا."
+  "You need an invitation from an administrator to sign in here.": "تحتاج إلى دعوة من المسؤول لتسجيل الدخول من هنا.",
+  "Your products, your prices, your shipments, in one workspace.": "منتجاتك، أسعارك، شحناتك، في مساحة عمل واحدة.",
+  "Publish an offer once and every clinic in the shop can see it.": "انشر عرضك مرة واحدة ليصل إلى كل عيادة في المتجر.",
+  "Orders, shipments and returns stay in the same place.": "الطلبات والشحنات والإرجاع في المكان نفسه.",
+  "The shop's own back office.": "إدارة المتجر من الداخل.",
+  "Suppliers, products and orders in one place.": "الموردون والمنتجات والطلبات في مكان واحد.",
+  "Every privileged change is recorded.": "كل تغيير حساس يُسجَّل."
 }

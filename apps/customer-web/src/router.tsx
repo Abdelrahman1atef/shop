@@ -18,7 +18,7 @@ import { kitsRoutes } from "./features/kits/router/kits_routes";
 import { suppliersRoutes } from "./features/suppliers/router/suppliers_routes";
 import { storePagesRoutes } from "@shop/shared/features/store-pages/router/store_pages_public_routes";
 import { StoreLayout } from "./layout/StoreLayout";
-import { AuthLayout } from "./layout/AuthLayout";
+import { AuthLayout } from "@shop/shared/presentation/layout/AuthLayout";
 
 const CollectionScreen = lazy(() =>
   import("./views/CollectionRouteView").then((module) => ({ default: module.CollectionRouteView })),
