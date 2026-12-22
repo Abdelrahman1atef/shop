@@ -40,16 +40,6 @@ export const loginSchema = z.object({
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
-/** Admin sign-in answers with a challenge instead of a session until the second factor lands. */
-export const mfaChallengeSchema = z.object({
-  challengeId: z.string().min(1),
-  expiresAt: z.iso.datetime(),
-});
-
-export const mfaVerifySchema = z.object({
-  challengeId: z.string().min(1),
-  code: z.string().trim().regex(/^[0-9]{6}$/),
-});
 
 /** What the apps read after sign-in: who they are acting as, and nothing secret. */
 export const sessionViewSchema = z.object({

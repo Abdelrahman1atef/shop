@@ -163,13 +163,19 @@ describe("sign-in", () => {
     expect(response.statusCode).toBe(403);
   });
 
-  it("refuses an admin until the second factor exists, rather than half signing them in", async () => {
+  it("signs an admin in with an email and a password, with no second step", async () => {
     const response = await post("/api/v1/auth/login", {
       email: "admin@kelancare.example",
       password: "Admin#2026",
       app: "admin",
     });
-    expect(response.statusCode).toBe(403);
+    expect(response.statusCode).toBe(200);
+    const body = response.json();
+    expect(body.data.role).toBe("admin");
+    expect(body.data.adminRole).toBe("OWNER");
+    // The permission model is what makes an admin action traceable, and it is untouched.
+    expect(Array.isArray(body.data.permissions)).toBe(true);
+    expect(Object.keys(cookiesFrom(response))).toContain("kc-admin-session");
   });
 
   it("stops guessing after five tries in a minute", async () => {
