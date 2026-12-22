@@ -99,6 +99,17 @@ export const inviteSchema = z.object({
   supplierId: z.string().min(1),
   memberRole: z.enum(["OWNER", "STAFF"]).default("STAFF"),
 });
+/** What the admin sees after sending an invitation: the token is shown once, to be passed on. */
+export const inviteViewSchema = z.object({
+  id: z.string().min(1),
+  email: emailAddress,
+  supplierId: z.string().min(1),
+  memberRole: z.enum(["OWNER", "STAFF"]),
+  expiresAt: z.iso.datetime(),
+  token: z.string().min(16),
+});
+export type InviteView = z.infer<typeof inviteViewSchema>;
+
 export const acceptInviteSchema = z.object({
   token: z.string().min(16),
   name: personName,

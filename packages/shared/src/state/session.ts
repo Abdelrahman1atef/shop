@@ -49,6 +49,8 @@ export const seededPeople: Record<SessionRole, Person> = {
 
 export type Session = Person & {
   role: SessionRole;
+  /** The supplier a supplier session belongs to; every supplier screen reads through it. */
+  supplierId?: string;
   /** When this session started, so a later real session can expire one of these. */
   signedInAt: string;
 };
@@ -107,6 +109,7 @@ function fromView(view: SessionView, role: SessionRole): Session {
     phone: view.phone,
     role,
     signedInAt: view.signedInAt,
+    supplierId: view.supplierId,
   };
 }
 
@@ -164,7 +167,8 @@ function createSessionStore(role: SessionRole) {
       adopt(session, set);
     },
     async restore() {
-      if (role !== "customer") {
+      if (role === "admin") {
+        // The admin app still opens on the debug card; its real sign-in lands with F1.3.
         set({ restored: true });
         return;
       }
@@ -196,7 +200,7 @@ function createSessionStore(role: SessionRole) {
     signOut() {
       adopt(null, set);
       // The screen clears at once; the server call is a courtesy that cannot fail the sign-out.
-      if (role === "customer") void api.post("/auth/logout", {}, signedOutSchema);
+      if (role !== "admin") void api.post("/auth/logout", {}, signedOutSchema);
     },
     signInDebug() {
       const session: Session = {
