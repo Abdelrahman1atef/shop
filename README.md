@@ -2,7 +2,28 @@
 
 A dental supply marketplace demo as three independent React applications, built from one npm
 workspaces monorepo: a customer storefront, a super-admin dashboard and a supplier portal.
-Everything runs on synthetic data in the browser; there is no backend.
+The apps read from a Fastify API over MySQL; `npm run db:seed` fills it with the demo marketplace.
+
+## Running the API and its database
+
+The storefront, the admin app and the supplier portal all talk to a Fastify API in
+`apps/api`, which owns a MySQL database through Prisma. From a fresh clone:
+
+```bash
+npm install                     # generates the Prisma client as a postinstall
+docker compose up -d db         # MySQL 8: database shop, user shop, password shop, port 3306
+cp apps/api/.env.example apps/api/.env
+npm run db:setup                # generate, then migrate, then seed
+npm run api:dev                 # the API on http://127.0.0.1:4000
+npm run dev                     # the three apps on http://127.0.0.1:5170
+```
+
+`db:setup` is the one command to remember. `npm run db:migrate` and `npm run db:seed` still
+work on their own, and both regenerate the Prisma client first, so neither can fail with
+"@prisma/client did not initialize yet" after a schema change or a fresh pull.
+
+Seeded accounts: `clinic@example.com` / `Customer#2026`, `supplier@kelancare.example` /
+`Supplier#2026`, `admin@kelancare.example` / `Admin#2026`.
 
 ## Applications
 

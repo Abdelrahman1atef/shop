@@ -21,7 +21,8 @@
     "api:dev": "npm run dev --workspace @shop/api",
     "api:start": "npm run start --workspace @shop/api",
     "db:migrate": "npm run prisma:migrate --workspace @shop/api",
-    "db:seed": "npm run seed --workspace @shop/api"
+    "db:seed": "npm run seed --workspace @shop/api",
+    "db:setup": "npm run prisma:generate --workspace @shop/api && npm run db:migrate && npm run db:seed"
   },
   "devDependencies": {
     "@types/node": "24.19.4",

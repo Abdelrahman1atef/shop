@@ -4,6 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "postinstall": "prisma generate",
+    "predev": "npm run prisma:generate",
+    "prestart": "npm run prisma:generate",
+    "preprisma:migrate": "npm run prisma:generate",
+    "preseed": "npm run prisma:generate",
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",
     "prisma:generate": "prisma generate",
