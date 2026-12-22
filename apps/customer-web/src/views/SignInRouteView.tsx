@@ -14,13 +14,14 @@ function returnPath(raw: string | null): string {
 }
 
 /** The storefront's sign-in route: the one screen, with the way back it was given. */
-export function SignInRouteView() {
+export function SignInRouteView({ mode }: { mode?: "signup" } = {}) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const next = returnPath(params.get("next"));
   return (
     <SignInScreen
       role="customer"
+      initialMode={mode}
       onSignedIn={() => navigate(next, { replace: true })}
     />
   );

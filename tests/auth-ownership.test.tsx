@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Storefront } from "../apps/customer-web/src/App";
 import { Admin } from "../apps/admin-web/src/App";
 import { store } from "@shop/shared/data/shop_storage";
@@ -78,10 +78,13 @@ async function placeOrder() {
 it("AUTH-OWNERSHIP sends a guest from the orders to the sign-in screen and back to them", async () => {
   history.replaceState(null, "", "/#/orders");
   render(<Storefront />);
-  expect(await screen.findByRole("heading", { name: "Log in or sign up" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Welcome back" })).toBeTruthy();
 
-  await click("Continue as " + seededPeople.customer.name);
-  expect(location.hash).toBe("#/orders");
+  // Signing in is a round trip now: fill the form and let the screen finish the trip it started.
+  await fill("Email", "clinic@example.com");
+  await fill("Password", "Clinic#2026x");
+  await click("Sign in");
+  await waitFor(() => expect(location.hash).toBe("#/orders"));
   expect(await screen.findByRole("heading", { name: "My orders" })).toBeTruthy();
 });
 

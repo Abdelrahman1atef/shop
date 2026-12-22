@@ -1,4 +1,23 @@
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { z } from "zod";
+
+/**
+ * Reads `apps/api/.env` when it exists, so `npm run api:dev` works on a fresh clone without
+ * anybody exporting variables in a Windows shell. A value already in the environment wins: the
+ * file is a development convenience, not a way to override a deployment.
+ */
+function loadDotEnv(): void {
+  const path = resolve(process.cwd(), ".env");
+  if (!existsSync(path)) return;
+  for (const line of readFileSync(path, "utf8").split(/\r?\n/)) {
+    const match = /^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/.exec(line);
+    if (!match) continue;
+    const [, key, raw] = match;
+    if (process.env[key] !== undefined) continue;
+    process.env[key] = raw.replace(/^["']|["']$/g, "");
+  }
+}
 
 /**
  * The API's own configuration. Parsed once at boot and never read from `process.env` anywhere
@@ -23,6 +42,7 @@ const envSchema = z.object({
 export type Env = z.infer<typeof envSchema>;
 
 export function readEnv(source: NodeJS.ProcessEnv = process.env): Env {
+  loadDotEnv();
   const parsed = envSchema.safeParse(source);
   if (!parsed.success) {
     const fields = parsed.error.issues

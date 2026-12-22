@@ -42,3 +42,44 @@ beforeEach(() => {
     localStorage.removeItem(legacySessionStorageKey);
   }
 });
+
+/**
+ * The sign-in path's one seam.
+ *
+ * The store talks to the API through an ApiConsumer; here that consumer is replaced with an
+ * in-memory one, so a test can fill the real form and sign in without a server. Every case
+ * starts signed out, and a password of eight characters or more is accepted, which is what the
+ * form's own rule requires anyway.
+ */
+beforeEach(async () => {
+  const { ok, err } = await import("@shop/core/result/result");
+  const { failure } = await import("@shop/core/result/failure");
+  const { setSessionTransport } = await import("@shop/shared/state/session");
+  const clinic = {
+    userId: "customer-demo",
+    role: "customer" as const,
+    app: "customer" as const,
+    name: "Nile Smile Dental Clinic",
+    nameAr: "عيادة نايل سمايل للأسنان",
+    email: "clinic@example.com",
+    phone: "+201010000000",
+    permissions: [],
+    signedInAt: new Date().toISOString(),
+    expiresAt: new Date(Date.now() + 3600_000).toISOString(),
+  };
+  setSessionTransport({
+    get: async () => err(failure("unavailable", "Sign in to continue.")),
+    post: (async (path: string, body: unknown, schema: { parse: (value: unknown) => unknown }) => {
+      if (path.endsWith("/auth/logout")) return ok(schema.parse({ signedOut: true }));
+      const input = (body ?? {}) as { password?: string; name?: string };
+      if (typeof input.password === "string" && input.password.length < 8) {
+        return err(failure("validation", "Email or password is not correct."));
+      }
+      const view = input.name ? { ...clinic, name: input.name } : clinic;
+      return ok(schema.parse(view));
+    }) as never,
+    put: async () => err(failure("unavailable", "Not supported.")),
+    patch: async () => err(failure("unavailable", "Not supported.")),
+    delete: async () => err(failure("unavailable", "Not supported.")),
+  });
+});

@@ -17,6 +17,8 @@ type Zone =
 
 function zone(path: string): Zone {
   const parts = path.split("/");
+  // The shared contract is a leaf: everything may import it, and it imports nothing but zod.
+  if (path.startsWith("packages/contract/")) return { kind: "core" };
   if (path.startsWith("packages/core/")) return { kind: "core" };
   if (path.startsWith("packages/shared/src/features/"))
     return {
@@ -153,6 +155,7 @@ it("ARCH-WEB allows inward dependencies and denies cross-feature, cross-app and 
 
 it("ARCH-WEB checks production imports, re-exports and cycles in every workspace", () => {
   const roots = [
+    "packages/contract/src",
     "packages/core/src",
     "packages/shared/src",
     "apps/customer-web/src",

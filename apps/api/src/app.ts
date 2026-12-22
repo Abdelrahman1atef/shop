@@ -2,6 +2,8 @@ import Fastify, { type FastifyError, type FastifyInstance } from "fastify";
 import cookie from "@fastify/cookie";
 import { failure, httpStatusForCode } from "@shop/contract/envelope";
 import { ApiError, ok } from "./http/envelope.js";
+import { registerAuthRoutes } from "./auth/routes.js";
+import { db } from "./db.js";
 import type { Env } from "./env.js";
 
 /**
@@ -17,6 +19,13 @@ export async function buildApp(env: Env): Promise<FastifyInstance> {
   });
 
   await app.register(cookie);
+  // The body stays a string so the strict input guard can refuse a duplicate key or an oversized
+  // payload before anything parses it into an object that silently lost one of the duplicates.
+  app.addContentTypeParser("application/json", { parseAs: "string" }, (_request, body, done) => {
+    done(null, body);
+  });
+
+  registerAuthRoutes(app, db(env.DATABASE_URL), env);
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
     if (error instanceof ApiError) {

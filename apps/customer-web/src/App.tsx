@@ -5,6 +5,7 @@ import { useLocale } from "@shop/core/i18n";
 import { useLocationKey } from "@shop/core/router/use_location_key";
 import { AppErrorBoundary } from "@shop/core/ui";
 import { ShopGate } from "@shop/shared/presentation/widgets/ShopGate";
+import { sessionStoreFor } from "@shop/shared/state/session";
 import { StorefrontProviders } from "./providers";
 import { createCustomerRouter } from "./router";
 import "./styles/shop.css";
@@ -16,6 +17,11 @@ export function Storefront() {
   const router = useMemo(() => createCustomerRouter(), []);
   useEffect(() => {
     useUiStore.getState().close();
+  }, []);
+  // Who is signed in is the API's answer, not a record in this browser: ask once on boot so a
+  // reload keeps the person signed in and a revoked session is noticed.
+  useEffect(() => {
+    void sessionStoreFor("customer").getState().restore();
   }, []);
   return (
     <AppErrorBoundary

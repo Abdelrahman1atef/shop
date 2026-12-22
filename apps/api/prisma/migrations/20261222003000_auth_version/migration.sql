@@ -1,0 +1,6 @@
+-- AlterTable
+ALTER TABLE `Session` ADD COLUMN `authVersion` INTEGER NOT NULL DEFAULT 1;
+
+-- AlterTable
+ALTER TABLE `User` ADD COLUMN `authVersion` INTEGER NOT NULL DEFAULT 1;
+

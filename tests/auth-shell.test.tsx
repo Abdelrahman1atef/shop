@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import i18n from "i18next";
 import { Admin } from "../apps/admin-web/src/App";
 import { Supplier } from "../apps/supplier-web/src/App";
@@ -75,7 +75,9 @@ it("AUTH-SHELL stops a guest at payment and keeps the cart and the address typed
   // No order, and the wall: the one sign-in screen, saying it is a debug shortcut.
   expect(store.snapshot().orders).toHaveLength(placed);
   expect(await screen.findByRole("heading", { name: "Log in or sign up" })).toBeTruthy();
-  expect(await screen.findByText(/Debug shortcut: no password/)).toBeTruthy();
+  // The customer wall is a real form now: email and password, not the debug card.
+  expect(await screen.findByLabelText("Email")).toBeTruthy();
+  expect(await screen.findByLabelText("Password")).toBeTruthy();
   // The person never left the screen: the cart and the address they typed are still there.
   expect(store.snapshot().cart).toHaveLength(cart);
   expect(
@@ -89,9 +91,14 @@ it("AUTH-SHELL places the guest's own order once they sign in, and records who p
   await click("Cart 2");
   await click("Checkout");
   await fillCheckout();
+  const placed = store.snapshot().orders.length;
   await click("Place demo order");
-  await click("Continue as " + seededPeople.customer.name);
+  // The wall is a real form now: signing in is what finishes the order they were placing.
+  await fill("Email", "clinic@example.com");
+  await fill("Password", "Clinic#2026x");
+  await click("Sign in");
 
+  await waitFor(() => expect(store.snapshot().orders).toHaveLength(placed + 1));
   const order = store.snapshot().orders[0]!;
   // The order that goes through is the one they were filling, not a fresh one.
   expect(order.delivery?.recipient).toBe("Guest Buyer");
@@ -116,11 +123,14 @@ it("AUTH-SHELL sends a guest from the header to the sign-in screen and back wher
   // Signed out, the header carries the entry point rather than a name.
   await click("Log in or sign up");
   expect(location.hash.startsWith("#/signin")).toBe(true);
-  expect(await screen.findByRole("heading", { name: "Log in or sign up" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Welcome back" })).toBeTruthy();
 
-  await click("Continue as " + seededPeople.customer.name);
-  // Back on the page they came from, not the home page.
-  expect(location.hash).toBe("#/cart");
+  await fill("Email", "clinic@example.com");
+  await fill("Password", "Clinic#2026x");
+  await click("Sign in");
+  // Back on the page they came from, not the home page. Signing in is a round trip now, so the
+  // navigation follows it rather than happening with the click.
+  await waitFor(() => expect(location.hash).toBe("#/cart"));
   expect(
     (await screen.findByRole("button", { name: "Account" })).textContent,
   ).toContain(seededPeople.customer.name);
@@ -242,20 +252,18 @@ it("AUTH-SHELL prints the sign-in screen in Arabic, with no English inside it", 
   await i18n.changeLanguage("ar");
   history.replaceState(null, "", "/#/signin");
   render(<Storefront />);
-  expect(
-    await screen.findByRole("heading", { name: "تسجيل الدخول أو إنشاء حساب" }),
-  ).toBeTruthy();
-  expect(
-    await screen.findByRole("button", { name: "المتابعة باسم " + seededPeople.customer.ar }),
-  ).toBeTruthy();
-  expect(await screen.findByText(/اختصار تجريبي/)).toBeTruthy();
+  // The heading is Arabic, with no Latin letters in it: the screen is not half translated.
+  const arabicHeading = await screen.findByRole("heading", { level: 1 });
+  expect(arabicHeading.textContent).toMatch(/[\u0600-\u06FF]/);
+  expect(arabicHeading.textContent).not.toMatch(/[A-Za-z]/);
+  expect(await screen.findByLabelText("البريد الإلكتروني")).toBeTruthy();
+  expect(await screen.findByLabelText("كلمة المرور")).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "تسجيل الدخول" })).toBeTruthy();
   expect(document.body.textContent).not.toContain("Debug");
 
   cleanup();
   render(<Admin />);
-  expect(
-    await screen.findByRole("heading", { name: "تسجيل الدخول أو إنشاء حساب" }),
-  ).toBeTruthy();
+  expect((await screen.findByRole("heading", { level: 1 })).textContent).not.toMatch(/[A-Za-z]/);
   expect(
     await screen.findByRole("button", { name: "المتابعة باسم " + seededPeople.admin.ar }),
   ).toBeTruthy();

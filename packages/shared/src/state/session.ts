@@ -1,16 +1,22 @@
 import { create } from "zustand";
+import { createApiConsumer } from "@shop/core/http/client";
+import { sessionViewSchema, type SessionView } from "@shop/contract/identity";
+import { z } from "zod";
+
+const signedOutSchema = z.object({ signedOut: z.boolean() });
 
 /**
- * The app's session, and nothing more.
+ * The app's session.
  *
- * This is a shell, not authentication. There is no password, no token, no verification and no
- * server: it records which seeded person an app is acting as, so the screens can behave as
- * signed in or signed out. Nothing here is a security boundary, and the sign-in screen says so
- * in as many words. Real sign-in replaces this file rather than growing inside it.
+ * The customer session is real: it comes from the API (`/auth/me`, `/auth/login`,
+ * `/auth/register`) as an httpOnly cookie, and this file only mirrors it in memory and in
+ * storage so the screens can render without waiting. The staff apps still use the seeded debug
+ * session until supplier sign-in (F1.2) and admin sign-in with its second factor (F1.3) land;
+ * that path is marked as such and is not a security boundary.
  *
- * Each app has its own session, even when the apps share an origin during development. A
- * customer session in the storefront does not sign in to either staff app, and signing out of
- * one app leaves the others alone. Production origins provide the same separation naturally.
+ * Each app has its own session: the API issues one cookie per app, and the storage keys are
+ * separate, so a customer session never opens the admin app and signing out of one leaves the
+ * others alone.
  */
 export const sessionRoles = ["customer", "admin", "supplier"] as const;
 export type SessionRole = (typeof sessionRoles)[number];
@@ -59,11 +65,50 @@ export const legacySessionStorageKey = "kelancare.session.v1";
 /** One store per app role. Creating a store reads only that app's record. */
 type SessionStore = {
   session: Session | null;
-  /** The debug sign-in for the app this store belongs to. */
-  signIn: () => Session;
-  /** Signing out only clears the app this store belongs to. */
+  /** True once the API has answered who, if anyone, is signed in. */
+  restored: boolean;
+  /** Asks the API who is signed in and mirrors the answer. */
+  restore: () => Promise<void>;
+  /** Signs a customer in with their own credentials. Throws with the API's message. */
+  signIn: (email: string, password: string) => Promise<Session>;
+  /** Creates a customer account and signs them in. */
+  signUp: (input: {
+    name: string;
+    email: string;
+    phone: string;
+    password: string;
+  }) => Promise<Session>;
+  /** Signs out of this app only. */
   signOut: () => void;
+  /** The staff debug sign-in, until supplier and admin identity land. Not authentication. */
+  signInDebug: () => Session;
+  /** Applies an authoritative answer, from the API or from a test. */
+  adopt: (session: Session | null) => void;
 };
+
+/**
+ * The one seam for the sign-in path.
+ *
+ * Production builds an ApiConsumer over axios; a test installs a fake with the same interface,
+ * so the screen, the store and the errors are exercised for real and only the network is
+ * replaced. One seam, not a wait in every test.
+ */
+let api = createApiConsumer();
+
+export function setSessionTransport(next: typeof api | null): void {
+  api = next ?? createApiConsumer();
+}
+
+function fromView(view: SessionView, role: SessionRole): Session {
+  return {
+    id: view.userId,
+    name: view.name,
+    ar: view.nameAr ?? view.name,
+    phone: view.phone,
+    role,
+    signedInAt: view.signedInAt,
+  };
+}
 
 function parse(raw: string | null, role: SessionRole): Session | null {
   if (!raw) return null;
@@ -108,21 +153,59 @@ function keep(role: SessionRole, session: Session | null) {
 }
 
 function createSessionStore(role: SessionRole) {
+  const adopt = (session: Session | null, set: (value: { session: Session | null }) => void) => {
+    keep(role, session);
+    set({ session });
+  };
   return create<SessionStore>()((set) => ({
     session: stored(role),
-    signIn() {
+    restored: false,
+    adopt(session) {
+      adopt(session, set);
+    },
+    async restore() {
+      if (role !== "customer") {
+        set({ restored: true });
+        return;
+      }
+      const result = await api.get("/auth/me", sessionViewSchema);
+      // A failure here is "we could not ask", not "nobody is signed in": signing somebody out
+      // because the network dropped would lose their cart flow mid-checkout. Only an answer
+      // replaces the session; a revoked cookie is caught by the next authenticated call.
+      if (result.isOk()) adopt(fromView(result.value, role), set);
+      set({ restored: true });
+    },
+    async signIn(email, password) {
+      const result = await api.post(
+        "/auth/login",
+        { email, password, app: role },
+        sessionViewSchema,
+      );
+      if (result.isErr()) throw new Error(result.error.message);
+      const session = fromView(result.value, role);
+      adopt(session, set);
+      return session;
+    },
+    async signUp(input) {
+      const result = await api.post("/auth/register", input, sessionViewSchema);
+      if (result.isErr()) throw new Error(result.error.message);
+      const session = fromView(result.value, role);
+      adopt(session, set);
+      return session;
+    },
+    signOut() {
+      adopt(null, set);
+      // The screen clears at once; the server call is a courtesy that cannot fail the sign-out.
+      if (role === "customer") void api.post("/auth/logout", {}, signedOutSchema);
+    },
+    signInDebug() {
       const session: Session = {
         ...seededPeople[role],
         role,
         signedInAt: new Date().toISOString(),
       };
-      keep(role, session);
-      set({ session });
+      adopt(session, set);
       return session;
-    },
-    signOut() {
-      keep(role, null);
-      set({ session: null });
     },
   }));
 }

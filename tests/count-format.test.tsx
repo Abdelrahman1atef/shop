@@ -145,7 +145,7 @@ describe("COUNT-FORMAT", () => {
       // set through the store rather than through the helper that imports them statically.
       sessionStoreFor(App === apps.Admin ? "admin" : "supplier")
         .getState()
-        .signIn();
+        .signInDebug();
       render(<App />);
       await waitFor(() =>
         expect(document.querySelectorAll(".order-filters button").length).toBe(3),

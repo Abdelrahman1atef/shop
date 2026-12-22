@@ -173,6 +173,9 @@ model User {
   emailVerifiedAt DateTime?
   lastLoginAt     DateTime?
   adminRole       AdminRole?
+  /// Bumped when a password changes or a session must be cut; a session stamped with an older
+  /// version is refused. Ported from dental-shop's auth_version.
+  authVersion     Int        @default(1)
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 
@@ -236,6 +239,7 @@ model Session {
   app        AppScope
   handleHash String   @unique
   csrfHash   String
+  authVersion Int     @default(1)
   ip         String?
   userAgent  String?
   createdAt  DateTime @default(now())
