@@ -11,7 +11,10 @@ import {
   sessionStorageKeys,
   legacySessionStorageKey,
   sessionStoreFor,
+  setSessionTransport,
 } from "@shop/shared/state/session";
+import { ok, err } from "@shop/core/result/result";
+import { failure } from "@shop/core/result/failure";
 import { signInAs } from "./session";
 
 /**
@@ -283,13 +286,9 @@ it("AUTH-SHELL signs a supplier in with the invited email and a password, and sc
 
 it("AUTH-SHELL sends the remember-me box only when the supplier ticks it", async () => {
   const sent: Record<string, unknown>[] = [];
-  const { ok } = await import("@shop/core/result/result");
-  const { setSessionTransport } = await import("@shop/shared/state/session");
   // A recording transport: the screen, the store and the body it posts are real; only the wire is not.
   setSessionTransport({
-    get: async () => {
-      throw new Error("unused");
-    },
+    get: async () => err(failure("unavailable", "Sign in to continue.")),
     post: (async (_path: string, body: unknown, schema: { parse: (value: unknown) => unknown }) => {
       sent.push(body as Record<string, unknown>);
       return ok(
@@ -306,15 +305,9 @@ it("AUTH-SHELL sends the remember-me box only when the supplier ticks it", async
         }),
       );
     }) as never,
-    put: async () => {
-      throw new Error("unused");
-    },
-    patch: async () => {
-      throw new Error("unused");
-    },
-    delete: async () => {
-      throw new Error("unused");
-    },
+    put: async () => err(failure("unavailable", "Not supported.")),
+    patch: async () => err(failure("unavailable", "Not supported.")),
+    delete: async () => err(failure("unavailable", "Not supported.")),
   } as never);
 
   render(<Supplier />);
