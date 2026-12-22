@@ -2,7 +2,6 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { ok, err } from "@shop/core/result/result";
 import { failure } from "@shop/core/result/failure";
-import { Storefront } from "../apps/customer-web/src/App";
 import { store } from "@shop/shared/data/shop_storage";
 import { forgetReads } from "@shop/core/query/read";
 import {
