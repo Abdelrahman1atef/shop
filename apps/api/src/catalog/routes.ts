@@ -64,11 +64,7 @@ function notModified(ifNoneMatch: string | string[] | undefined, tag: string): b
 export function registerCatalogRoutes(app: FastifyInstance, prisma: PrismaClient, env: Env): void {
   const production = env.NODE_ENV === "production";
 
-  async function read(
-    scope: "public" | "admin",
-    language: "ar" | "en",
-    parentId: string | null,
-  ) {
+  async function read(scope: "public" | "admin", parentId: string | null) {
     const where = {
       ...(scope === "public" ? { listed: true } : {}),
       ...(parentId ? { parentId } : {}),
@@ -86,7 +82,7 @@ export function registerCatalogRoutes(app: FastifyInstance, prisma: PrismaClient
     const parentId = query.parentId ?? null;
 
     if (parentId) {
-      const rows = await read("public", language, parentId);
+      const rows = await read("public", parentId);
       const tag = tagFor("public-children", language, rows);
       reply.header("ETag", tag);
       reply.header("Cache-Control", "no-cache");
@@ -99,7 +95,7 @@ export function registerCatalogRoutes(app: FastifyInstance, prisma: PrismaClient
       return ok(body);
     }
 
-    const rows = await read("public", language, null);
+    const rows = await read("public", null);
     const tag = tagFor("public", language, rows);
     reply.header("ETag", tag);
     reply.header("Cache-Control", "no-cache");
@@ -136,7 +132,7 @@ export function registerCatalogRoutes(app: FastifyInstance, prisma: PrismaClient
     const query = request.query as { lang?: string };
     const language = languageOf(query.lang);
 
-    const rows = await read("admin", language, null);
+    const rows = await read("admin", null);
     const tag = tagFor("admin", language, rows);
     reply.header("ETag", tag);
     reply.header("Cache-Control", "no-cache");
