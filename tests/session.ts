@@ -16,7 +16,7 @@ export function signInAs(role: SessionRole) {
   const store = sessionStoreFor(role).getState();
   if (role === "customer") {
     store.adopt({
-      id: "customer-test",
+      id: "customer-demo",
       name: "Nile Smile Dental Clinic",
       ar: "عيادة نايل سمايل للأسنان",
       phone: "+201010000000",

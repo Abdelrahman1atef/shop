@@ -79,14 +79,25 @@ type SessionStore = {
     password: string;
   }) => Promise<Session>;
   /** Signs out of this app only. */
-  signOut: () => Promise<void>;
+  signOut: () => void;
   /** The staff debug sign-in, until supplier and admin identity land. Not authentication. */
   signInDebug: () => Session;
   /** Applies an authoritative answer, from the API or from a test. */
   adopt: (session: Session | null) => void;
 };
 
-const api = createApiConsumer();
+/**
+ * The one seam for the sign-in path.
+ *
+ * Production builds an ApiConsumer over axios; a test installs a fake with the same interface,
+ * so the screen, the store and the errors are exercised for real and only the network is
+ * replaced. One seam, not a wait in every test.
+ */
+let api = createApiConsumer();
+
+export function setSessionTransport(next: typeof api | null): void {
+  api = next ?? createApiConsumer();
+}
 
 function fromView(view: SessionView, role: SessionRole): Session {
   return {
@@ -182,9 +193,10 @@ function createSessionStore(role: SessionRole) {
       adopt(session, set);
       return session;
     },
-    async signOut() {
-      if (role === "customer") await api.post("/auth/logout", {}, signedOutSchema);
+    signOut() {
       adopt(null, set);
+      // The screen clears at once; the server call is a courtesy that cannot fail the sign-out.
+      if (role === "customer") void api.post("/auth/logout", {}, signedOutSchema);
     },
     signInDebug() {
       const session: Session = {
