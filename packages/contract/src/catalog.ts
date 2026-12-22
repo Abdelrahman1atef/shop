@@ -41,3 +41,47 @@ export const categoryChildrenSchema = z.object({
   items: z.array(categoryNodeSchema),
 });
 export type CategoryChildren = z.infer<typeof categoryChildrenSchema>;
+
+/**
+ * A card in the grid. `priceFrom` is the cheapest published offer, `offersCount` is how many
+ * suppliers are selling it, and `inStock` says whether any of those offers has stock. The card
+ * never carries a price from an order or a cached list: it is read at the moment it is asked for.
+ */
+export const productCardSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  nameEn: z.string().min(1),
+  nameAr: z.string().min(1),
+  brand: z.string().min(1),
+  categoryId: z.string().min(1),
+  priceFrom: z.number().int().nonnegative(),
+  offersCount: z.number().int().nonnegative(),
+  inStock: z.boolean(),
+  imageKey: z.string().nullable(),
+  addedAt: z.iso.datetime(),
+});
+export type ProductCard = z.infer<typeof productCardSchema>;
+
+export const productPageSchema = z.object({
+  language: z.enum(["ar", "en"]),
+  page: z.number().int().positive(),
+  perPage: z.number().int().positive(),
+  total: z.number().int().nonnegative(),
+  lastPage: z.number().int().nonnegative(),
+  items: z.array(productCardSchema),
+});
+export type ProductPage = z.infer<typeof productPageSchema>;
+
+export const facetSchema = z.object({
+  value: z.string().min(1),
+  count: z.number().int().nonnegative(),
+});
+export type Facet = z.infer<typeof facetSchema>;
+
+export const facetsSchema = z.object({
+  categories: z.array(facetSchema),
+  brands: z.array(facetSchema),
+  priceMin: z.number().int().nonnegative(),
+  priceMax: z.number().int().nonnegative(),
+});
+export type Facets = z.infer<typeof facetsSchema>;
