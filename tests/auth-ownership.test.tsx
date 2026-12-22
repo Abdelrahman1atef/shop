@@ -78,7 +78,7 @@ async function placeOrder() {
 it("AUTH-OWNERSHIP sends a guest from the orders to the sign-in screen and back to them", async () => {
   history.replaceState(null, "", "/#/orders");
   render(<Storefront />);
-  expect(await screen.findByRole("heading", { name: "Log in or sign up" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Welcome back" })).toBeTruthy();
 
   // Signing in is a round trip now: fill the form and let the screen finish the trip it started.
   await fill("Email", "clinic@example.com");

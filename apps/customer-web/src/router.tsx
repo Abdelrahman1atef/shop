@@ -18,12 +18,22 @@ import { kitsRoutes } from "./features/kits/router/kits_routes";
 import { suppliersRoutes } from "./features/suppliers/router/suppliers_routes";
 import { storePagesRoutes } from "@shop/shared/features/store-pages/router/store_pages_public_routes";
 import { StoreLayout } from "./layout/StoreLayout";
+import { AuthLayout } from "./layout/AuthLayout";
 
 const CollectionScreen = lazy(() =>
   import("./views/CollectionRouteView").then((module) => ({ default: module.CollectionRouteView })),
 );
 
 export const storefrontRoutes: RouteObject[] = [
+  {
+    // Sign-in and sign-up stand on their own: no header, no navigation, no footer.
+    path: "/",
+    element: <AuthLayout />,
+    children: [
+      { path: routeNames.customer.signIn, element: <SignInRouteView /> },
+      { path: "/signup", element: <SignInRouteView mode="signup" /> },
+    ],
+  },
   {
     path: "/",
     element: <StoreLayout />,
@@ -42,10 +52,6 @@ export const storefrontRoutes: RouteObject[] = [
           ...productDetailsRoutes,
           ...cartRoutes,
           ...checkoutRoutes,
-          {
-            path: routeNames.customer.signIn,
-            element: <SignInRouteView />,
-          },
           ...ordersRoutes,
           ...listsRoutes,
           ...kitsRoutes,

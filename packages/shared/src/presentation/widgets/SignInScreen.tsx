@@ -26,10 +26,13 @@ const roleKeys: Record<SessionRole, string> = {
 export function SignInScreen({
   role,
   variant = "page",
+  initialMode = "login",
   onSignedIn,
 }: {
   role: SessionRole;
   variant?: "page" | "prompt";
+  /** A direct link to sign-up opens the form in that mode. */
+  initialMode?: "login" | "signup";
   /** Called after the session is written, so a caller can finish what the sign-in interrupted. */
   onSignedIn?: () => void;
 }) {
@@ -47,20 +50,32 @@ export function SignInScreen({
       />
     );
   }
-  return <CustomerSignIn Title={Title} heading={heading} onSignedIn={onSignedIn} />;
+  return (
+    <CustomerSignIn
+      Title={Title}
+      heading={heading}
+      onSignedIn={onSignedIn}
+      variant={variant}
+      initialMode={initialMode}
+    />
+  );
 }
 
 function CustomerSignIn({
   Title,
   heading,
   onSignedIn,
+  variant,
+  initialMode,
 }: {
   Title: "h1" | "h2";
   heading: string;
   onSignedIn?: () => void;
+  variant: "page" | "prompt";
+  initialMode: "login" | "signup";
 }) {
   const { t } = useLocale();
-  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [mode, setMode] = useState<"login" | "signup">(initialMode);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -84,75 +99,105 @@ function CustomerSignIn({
     }
   }
 
+  const fields = (
+    <>
+      {mode === "signup" && (
+        <label className="field">
+          <span>{t("Name")}</span>
+          <input
+            autoComplete="name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            required
+            minLength={2}
+          />
+        </label>
+      )}
+      <label className="field">
+        <span>{t("Email")}</span>
+        <input
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          required
+        />
+      </label>
+      {mode === "signup" && (
+        <label className="field">
+          <span>{t("Phone number")}</span>
+          <input
+            type="tel"
+            autoComplete="tel"
+            value={phone}
+            onChange={(event) => setPhone(event.target.value)}
+            required
+          />
+        </label>
+      )}
+      <label className="field">
+        <span>{t("Password")}</span>
+        <input
+          type="password"
+          autoComplete={mode === "login" ? "current-password" : "new-password"}
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          required
+          minLength={mode === "signup" ? 10 : 1}
+        />
+      </label>
+    </>
+  );
+
+  const actions = (
+    <>
+      {error && (
+        <p className="auth-error" role="alert">
+          {error}
+        </p>
+      )}
+      <Button variant="primary" size="lg" block type="submit" disabled={busy}>
+        {mode === "login" ? t("Sign in") : t("Create account")}
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        block
+        type="button"
+        className="auth-switch"
+        onClick={() => {
+          setMode(mode === "login" ? "signup" : "login");
+          setError("");
+        }}
+      >
+        {mode === "login" ? t("Create an account") : t("I already have an account")}
+      </Button>
+    </>
+  );
+
+  // The page variant is the auth layout's own form; the prompt variant is the guest wall inside
+  // checkout, which keeps the card it was designed as.
+  if (variant === "page") {
+    return (
+      <form className="auth-form" aria-label={heading} onSubmit={submit}>
+        <Title>{mode === "login" ? t("Welcome back") : t("Create your account")}</Title>
+        <p className="auth-lede">
+          {mode === "login"
+            ? t("Sign in to see your orders, lists and saved addresses.")
+            : t("One account for ordering from every seller in the shop.")}
+        </p>
+        {fields}
+        {actions}
+      </form>
+    );
+  }
+
   return (
-    <section className={"signin " + "page"} aria-label={heading}>
+    <section className={"signin " + variant} aria-label={heading}>
       <form className="signin-card stack" onSubmit={submit}>
         <Title>{heading}</Title>
-        {mode === "signup" && (
-          <label className="field">
-            <span>{t("Name")}</span>
-            <input
-              autoComplete="name"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              required
-              minLength={2}
-            />
-          </label>
-        )}
-        <label className="field">
-          <span>{t("Email")}</span>
-          <input
-            type="email"
-            autoComplete="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            required
-          />
-        </label>
-        {mode === "signup" && (
-          <label className="field">
-            <span>{t("Phone number")}</span>
-            <input
-              type="tel"
-              autoComplete="tel"
-              value={phone}
-              onChange={(event) => setPhone(event.target.value)}
-              required
-            />
-          </label>
-        )}
-        <label className="field">
-          <span>{t("Password")}</span>
-          <input
-            type="password"
-            autoComplete={mode === "login" ? "current-password" : "new-password"}
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            required
-            minLength={mode === "signup" ? 10 : 1}
-          />
-        </label>
-        {error && (
-          <p className="signin-note" role="alert">
-            {error}
-          </p>
-        )}
-        <Button variant="primary" size="lg" block type="submit" disabled={busy}>
-          {mode === "login" ? t("Sign in") : t("Create account")}
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          block
-          type="button"
-          onClick={() => {
-            setMode(mode === "login" ? "signup" : "login");
-            setError("");
-          }}
-        >
-          {mode === "login" ? t("Create an account") : t("I already have an account")}
-        </Button>
+        {fields}
+        {actions}
       </form>
     </section>
   );

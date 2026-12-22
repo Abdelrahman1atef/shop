@@ -454,5 +454,12 @@
   "Create an account": "إنشاء حساب جديد",
   "I already have an account": "لدي حساب بالفعل",
   "Something went wrong. Try again.": "حدث خطأ. حاول مرة أخرى.",
-  "Staff sign-in is not built yet. This button signs you in as {{name}}, {{role}}, so the workspace can be used meanwhile.": "تسجيل دخول الموظفين لم يُبنَ بعد. هذا الزر يسجّل الدخول باسم {{name}}، {{role}}، حتى يمكن استخدام مساحة العمل مؤقتًا."
+  "Staff sign-in is not built yet. This button signs you in as {{name}}, {{role}}, so the workspace can be used meanwhile.": "تسجيل دخول الموظفين لم يُبنَ بعد. هذا الزر يسجّل الدخول باسم {{name}}، {{role}}، حتى يمكن استخدام مساحة العمل مؤقتًا.",
+  "Dental supplies for clinics, from every seller in one order.": "مستلزمات طب الأسنان للعيادات، من كل الموردين في طلب واحد.",
+  "Four suppliers, one cart and one delivery.": "أربعة موردين، سلة واحدة وتوصيل واحد.",
+  "Sealed packs, clinic pricing, and a return window on every line.": "عبوات مغلقة، أسعار للعيادات، ومدة إرجاع لكل صنف.",
+  "Welcome back": "أهلًا بعودتك",
+  "Create your account": "أنشئ حسابك",
+  "Sign in to see your orders, lists and saved addresses.": "سجّل الدخول لترى طلباتك وقوائمك وعناوينك المحفوظة.",
+  "One account for ordering from every seller in the shop.": "حساب واحد للطلب من كل الموردين في المتجر."
 }

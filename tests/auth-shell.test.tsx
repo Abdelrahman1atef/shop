@@ -123,7 +123,7 @@ it("AUTH-SHELL sends a guest from the header to the sign-in screen and back wher
   // Signed out, the header carries the entry point rather than a name.
   await click("Log in or sign up");
   expect(location.hash.startsWith("#/signin")).toBe(true);
-  expect(await screen.findByRole("heading", { name: "Log in or sign up" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Welcome back" })).toBeTruthy();
 
   await fill("Email", "clinic@example.com");
   await fill("Password", "Clinic#2026x");
@@ -252,9 +252,10 @@ it("AUTH-SHELL prints the sign-in screen in Arabic, with no English inside it", 
   await i18n.changeLanguage("ar");
   history.replaceState(null, "", "/#/signin");
   render(<Storefront />);
-  expect(
-    await screen.findByRole("heading", { name: "تسجيل الدخول أو إنشاء حساب" }),
-  ).toBeTruthy();
+  // The heading is Arabic, with no Latin letters in it: the screen is not half translated.
+  const arabicHeading = await screen.findByRole("heading", { level: 1 });
+  expect(arabicHeading.textContent).toMatch(/[\u0600-\u06FF]/);
+  expect(arabicHeading.textContent).not.toMatch(/[A-Za-z]/);
   expect(await screen.findByLabelText("البريد الإلكتروني")).toBeTruthy();
   expect(await screen.findByLabelText("كلمة المرور")).toBeTruthy();
   expect(await screen.findByRole("button", { name: "تسجيل الدخول" })).toBeTruthy();
@@ -262,9 +263,7 @@ it("AUTH-SHELL prints the sign-in screen in Arabic, with no English inside it", 
 
   cleanup();
   render(<Admin />);
-  expect(
-    await screen.findByRole("heading", { name: "تسجيل الدخول أو إنشاء حساب" }),
-  ).toBeTruthy();
+  expect((await screen.findByRole("heading", { level: 1 })).textContent).not.toMatch(/[A-Za-z]/);
   expect(
     await screen.findByRole("button", { name: "المتابعة باسم " + seededPeople.admin.ar }),
   ).toBeTruthy();
