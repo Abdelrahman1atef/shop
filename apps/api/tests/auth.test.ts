@@ -194,6 +194,61 @@ describe("sign-in", () => {
   });
 });
 
+describe("how long a session lives", () => {
+  const hours = (ms: number) => ms / 3_600_000;
+
+  /** Signs in and returns the life the server gave the session, in hours. */
+  async function life(
+    email: string,
+    password: string,
+    app: "customer" | "supplier" | "admin",
+    rememberMe?: boolean,
+  ) {
+    resetLimits();
+    const body: Record<string, unknown> = { email, password, app };
+    if (rememberMe !== undefined) body.rememberMe = rememberMe;
+    const response = await post("/api/v1/auth/login", body);
+    expect(response.statusCode).toBe(200);
+    return hours(Date.parse(response.json().data.expiresAt) - Date.now());
+  }
+
+  it("gives a supplier one shift when the box is left alone", async () => {
+    const lived = await life("supplier@kelancare.example", "Supplier#2026", "supplier");
+    expect(lived).toBeGreaterThan(7.5);
+    expect(lived).toBeLessThan(8.5);
+  });
+
+  it("lifts a supplier session to a month when the box is ticked", async () => {
+    const lived = await life("supplier@kelancare.example", "Supplier#2026", "supplier", true);
+    expect(lived).toBeGreaterThan(29.5 * 24);
+    expect(lived).toBeLessThan(30.5 * 24);
+  });
+
+  it("leaves a customer session at a month whether or not the box is ticked", async () => {
+    for (const rememberMe of [false, true]) {
+      const lived = await life(fresh.email, fresh.password, "customer", rememberMe);
+      expect(lived).toBeGreaterThan(29.5 * 24);
+      expect(lived).toBeLessThan(30.5 * 24);
+    }
+  });
+
+  it("lifts an admin session to a month when the box is ticked", async () => {
+    const lived = await life("admin@kelancare.example", "Admin#2026", "admin", true);
+    expect(lived).toBeGreaterThan(29.5 * 24);
+  });
+
+  it("refuses a lifetime the client tries to choose", async () => {
+    resetLimits();
+    const response = await post("/api/v1/auth/login", {
+      email: fresh.email,
+      password: fresh.password,
+      app: "customer",
+      rememberMe: "30d",
+    });
+    expect(response.statusCode).toBe(422);
+  });
+});
+
 describe("the session", () => {
   it("reads back who is signed in", async () => {
     resetLimits();

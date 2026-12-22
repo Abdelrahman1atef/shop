@@ -71,8 +71,13 @@ type SessionStore = {
   restored: boolean;
   /** Asks the API who is signed in and mirrors the answer. */
   restore: () => Promise<void>;
-  /** Signs a customer in with their own credentials. Throws with the API's message. */
-  signIn: (email: string, password: string) => Promise<Session>;
+  /**
+   * Signs a customer in with their own credentials. Throws with the API's message.
+   *
+   * `rememberMe` is the box on the form: the server decides what a long session means for this
+   * app, and the app only says whether the person asked for one.
+   */
+  signIn: (email: string, password: string, rememberMe?: boolean) => Promise<Session>;
   /** Creates a customer account and signs them in. */
   signUp: (input: {
     name: string;
@@ -179,10 +184,10 @@ function createSessionStore(role: SessionRole) {
       if (result.isOk()) adopt(fromView(result.value, role), set);
       set({ restored: true });
     },
-    async signIn(email, password) {
+    async signIn(email, password, rememberMe = false) {
       const result = await api.post(
         "/auth/login",
-        { email, password, app: role },
+        { email, password, app: role, rememberMe },
         sessionViewSchema,
       );
       if (result.isErr()) throw new Error(result.error.message);

@@ -175,6 +175,7 @@ export function registerAuthRoutes(app: FastifyInstance, prisma: PrismaClient, e
     const issued = await createSession(prisma, {
       userId: user.id,
       app: input.app,
+      rememberMe: input.rememberMe,
       ip: request.ip,
       userAgent: request.headers["user-agent"],
     });
