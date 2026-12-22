@@ -289,7 +289,9 @@ it("AUTH-SHELL sends the remember-me box only when the supplier ticks it", async
   // A recording transport: the screen, the store and the body it posts are real; only the wire is not.
   setSessionTransport({
     get: async () => err(failure("unavailable", "Sign in to continue.")),
-    post: (async (_path: string, body: unknown, schema: { parse: (value: unknown) => unknown }) => {
+    post: (async (path: string, body: unknown, schema: { parse: (value: unknown) => unknown }) => {
+      // Signing out posts too, and it is not the sign-in this case is recording.
+      if (path.endsWith("/auth/logout")) return ok(schema.parse({ signedOut: true }));
       sent.push(body as Record<string, unknown>);
       return ok(
         schema.parse({
