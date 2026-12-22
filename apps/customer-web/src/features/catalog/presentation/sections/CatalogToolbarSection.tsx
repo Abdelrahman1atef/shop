@@ -11,6 +11,7 @@ import { parsePrice } from "@shop/shared/domain/shop";
 import { beforeCutoff } from "@shop/shared/domain/dispatch";
 import { useNow } from "@shop/shared/presentation/use_now";
 import { useShop } from "@shop/shared/state/use_shop";
+import { useCategories } from "@shop/shared/state/categories";
 import { filtersActive, useCatalogStore } from "../../state/catalog_store";
 import { useCatalogFacets } from "../../state/use_catalog_facets";
 
@@ -54,7 +55,7 @@ export function CatalogToolbarSection({
   open: boolean;
   panelId: string;
 }) {
-  const { t, label, number } = useLocale();
+  const { t, label, number, language } = useLocale();
   const { shop } = useShop();
   const filters = useCatalogStore((state) => state.filters);
   const setFilter = useCatalogStore((state) => state.setFilter);
@@ -88,7 +89,10 @@ export function CatalogToolbarSection({
     if (next !== filters[key]) setFilter(key, next);
   };
 
-  const categories = shop.categories.filter((category) => category.listed);
+  // The categories come from the API and fall back to the store's own list when it cannot
+  // answer, so the filter list never empties because a request failed.
+  const { categories: allCategories } = useCategories(language);
+  const categories = allCategories.filter((category) => category.listed);
   const brandCounts = new Map(
     (facets?.brands ?? []).map((facet) => [facet.value, facet.count]),
   );
