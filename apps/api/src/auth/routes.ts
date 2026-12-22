@@ -23,7 +23,7 @@ const APP_ROLE: Record<"customer" | "admin" | "supplier", string> = {
 
 const PRODUCTION = (env: Env) => env.NODE_ENV === "production";
 
-function setSessionCookies(
+export function setSessionCookies(
   reply: FastifyReply,
   env: Env,
   app: "customer" | "admin" | "supplier",
@@ -78,15 +78,17 @@ function view(row: {
   phone: string | null;
   adminRole: string | null;
   customer: { name: string; nameAr: string | null; phone: string } | null;
-  supplierMember: { supplierId: string } | null;
+  supplierMember: { supplierId: string; supplier: { name: string; nameAr: string } } | null;
 }, app: "customer" | "admin" | "supplier", expiresAt: Date): SessionView {
   const now = new Date().toISOString();
   return {
     userId: row.id,
     role: row.role.toLowerCase() as SessionView["role"],
     app,
-    name: row.customer?.name ?? row.email,
-    nameAr: row.customer?.nameAr ?? undefined,
+    // A supplier session reads as the supplier it belongs to: the person's own name has no home
+    // yet, and the workspace they are inside is the useful label.
+    name: row.customer?.name ?? row.supplierMember?.supplier.name ?? row.email,
+    nameAr: row.customer?.nameAr ?? row.supplierMember?.supplier.nameAr ?? undefined,
     email: row.email,
     phone: row.customer?.phone ?? row.phone ?? undefined,
     supplierId: row.supplierMember?.supplierId,
@@ -136,7 +138,7 @@ export function registerAuthRoutes(app: FastifyInstance, prisma: PrismaClient, e
     setSessionCookies(reply, env, "customer", issued);
     const row = await prisma.user.findUniqueOrThrow({
       where: { id: created.id },
-      include: { customer: true, supplierMember: true },
+      include: { customer: true, supplierMember: { include: { supplier: true } } },
     });
     return ok(view(row, "customer", issued.expiresAt), "Account created.");
   });
@@ -153,7 +155,7 @@ export function registerAuthRoutes(app: FastifyInstance, prisma: PrismaClient, e
     assertWithinLimit(`login:${input.email.toLowerCase()}`, 5, 60);
     const user = await prisma.user.findUnique({
       where: { email: input.email },
-      include: { customer: true, supplierMember: true },
+      include: { customer: true, supplierMember: { include: { supplier: true } } },
     });
     const passwordOk = user?.passwordHash
       ? await verifyPassword(input.password, user.passwordHash)
@@ -201,7 +203,7 @@ export function registerAuthRoutes(app: FastifyInstance, prisma: PrismaClient, e
     const session = await requireSession(prisma, request, PRODUCTION(env), app);
     const row = await prisma.user.findUniqueOrThrow({
       where: { id: session.userId },
-      include: { customer: true, supplierMember: true },
+      include: { customer: true, supplierMember: { include: { supplier: true } } },
     });
     return ok(view(row, app, session.expiresAt));
   });

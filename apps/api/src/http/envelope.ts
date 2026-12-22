@@ -37,6 +37,7 @@ export const errors = {
   unauthenticated: (message = "Sign in to continue.") => new ApiError("UNAUTHENTICATED", message),
   forbidden: (message = "You cannot do that.") => new ApiError("FORBIDDEN", message),
   notFound: (message = "Not found.") => new ApiError("NOT_FOUND", message),
+  gone: (message: string) => new ApiError("GONE", message),
   conflict: (message: string) => new ApiError("CONFLICT", message),
   precondition: (message = "This item changed. Please reopen it.") =>
     new ApiError("PRECONDITION_FAILED", message),

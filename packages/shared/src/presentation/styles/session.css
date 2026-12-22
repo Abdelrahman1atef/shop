@@ -35,6 +35,13 @@
   font-size: 13px;
   font-weight: 650;
 }
+/* A hint about how to get in, not a warning: it sits under the form in the muted tone. */
+.signin-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
 .signin-note {
   color: var(--amber);
   background: var(--warning-bg);

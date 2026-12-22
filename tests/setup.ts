@@ -71,9 +71,21 @@ beforeEach(async () => {
     get: async () => err(failure("unavailable", "Sign in to continue.")),
     post: (async (path: string, body: unknown, schema: { parse: (value: unknown) => unknown }) => {
       if (path.endsWith("/auth/logout")) return ok(schema.parse({ signedOut: true }));
-      const input = (body ?? {}) as { password?: string; name?: string };
+      const input = (body ?? {}) as { password?: string; name?: string; app?: string };
       if (typeof input.password === "string" && input.password.length < 1) {
         return err(failure("validation", "Email or password is not correct."));
+      }
+      if (input.app === "supplier") {
+        // The supplier app signs in as the supplier the invitation scoped them to.
+        const supplier = {
+          ...clinic,
+          role: "supplier" as const,
+          app: "supplier" as const,
+          name: "Kelancare Supply",
+          email: "supplier@kelancare.example",
+          supplierId: "kelancare-supply",
+        };
+        return ok(schema.parse(supplier));
       }
       const view = input.name ? { ...clinic, name: input.name } : clinic;
       return ok(schema.parse(view));

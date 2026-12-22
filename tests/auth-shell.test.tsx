@@ -255,15 +255,30 @@ it("AUTH-SHELL puts the admin sign-in screen in front of every admin route", asy
   expect(screen.queryByRole("button", { name: "Products" })).toBeNull();
 });
 
-it("AUTH-SHELL gates the supplier portal the same way, seeded to a supplier", async () => {
+it("AUTH-SHELL gates the supplier portal with a real form, not the debug card", async () => {
   history.replaceState(null, "", "/#/products");
   render(<Supplier />);
-  expect(await screen.findByRole("heading", { name: "Log in or sign up" })).toBeTruthy();
+  // The supplier app has no guest mode and no shortcut: the form is the gate.
+  expect(await screen.findByRole("heading", { name: "Supplier sign in" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Products" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /Continue as/ })).toBeNull();
 
-  await click("Continue as " + seededPeople.supplier.name);
+  await fill("Email", "supplier@kelancare.example");
+  await fill("Password", "Supplier#2026");
+  await click("Sign in");
   expect(await screen.findByRole("button", { name: "Products" })).toBeTruthy();
-  expect(sessionFor("supplier")?.name).toBe(seededPeople.supplier.name);
+  expect(sessionFor("supplier")?.supplierId).toBe("kelancare-supply");
+});
+
+it("AUTH-SHELL signs a supplier in with the invited email and a password, and scopes them", async () => {
+  render(<Supplier />);
+  // No guest mode in the supplier app: the form is the whole screen.
+  expect(await screen.findByRole("heading", { name: "Supplier sign in" })).toBeTruthy();
+  await fill("Email", "supplier@kelancare.example");
+  await fill("Password", "Supplier#2026");
+  await click("Sign in");
+  expect(await screen.findByRole("button", { name: "Products" })).toBeTruthy();
+  expect(sessionFor("supplier")?.supplierId).toBe("kelancare-supply");
 });
 
 it("AUTH-SHELL prints the sign-in screen in Arabic, with no English inside it", async () => {

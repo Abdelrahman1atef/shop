@@ -40,6 +40,9 @@ export function SignInScreen({
   const heading = t("Log in or sign up");
   const Title: "h1" | "h2" = variant === "page" ? "h1" : "h2";
 
+  if (role === "supplier") {
+    return <SupplierSignIn Title={Title} heading={t("Supplier sign in")} onSignedIn={onSignedIn} />;
+  }
   if (role !== "customer") {
     return (
       <StaffSignIn
@@ -267,6 +270,84 @@ function StaffSignIn({
           {t("Continue as {{name}}", { name })}
         </Button>
       </div>
+    </section>
+  );
+}
+
+/**
+ * The supplier app's sign-in: a real form, because a supplier is invited by an administrator and
+ * sets a password from that invitation. There is no sign-up here on purpose — an account exists
+ * only because somebody at the shop created the invitation.
+ */
+function SupplierSignIn({
+  Title,
+  heading,
+  onSignedIn,
+}: {
+  Title: "h1" | "h2";
+  heading: string;
+  onSignedIn?: () => void;
+}) {
+  const { t } = useLocale();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setError("");
+    setBusy(true);
+    try {
+      await sessionStoreFor("supplier").getState().signIn(email.trim(), password);
+      onSignedIn?.();
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : t("Something went wrong. Try again."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="signin page" aria-label={heading}>
+      <form className="signin-card stack" onSubmit={submit}>
+        <Title>{heading}</Title>
+        <p>
+          {t("Use the email address an administrator invited, and the password you set.")}
+        </p>
+        <label className="field">
+          <span>{t("Email")}</span>
+          <input
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            required
+          />
+        </label>
+        <label className="field">
+          <span>{t("Password")}</span>
+          <input
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            required
+            minLength={1}
+          />
+        </label>
+        {error && (
+          <p className="signin-note" role="alert">
+            {error}
+          </p>
+        )}
+        <Button variant="primary" size="lg" block type="submit" disabled={busy}>
+          {t("Sign in")}
+        </Button>
+        <p className="signin-hint">
+          {t("You need an invitation from an administrator to sign in here.")}
+        </p>
+      </form>
     </section>
   );
 }

@@ -463,5 +463,8 @@
   "Sign in to see your orders, lists and saved addresses.": "سجّل الدخول لترى طلباتك وقوائمك وعناوينك المحفوظة.",
   "One account for ordering from every seller in the shop.": "حساب واحد للطلب من كل الموردين في المتجر.",
   "Confirm password": "تأكيد كلمة المرور",
-  "The passwords do not match.": "كلمتا المرور غير متطابقتين."
+  "The passwords do not match.": "كلمتا المرور غير متطابقتين.",
+  "Supplier sign in": "دخول الموردين",
+  "Use the email address an administrator invited, and the password you set.": "استخدم البريد الإلكتروني الذي دعاك به المسؤول، وكلمة المرور التي اخترتها.",
+  "You need an invitation from an administrator to sign in here.": "تحتاج إلى دعوة من المسؤول لتسجيل الدخول من هنا."
 }
