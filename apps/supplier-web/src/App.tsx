@@ -6,6 +6,7 @@ import { useLocationKey } from "@shop/core/router/use_location_key";
 import { AppErrorBoundary } from "@shop/core/ui";
 import { ShopGate } from "@shop/shared/presentation/widgets/ShopGate";
 import { SignInScreen } from "@shop/shared/presentation/widgets/SignInScreen";
+import { AuthLayout } from "@shop/shared/presentation/layout/AuthLayout";
 import { useSession } from "@shop/shared/state/session";
 import { SupplierProviders } from "./providers";
 import { createSupplierRouter } from "./router";
@@ -13,7 +14,14 @@ import { createSupplierRouter } from "./router";
 /** The supplier portal has no guest mode: no session, no route, only the sign-in screen. */
 function SupplierGate({ children }: { children: ReactNode }) {
   const session = useSession("supplier");
-  if (!session) return <SignInScreen role="supplier" />;
+  if (!session) {
+    // The same auth frame the storefront uses, speaking to a seller instead of a clinic.
+    return (
+      <AuthLayout audience="supplier">
+        <SignInScreen role="supplier" />
+      </AuthLayout>
+    );
+  }
   return <>{children}</>;
 }
 

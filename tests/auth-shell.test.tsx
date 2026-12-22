@@ -281,6 +281,16 @@ it("AUTH-SHELL signs a supplier in with the invited email and a password, and sc
   expect(sessionFor("supplier")?.supplierId).toBe("kelancare-supply");
 });
 
+it("AUTH-SHELL gives the supplier sign-in the same frame as the customer's", async () => {
+  render(<Supplier />);
+  expect(await screen.findByRole("heading", { name: "Supplier sign in" })).toBeTruthy();
+  // The same two controls in the same place, and brand copy for a seller rather than a buyer.
+  expect(await screen.findByRole("button", { name: "Switch to dark mode" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "العربية" })).toBeTruthy();
+  expect(document.querySelector(".auth-brand-line")?.textContent).toContain("Your products");
+  expect(document.querySelector(".auth-brand-points")?.textContent).not.toContain("clinics, from every seller");
+});
+
 it("AUTH-SHELL prints the sign-in screen in Arabic, with no English inside it", async () => {
   await i18n.changeLanguage("ar");
   history.replaceState(null, "", "/#/signin");

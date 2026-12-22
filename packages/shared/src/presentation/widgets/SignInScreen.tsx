@@ -309,12 +309,11 @@ function SupplierSignIn({
   }
 
   return (
-    <section className="signin page" aria-label={heading}>
-      <form className="signin-card stack" onSubmit={submit}>
-        <Title>{heading}</Title>
-        <p>
-          {t("Use the email address an administrator invited, and the password you set.")}
-        </p>
+    <form className="auth-form" aria-label={heading} onSubmit={submit}>
+      <Title>{heading}</Title>
+      <p className="auth-lede">
+        {t("Use the email address an administrator invited, and the password you set.")}
+      </p>
         <label className="field">
           <span>{t("Email")}</span>
           <input
@@ -336,18 +335,17 @@ function SupplierSignIn({
             minLength={1}
           />
         </label>
-        {error && (
-          <p className="signin-note" role="alert">
-            {error}
-          </p>
-        )}
+      {error && (
+        <p className="auth-error" role="alert">
+          {error}
+        </p>
+      )}
         <Button variant="primary" size="lg" block type="submit" disabled={busy}>
           {t("Sign in")}
         </Button>
-        <p className="signin-hint">
-          {t("You need an invitation from an administrator to sign in here.")}
-        </p>
-      </form>
-    </section>
+      <p className="signin-hint">
+        {t("You need an invitation from an administrator to sign in here.")}
+      </p>
+    </form>
   );
 }
