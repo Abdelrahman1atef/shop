@@ -58,7 +58,9 @@ export function createHttpClient(baseUrl: string = apiConfig.baseUrl): AxiosInst
 }
 
 function statusFailure(status: number | undefined, message: string) {
-  if (status === 401) return failure("unavailable", "Sign in to continue.");
+  // A 401 that carries the server's own sentence (a wrong password, a locked account) is
+  // shown as it was written; the generic line is only the fallback when there is none.
+  if (status === 401) return failure("unavailable", message || "Sign in to continue.");
   if (status === 403) return failure("unavailable", "You cannot do that.");
   if (status === 404) return failure("unavailable", message || "Not found.");
   if (status === 409 || status === 412) return failure("conflict", message);
