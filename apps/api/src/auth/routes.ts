@@ -167,11 +167,9 @@ export function registerAuthRoutes(app: FastifyInstance, prisma: PrismaClient, e
     if (user.role !== APP_ROLE[input.app]) {
       throw errors.forbidden("This account cannot sign in to that app.");
     }
-    if (user.role === "ADMIN") {
-      // The second factor lands in F1.3; until then an admin sign-in is refused rather than
-      // half-authenticated, so nobody mistakes this for the finished flow.
-      throw errors.forbidden("Admin sign-in needs its second factor, which is not built yet.");
-    }
+    // An admin signs in with an email and a password, the same shape as the customer. The
+    // sub-roles, the permission codes and the audit rows are what keep an admin action
+    // traceable, and they are unchanged.
     const issued = await createSession(prisma, {
       userId: user.id,
       app: input.app,

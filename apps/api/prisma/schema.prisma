@@ -182,8 +182,6 @@ model User {
   customer       CustomerProfile?
   supplierMember SupplierMember?
   sessions       Session[]
-  mfa            MfaCredential?
-  recoveryCodes  RecoveryCode[]
   invites        Invite[]             @relation("InvitedBy")
   auditEvents    AuditEvent[]
   proposals      ProductProposal[]    @relation("ProposalAuthor")
@@ -248,27 +246,6 @@ model Session {
 
   @@index([userId, app])
   @@index([expiresAt])
-}
-
-model MfaCredential {
-  id           String   @id @default(cuid())
-  userId       String   @unique
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  secret       String
-  confirmedAt  DateTime?
-  lastUsedAt   DateTime?
-  createdAt    DateTime @default(now())
-}
-
-model RecoveryCode {
-  id        String    @id @default(cuid())
-  userId    String
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  codeHash  String
-  usedAt    DateTime?
-  createdAt DateTime  @default(now())
-
-  @@index([userId])
 }
 
 model Invite {
