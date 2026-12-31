@@ -53,8 +53,14 @@ function countValues(products: Product[], keys: (product: Product) => string[]) 
   return counts;
 }
 
-const byCount = (a: { value: string; count: number }, b: { value: string; count: number }) =>
-  b.count - a.count || a.value.localeCompare(b.value);
+/**
+ * The order every facet list is printed in: the values that have something behind them first, then
+ * the dimmed ones, alphabetical inside each part. A row moves only because the answer changed, so
+ * a live value never hides behind "show all" while a dimmed one takes a visible row.
+ */
+const byAvailability = (name: (facet: { value: string; count: number }) => string) =>
+  (a: { value: string; count: number }, b: { value: string; count: number }) =>
+    Number(b.count > 0) - Number(a.count > 0) || name(a).localeCompare(name(b));
 
 function countBy(products: Product[], key: (product: Product) => string) {
   const counts = new Map<string, number>();
@@ -157,10 +163,10 @@ export class CatalogLocalDataSource implements CatalogDataSource {
       total: this.narrow(scoped, filters, shop, at).length,
       brands: valuesOf(scoped, (product) => [product.brand])
         .map((value) => ({ value, count: byBrand.get(value) ?? 0 }))
-        .sort((a, b) => a.value.localeCompare(b.value)),
+        .sort(byAvailability((facet) => facet.value)),
       categories: valuesOf(scoped, (product) => [product.category])
         .map((value) => ({ value, count: byCategory.get(value) ?? 0 }))
-        .sort((a, b) => a.value.localeCompare(b.value)),
+        .sort(byAvailability((facet) => facet.value)),
       // One entry per group and value, ordered by the group so the panel can print each vocabulary
       // under its own heading.
       sizes: valuesOf(scoped, (product) =>
@@ -175,15 +181,30 @@ export class CatalogLocalDataSource implements CatalogDataSource {
             count: bySize.get(key) ?? 0,
           };
         })
-        .sort((a, b) => a.group.localeCompare(b.group) || byCount(a, b)),
+        .sort(
+          (a, b) =>
+            a.group.localeCompare(b.group) ||
+            Number(b.count > 0) - Number(a.count > 0) ||
+            a.label.localeCompare(b.label),
+        ),
       packs: valuesOf(scoped, (product) =>
         product.pack ? [String(product.pack.size)] : [],
       )
         .map((value) => ({ value, count: byPack.get(value) ?? 0 }))
-        .sort((a, b) => Number(a.value) - Number(b.value)),
+        .sort(
+          (a, b) =>
+            Number(b.count > 0) - Number(a.count > 0) ||
+            Number(a.value) - Number(b.value),
+        ),
       sellers: valuesOf(scoped, sellersOf)
-        .map((value) => ({ value, count: bySeller.get(value) ?? 0 }))
-        .sort(byCount),
+        .map((value) => ({
+          value,
+          count: bySeller.get(value) ?? 0,
+          name: supplierById(shop.suppliers ?? [], value)?.name ?? value,
+        }))
+        .sort(
+          byAvailability((facet) => (facet as { name?: string }).name ?? facet.value),
+        ),
     };
   }
 

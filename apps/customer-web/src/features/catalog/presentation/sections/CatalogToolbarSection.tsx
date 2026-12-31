@@ -118,6 +118,18 @@ export function CatalogToolbarSection({
   const categoryCounts = new Map(
     (facets?.categories ?? []).map((facet) => [facet.value, facet.count]),
   );
+  /* The categories keep the shop's order until a filter leaves some of them empty: then the ones
+     with something behind them come first, so a dimmed row never takes a visible slot while a
+     live one waits. Same rule as every other facet. */
+  const orderedCategories = useMemo(() => {
+    if (!facets) return categories;
+    const count = (id: string) => categoryCounts.get(id) ?? 0;
+    return [...categories].sort(
+      (a, b) =>
+        Number(count(b.id) > 0) - Number(count(a.id) > 0) ||
+        label(a).localeCompare(label(b)),
+    );
+  }, [categories, facets, categoryCounts, label]);
   const brands = facets
     ? facets.brands.map((facet) => facet.value)
     : [
@@ -247,7 +259,7 @@ export function CatalogToolbarSection({
                   <span>{t("All categories")}</span>
                   {facets && <small>{number(facets.total)}</small>}
                 </button>
-                {categories.map((category) => {
+                {orderedCategories.map((category) => {
                   const count = categoryCounts.get(category.id) ?? 0;
                   return (
                     <button

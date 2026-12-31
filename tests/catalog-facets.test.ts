@@ -73,6 +73,34 @@ describe("CATALOG-FACETS", () => {
     expect(facets.sizes.length).toBe(unfiltered.sizes.length);
   });
 
+
+  it("lists the values with products first, then the dimmed ones, alphabetical inside each part", () => {
+    const data = source();
+    const facets = data.facets({ ...base, filters: { size: "Glove size=L" } });
+    for (const list of [facets.categories, facets.brands, facets.sellers]) {
+      const live = list.filter((facet) => facet.count > 0);
+      const empty = list.filter((facet) => facet.count === 0);
+      // Availability is the first key and nothing else moves a row: every live value comes before
+      // every empty one, and each part is alphabetical.
+      expect(list.slice(0, live.length)).toEqual(live);
+      const name = (facet: { value: string }) => facet.value;
+      expect(live.map(name)).toEqual([...live.map(name)].sort());
+      expect(empty.map(name)).toEqual([...empty.map(name)].sort());
+    }
+    // The same rule inside one size group, by the value it prints.
+    const groups = new Map<string, typeof facets.sizes>();
+    for (const facet of facets.sizes) {
+      groups.set(facet.group, [...(groups.get(facet.group) ?? []), facet]);
+    }
+    for (const values of groups.values()) {
+      const live = values.filter((facet) => facet.count > 0);
+      expect(values.slice(0, live.length)).toEqual(live);
+      expect(live.map((facet) => facet.label)).toEqual(
+        [...live.map((facet) => facet.label)].sort(),
+      );
+    }
+  });
+
   it("groups the size values by the option group they came from", () => {
     const facets = source().facets(base);
     // Every value names its group and prints its own label, so the panel can head each group.

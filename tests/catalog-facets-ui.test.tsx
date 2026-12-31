@@ -79,6 +79,10 @@ it("keeps a value with nothing behind it in the list, dimmed and inert", async (
   for (const option of empty) {
     expect(option.querySelector("small")?.textContent?.trim()).toMatch(/^[0٠]$/);
   }
+  // The live categories come first, so a dimmed row never takes a visible slot ahead of one that
+  // has products; the first row after "All categories" is therefore a live one.
+  expect((options[1] as HTMLButtonElement).disabled).toBe(false);
+  expect(options.slice(options.indexOf(reachable[0]))[0]).toBe(reachable[0]);
 
   // Disabled means inert: pressing one changes neither the filter nor the list.
   const before = useCatalogStore.getState().filters;
