@@ -19,11 +19,19 @@ const addedAt = (p: Product) => {
   return Number.isNaN(time) ? 0 : time;
 };
 
-/** The option groups a buyer reads as a size: the catalogue's own vocabulary, not a list here. */
-const sizeValues = (p: Product) =>
+/**
+ * The size choices a listing offers, each with the option group it came from. The groups are the
+ * catalogue's own vocabulary ("Glove size", "Mirror size"), never a list written here.
+ */
+const sizeEntries = (p: Product) =>
   optionsFor(p)
     .filter((group) => /size/i.test(group.name))
-    .flatMap((group) => group.values);
+    .flatMap((group) =>
+      group.values.map((value) => ({ group: group.name, value })),
+    );
+
+/** The key a size filter uses, so two groups sharing a value stay two filters. */
+const sizeKey = (group: string, value: string) => `${group}=${value}`;
 
 /** The suppliers a listing can actually be bought from right now. */
 const sellersOf = (p: Product) => [
@@ -132,7 +140,8 @@ export class CatalogLocalDataSource implements CatalogDataSource {
     );
     const bySize = countValues(
       this.narrow(scoped, { ...filters, size: undefined }, shop, at),
-      sizeValues,
+      (product) =>
+        sizeEntries(product).map((entry) => sizeKey(entry.group, entry.value)),
     );
     const byPack = countBy(
       this.narrow(scoped, { ...filters, packSize: undefined }, shop, at).filter(
@@ -153,9 +162,19 @@ export class CatalogLocalDataSource implements CatalogDataSource {
         value,
         count,
       })),
+      // One entry per group and value, ordered by the group so the panel can print each vocabulary
+      // under its own heading.
       sizes: [...bySize.entries()]
-        .map(([value, count]) => ({ value, count }))
-        .sort(byCount),
+        .map(([key, count]) => {
+          const cut = key.indexOf("=");
+          return {
+            value: key,
+            group: key.slice(0, cut),
+            label: key.slice(cut + 1),
+            count,
+          };
+        })
+        .sort((a, b) => a.group.localeCompare(b.group) || byCount(a, b)),
       packs: [...byPack.entries()]
         .map(([value, count]) => ({ value, count }))
         .sort((a, b) => Number(a.value) - Number(b.value)),
@@ -224,7 +243,10 @@ export class CatalogLocalDataSource implements CatalogDataSource {
       narrowed = narrowed.filter((p) => priceOf(p) <= maxPrice);
     if (inStock) narrowed = narrowed.filter((p) => p.stock > 0);
     // A size the listing offers in one of its own size groups.
-    if (size) narrowed = narrowed.filter((p) => sizeValues(p).includes(size));
+    if (size)
+      narrowed = narrowed.filter((p) =>
+        sizeEntries(p).some((entry) => sizeKey(entry.group, entry.value) === size),
+      );
     if (packSize !== undefined)
       narrowed = narrowed.filter((p) => p.pack?.size === packSize);
     if (seller)

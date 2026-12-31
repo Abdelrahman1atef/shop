@@ -27,12 +27,15 @@ it("offers size, pack and seller facets with counts, and narrows by the one chos
   render(<Storefront />);
   fireEvent.click(await screen.findByRole("button", { name: /Filters/ }));
 
-  const sizes = await screen.findByRole("radiogroup", { name: "Size" });
+  // The size values are headed by the option group they came from, one heading per vocabulary.
+  const gloveSize = await screen.findByRole("radiogroup", { name: "Glove size" });
+  const mirrorSize = await screen.findByRole("radiogroup", { name: "Mirror size" });
   const packs = await screen.findByRole("radiogroup", { name: "Pack" });
   const sellers = await screen.findByRole("radiogroup", { name: "Seller" });
+  expect(gloveSize).not.toBe(mirrorSize);
 
   // Each group lists options, and every option carries the count beside it.
-  for (const group of [sizes, packs, sellers]) {
+  for (const group of [gloveSize, mirrorSize, packs, sellers]) {
     const options = within(group).getAllByRole("radio");
     expect(options.length).toBeGreaterThan(1);
     for (const option of options) {
@@ -41,10 +44,11 @@ it("offers size, pack and seller facets with counts, and narrows by the one chos
   }
 
   // Choosing a size is one filter, and the button says so.
-  const option = within(sizes).getAllByRole("radio")[1];
+  const option = within(gloveSize).getAllByRole("radio")[1];
   fireEvent.click(option);
   // The chosen value is the one the store now filters by.
-  expect(useCatalogStore.getState().filters.size).toBeTruthy();
+  // The filter names the group as well as the value, so two groups sharing "L" stay two filters.
+  expect(useCatalogStore.getState().filters.size).toBe("Glove size=" + (option.textContent ?? "").replace(/[0-9٠-٩\s]+$/, ""));
   expect(
     option.getAttribute("aria-checked"),
   ).toBe("true");

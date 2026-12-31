@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocale } from "@shop/core/i18n";
 import {
   Button,
@@ -101,6 +101,17 @@ export function CatalogToolbarSection({
   const { categories: allCategories } = useCategories(language);
   const categories = allCategories.filter((category) => category.listed);
   const sellerName = (id: string) => sellerNameOf(shop.suppliers ?? [], id);
+  /* One heading per option group: a glove size and a mirror size are two vocabularies, and a
+     mixed list under one heading is a filter nobody can read. */
+  const sizeGroups = useMemo(() => {
+    const groups = new Map<string, { value: string; label: string; count: number }[]>();
+    for (const facet of facets?.sizes ?? []) {
+      const list = groups.get(facet.group) ?? [];
+      list.push(facet);
+      groups.set(facet.group, list);
+    }
+    return [...groups.entries()];
+  }, [facets]);
   const brandCounts = new Map(
     (facets?.brands ?? []).map((facet) => [facet.value, facet.count]),
   );
@@ -162,7 +173,7 @@ export function CatalogToolbarSection({
           {filters.size && (
             <Chip
               label={t("Size")}
-              value={filters.size}
+              value={filters.size.slice(filters.size.indexOf("=") + 1)}
               removeLabel={t("Remove the {{filter}} filter", { filter: t("Size") })}
               onRemove={() => setFilter("size", undefined)}
             />
@@ -295,20 +306,10 @@ export function CatalogToolbarSection({
               )}
             </div>
           </Facet>
-          {!!facets?.sizes.length && (
-            <Facet title={t("Size")} count={facets.sizes.length}>
-              <div role="radiogroup" aria-label={t("Size")}>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={!filters.size}
-                  className="facet__option"
-                  onClick={() => setFilter("size", undefined)}
-                >
-                  <span>{t("All sizes")}</span>
-                  <small>{number(facets.total)}</small>
-                </button>
-                {facets.sizes.map((facet) => (
+          {sizeGroups.map(([group, values]) => (
+            <Facet key={group} title={t(group)} count={values.length}>
+              <div role="radiogroup" aria-label={t(group)}>
+                {values.map((facet) => (
                   <button
                     key={facet.value}
                     type="button"
@@ -317,13 +318,13 @@ export function CatalogToolbarSection({
                     className="facet__option"
                     onClick={() => setFilter("size", facet.value)}
                   >
-                    <span>{facet.value}</span>
+                    <span>{facet.label}</span>
                     <small>{number(facet.count)}</small>
                   </button>
                 ))}
               </div>
             </Facet>
-          )}
+          ))}
           {!!facets?.packs.length && (
             <Facet title={t("Pack")} count={facets.packs.length}>
               <div role="radiogroup" aria-label={t("Pack")}>

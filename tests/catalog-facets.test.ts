@@ -57,6 +57,28 @@ describe("CATALOG-FACETS", () => {
     );
   });
 
+  it("groups the size values by the option group they came from", () => {
+    const facets = source().facets(base);
+    // Every value names its group and prints its own label, so the panel can head each group.
+    for (const facet of facets.sizes) {
+      expect(facet.group.length).toBeGreaterThan(0);
+      expect(facet.value).toBe(`${facet.group}=${facet.label}`);
+    }
+    const groups = new Set(facets.sizes.map((facet) => facet.group));
+    expect(groups.size).toBeGreaterThan(1);
+    // The groups are the catalogue's own size-ish groups, not a list written in the panel.
+    const expected = new Set(
+      shop.products
+        .filter((product) => product.status === "Published")
+        .flatMap((product) =>
+          optionsFor(product)
+            .filter((group) => /size/i.test(group.name))
+            .map((group) => group.name),
+        ),
+    );
+    expect([...groups].sort()).toEqual([...expected].sort());
+  });
+
   it("counts a facet with its own constraint lifted", () => {
     const data = source();
     const unfiltered = data.facets(base);
@@ -76,15 +98,16 @@ describe("CATALOG-FACETS", () => {
     const data = source();
     const facets = data.facets(base);
 
-    const size = facets.sizes[0].value;
-    const bySize = data.list({ ...base, filters: { size } });
+    const chosen = facets.sizes[0];
+    const bySize = data.list({ ...base, filters: { size: chosen.value } });
     expect(bySize.total).toBeGreaterThan(0);
     expect(bySize.products).toHaveLength(bySize.total);
-    // A listing matches when one of its own size groups carries that value.
+    // A listing matches when that same group carries that value.
     for (const product of bySize.products) {
       expect(
         optionsFor(product).some(
-          (group) => /size/i.test(group.name) && group.values.includes(size),
+          (group) =>
+            group.name === chosen.group && group.values.includes(chosen.label),
         ),
       ).toBe(true);
     }
