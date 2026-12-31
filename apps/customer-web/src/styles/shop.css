@@ -680,6 +680,17 @@ footer {
     padding: var(--space-2) var(--space-1);
     gap: var(--space-1);
   }
+  /* Two cards fit across a phone, which leaves the stepper and the add button too little room to
+     share one line: the quantity takes its own row and the button keeps the width it needs. */
+  .product-buy {
+    flex-wrap: wrap;
+  }
+  .product-buy .stepper {
+    flex: 1;
+  }
+  .product-buy .add {
+    flex: 1 1 100%;
+  }
   .cart-line .photo {
     width: 11%;
   }

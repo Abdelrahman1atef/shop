@@ -183,3 +183,27 @@ it("prints what the lead seller promises on the card", async () => {
   const box = await card("CARD-ADD gloves");
   expect(within(box).getByText("Ships in 1 day")).toBeTruthy();
 });
+
+it("names the same offer the product page names for the same listing", async () => {
+  install(shopWith([plain, withOptions, packed]));
+  mount("#/Shop all");
+  const box = await card("CARD-ADD gloves");
+  fireEvent.click(within(box).getByRole("button", { name: /Add to cart/ }));
+  const fromCard = store
+    .snapshot()
+    .cart.find((row) => row.id === "CARD-ADD")?.offerId;
+  // Empty the line, then let the listing's own page add it the way it always has.
+  store.send(
+    { type: "quantity", id: "CARD-ADD", offerId: fromCard, value: 0 },
+    store.snapshot(),
+  );
+  mount("#/product/CARD-ADD");
+  const purchase = await screen.findByRole("region", { name: "Product details" });
+  fireEvent.click(within(purchase).getByRole("button", { name: /Add to cart/ }));
+  const fromPage = store
+    .snapshot()
+    .cart.find((row) => row.id === "CARD-ADD")?.offerId;
+  // The cheaper of the two sellers, which is the row the page leads with.
+  expect(fromCard).toBe("CARD-ADD@kelancare-supply");
+  expect(fromPage).toBe(fromCard);
+});
