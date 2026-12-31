@@ -1,5 +1,6 @@
 import type { Product, Shop } from "@shop/shared/domain/shop";
 import { arrivesTomorrow } from "@shop/shared/domain/dispatch";
+import { optionsFor } from "@shop/shared/domain/options";
 import { supplierById } from "@shop/shared/domain/suppliers";
 import type { ShopRepository } from "@shop/shared/data/repo/shop_repository";
 import type { CatalogDataSource } from "../catalog_data_source";
@@ -17,6 +18,35 @@ const addedAt = (p: Product) => {
   const time = p.addedAt ? Date.parse(p.addedAt) : Number.NaN;
   return Number.isNaN(time) ? 0 : time;
 };
+
+/** The option groups a buyer reads as a size: the catalogue's own vocabulary, not a list here. */
+const sizeValues = (p: Product) =>
+  optionsFor(p)
+    .filter((group) => /size/i.test(group.name))
+    .flatMap((group) => group.values);
+
+/** The suppliers a listing can actually be bought from right now. */
+const sellersOf = (p: Product) => [
+  ...new Set(
+    (p.offers ?? [])
+      .filter((offer) => offer.status === "Published")
+      .map((offer) => offer.supplier),
+  ),
+];
+
+/** One product can answer to several values of a facet, so each of them counts it. */
+function countValues(products: Product[], keys: (product: Product) => string[]) {
+  const counts = new Map<string, number>();
+  for (const product of products) {
+    for (const value of new Set(keys(product))) {
+      counts.set(value, (counts.get(value) ?? 0) + 1);
+    }
+  }
+  return counts;
+}
+
+const byCount = (a: { value: string; count: number }, b: { value: string; count: number }) =>
+  b.count - a.count || a.value.localeCompare(b.value);
 
 function countBy(products: Product[], key: (product: Product) => string) {
   const counts = new Map<string, number>();
@@ -100,6 +130,20 @@ export class CatalogLocalDataSource implements CatalogDataSource {
       this.narrow(scoped, { ...filters, category: undefined }, shop, at),
       (product) => product.category,
     );
+    const bySize = countValues(
+      this.narrow(scoped, { ...filters, size: undefined }, shop, at),
+      sizeValues,
+    );
+    const byPack = countBy(
+      this.narrow(scoped, { ...filters, packSize: undefined }, shop, at).filter(
+        (product) => !!product.pack,
+      ),
+      (product) => String(product.pack!.size),
+    );
+    const bySeller = countValues(
+      this.narrow(scoped, { ...filters, seller: undefined }, shop, at),
+      sellersOf,
+    );
     return {
       total: this.narrow(scoped, filters, shop, at).length,
       brands: [...byBrand.entries()]
@@ -109,6 +153,15 @@ export class CatalogLocalDataSource implements CatalogDataSource {
         value,
         count,
       })),
+      sizes: [...bySize.entries()]
+        .map(([value, count]) => ({ value, count }))
+        .sort(byCount),
+      packs: [...byPack.entries()]
+        .map(([value, count]) => ({ value, count }))
+        .sort((a, b) => Number(a.value) - Number(b.value)),
+      sellers: [...bySeller.entries()]
+        .map(([value, count]) => ({ value, count }))
+        .sort(byCount),
     };
   }
 
@@ -151,7 +204,17 @@ export class CatalogLocalDataSource implements CatalogDataSource {
     shop: Shop,
     now: string,
   ) {
-    const { category, brand, minPrice, maxPrice, inStock, nextDay } = filters;
+    const {
+      category,
+      brand,
+      minPrice,
+      maxPrice,
+      inStock,
+      nextDay,
+      size,
+      packSize,
+      seller,
+    } = filters;
     let narrowed = products;
     if (category) narrowed = narrowed.filter((p) => p.category === category);
     if (brand) narrowed = narrowed.filter((p) => p.brand === brand);
@@ -160,6 +223,12 @@ export class CatalogLocalDataSource implements CatalogDataSource {
     if (maxPrice !== undefined)
       narrowed = narrowed.filter((p) => priceOf(p) <= maxPrice);
     if (inStock) narrowed = narrowed.filter((p) => p.stock > 0);
+    // A size the listing offers in one of its own size groups.
+    if (size) narrowed = narrowed.filter((p) => sizeValues(p).includes(size));
+    if (packSize !== undefined)
+      narrowed = narrowed.filter((p) => p.pack?.size === packSize);
+    if (seller)
+      narrowed = narrowed.filter((p) => sellersOf(p).includes(seller));
     // A product qualifies for "arrives tomorrow" when one of its sellers can still get it on the
     // road today, which is the same promise the product page counts down to.
     if (nextDay) {

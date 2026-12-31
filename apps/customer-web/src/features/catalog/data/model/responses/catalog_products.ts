@@ -12,6 +12,12 @@ export type CatalogFilters = {
   inStock?: boolean;
   /** Only what the store can put on the road in time to arrive tomorrow. */
   nextDay?: boolean;
+  /** One value of a size group the listing offers, e.g. "L" or "No. 5". */
+  size?: string;
+  /** A pack size the listing is sold in, in units. */
+  packSize?: number;
+  /** A supplier with a published offer on the listing. */
+  seller?: string;
 };
 
 export type CatalogQuery = {
@@ -45,4 +51,10 @@ export type CatalogFacets = {
   total: number;
   brands: CatalogFacet[];
   categories: CatalogFacet[];
+  /** The size values the listings in scope offer, with how many would be left by choosing one. */
+  sizes: CatalogFacet[];
+  /** Pack sizes the listings are sold in, as unit counts in a string. */
+  packs: CatalogFacet[];
+  /** Suppliers with a published offer on a listing in scope, by supplier id. */
+  sellers: CatalogFacet[];
 };

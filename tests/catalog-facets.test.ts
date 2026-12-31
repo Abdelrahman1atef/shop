@@ -1,0 +1,104 @@
+// @vitest-environment node
+import { describe, expect, it } from "vitest";
+import { seed } from "@shop/shared/data/seed";
+import { migrate } from "@shop/shared/data/migration/migrate";
+import { ok } from "@shop/core/result/result";
+import type { Shop } from "@shop/shared/domain/shop";
+import { optionsFor } from "@shop/shared/domain/options";
+import { CatalogLocalDataSource } from "../apps/customer-web/src/features/catalog/data/data_source/local/catalog_local_data_source";
+import type { CatalogQuery } from "../apps/customer-web/src/features/catalog/data/model/responses/catalog_products";
+
+/**
+ * CATALOG-FACETS: the filter panel offers what the catalogue holds.
+ *
+ * The size, pack and seller facets are read from the products themselves - a listing's own size
+ * groups, the packs it is sold in, the suppliers that can actually sell it - so a value with no
+ * products behind it can never be offered. Each count is taken with that facet's own constraint
+ * lifted, the way the brand facet already counts, so choosing a size does not hide the other
+ * sizes that are still reachable.
+ */
+
+const shop = migrate(seed()).shop;
+const source = (state: Shop = shop) =>
+  new CatalogLocalDataSource({ read: () => ok(state) } as never);
+const base: CatalogQuery = { scope: "Shop all", search: "", sort: "Featured" };
+
+const sellersOf = (product: Shop["products"][number]) => [
+  ...new Set(
+    (product.offers ?? [])
+      .filter((offer) => offer.status === "Published")
+      .map((offer) => offer.supplier),
+  ),
+];
+
+describe("CATALOG-FACETS", () => {
+  it("offers only values the catalogue holds, and counts them", () => {
+    const facets = source().facets(base);
+    expect(facets.sizes.length).toBeGreaterThan(0);
+    expect(facets.packs.length).toBeGreaterThan(0);
+    expect(facets.sellers.length).toBeGreaterThan(0);
+    for (const facet of [...facets.sizes, ...facets.packs, ...facets.sellers]) {
+      expect(facet.count).toBeGreaterThan(0);
+    }
+    // The sellers are the suppliers with a published offer, not a list written by hand.
+    const published = shop.products.filter((p) => p.status === "Published");
+    const expected = [
+      ...new Set(published.flatMap((product) => sellersOf(product))),
+    ].sort();
+    expect(facets.sellers.map((facet) => facet.value).sort()).toEqual(expected);
+    // Every pack size offered is a pack size some listing in scope is sold in.
+    const packs = new Set(
+      published
+        .filter((product) => product.pack)
+        .map((product) => String(product.pack!.size)),
+    );
+    expect(facets.packs.map((facet) => facet.value).sort()).toEqual(
+      [...packs].sort(),
+    );
+  });
+
+  it("counts a facet with its own constraint lifted", () => {
+    const data = source();
+    const unfiltered = data.facets(base);
+    const seller = unfiltered.sellers[0];
+    const narrowed = data.facets({ ...base, filters: { seller: seller.value } });
+    // The chosen seller's own count is what it was before the filter: the panel keeps telling the
+    // truth about the option that is already applied.
+    expect(
+      narrowed.sellers.find((facet) => facet.value === seller.value)?.count,
+    ).toBe(seller.count);
+    // And the other sellers are still offered, with the counts that choice would leave.
+    expect(narrowed.sellers.length).toBeGreaterThan(1);
+    expect(narrowed.total).toBe(seller.count);
+  });
+
+  it("narrows the grid by size, by pack and by seller", () => {
+    const data = source();
+    const facets = data.facets(base);
+
+    const size = facets.sizes[0].value;
+    const bySize = data.list({ ...base, filters: { size } });
+    expect(bySize.total).toBeGreaterThan(0);
+    expect(bySize.products).toHaveLength(bySize.total);
+    // A listing matches when one of its own size groups carries that value.
+    for (const product of bySize.products) {
+      expect(
+        optionsFor(product).some(
+          (group) => /size/i.test(group.name) && group.values.includes(size),
+        ),
+      ).toBe(true);
+    }
+
+    const packSize = Number(facets.packs[0].value);
+    const byPack = data.list({ ...base, filters: { packSize } });
+    expect(byPack.total).toBeGreaterThan(0);
+    for (const product of byPack.products) expect(product.pack?.size).toBe(packSize);
+
+    const seller = facets.sellers[0].value;
+    const bySeller = data.list({ ...base, filters: { seller } });
+    expect(bySeller.total).toBeGreaterThan(0);
+    for (const product of bySeller.products) {
+      expect(sellersOf(product)).toContain(seller);
+    }
+  });
+});

@@ -9,6 +9,9 @@ export function mockCatalog(products: Product[]): CatalogDataSource {
       total: products.length,
       brands: [],
       categories: [],
+      sizes: [],
+      packs: [],
+      sellers: [],
     }),
     product: (id) => products.find((p) => p.id === id),
     related: (product, limit) =>
