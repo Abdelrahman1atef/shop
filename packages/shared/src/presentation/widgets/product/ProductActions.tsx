@@ -10,7 +10,25 @@ import {
   validOptions,
 } from "../../../domain/options";
 
-export function ProductActions({ product: p }: { product: Product }) {
+/**
+ * The add control for a listing with nothing left to choose.
+ *
+ * It sends the same `quantity` command the product page sends, so the line it writes is the line
+ * the page would have written: the same product, the same default options, and - when the card
+ * names the offer it is showing - the same seller. `quantity` is how many units the stepper
+ * beside it is asking for, and the shelf it is counted against is the store's, not the card's.
+ */
+export function ProductActions({
+  product: p,
+  quantity = 1,
+  offerId,
+}: {
+  product: Product;
+  /** The units the control beside this button asks for. */
+  quantity?: number;
+  /** The offer the card shows, so the cart line names the seller the page would name. */
+  offerId?: string;
+}) {
   const { t } = useLocale();
   const { shop, send } = useShop();
   const openCart = useUiStore((state) => state.open);
@@ -19,10 +37,11 @@ export function ProductActions({ product: p }: { product: Product }) {
     (item) =>
       item.id === p.id &&
       !item.packSize &&
+      (offerId === undefined || item.offerId === offerId) &&
       lineKey(p.id, item.options ?? defaults(p)) === lineKey(p.id, defaults(p)),
   );
   const reviewCart =
-    count >= p.stock ||
+    count + quantity > p.stock ||
     shop.cart.some(
       (line) =>
         line.id === p.id &&
@@ -39,7 +58,12 @@ export function ProductActions({ product: p }: { product: Product }) {
           return;
         }
         send(
-          { type: "quantity", id: p.id, value: (single?.quantity ?? 0) + 1 },
+          {
+            type: "quantity",
+            id: p.id,
+            offerId,
+            value: (single?.quantity ?? 0) + quantity,
+          },
           "Added to cart",
         );
       }}

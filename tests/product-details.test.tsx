@@ -69,12 +69,14 @@ it("keeps two configurations separate through checkout and preserves old cart en
   openProduct("D101");
   await select("B1");
   await select("20 × 0.2 g capsules");
-  await click("Increase quantity");
+  // The page carries the product's own quantity control; the cards below it carry theirs, so the
+  // click is scoped to the purchase section rather than the whole screen.
+  const purchase = await screen.findByRole("region", { name: "Product details" });
   fireEvent.click(
-    within(await screen.findByRole("region", { name: "Product details" })).getByRole(
-      "button",
-      { name: "Add to cart" },
-    ),
+    within(purchase).getByRole("button", { name: "Increase quantity" }),
+  );
+  fireEvent.click(
+    within(purchase).getByRole("button", { name: "Add to cart" }),
   );
   const dialog = within(await screen.findByRole("dialog"));
   expect(dialog.getByText(/Shade B1/)).toBeTruthy();

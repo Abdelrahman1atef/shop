@@ -1,9 +1,17 @@
+import { useState } from "react";
+import { Minus, Plus } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useLocale } from "@shop/core/i18n";
 import { Photo } from "@shop/core/ui";
 import { routeNames } from "@shop/core/router/route_names";
-import { optionsFor } from "../../../domain/options";
-import { lowStock } from "../../../domain/availability";
+import { defaults, optionsFor } from "../../../domain/options";
+import { bestOffer } from "../../../domain/offers";
+import {
+  lowStock,
+  selectionStock,
+  variantSignature,
+} from "../../../domain/availability";
+import { supplierById } from "../../../domain/suppliers";
 import { productRating } from "../../../domain/ratings";
 import type { Product } from "../../../domain/shop";
 import { useShop } from "../../../state/use_shop";
@@ -25,6 +33,38 @@ export function ProductCard({
   const navigate = useNavigate();
   const rating = productRating(shop.reviews, p.id);
   const pack = p.pack;
+  /* The listing the card is showing: the offer the product page opens with, so an add from the
+     card names the same seller and the same price the page would. */
+  const published = (p.offers ?? []).filter(
+    (offer) => offer.status === "Published",
+  );
+  const offer = bestOffer(published) ?? published[0];
+  const supplier = supplierById(shop.suppliers ?? [], offer?.supplier ?? "");
+  /* A card adds only the one line it can name: a listing with no option to choose and no pack.
+     Anything with a choice to make keeps the product page, where the buyer makes it, because a
+     card that adds the wrong size or the wrong pack is worse than one that opens the page. */
+  const canAdd =
+    !optionsFor(p).length && !pack && p.stock > 0 && (offer?.stock ?? p.stock) > 0;
+  const selection = defaults(p);
+  const shelf = selectionStock(offer, selection);
+  /* What the card's stepper counts against: the same configuration already in the cart competes
+     for the same shelf, exactly as the store counts it when the add arrives. */
+  const inCart = shop.cart
+    .filter(
+      (line) =>
+        line.id === p.id &&
+        (line.offerId ?? offer?.id) === offer?.id &&
+        variantSignature(offer, line.options ?? selection) ===
+          variantSignature(offer, selection),
+    )
+    .reduce((sum, line) => sum + line.quantity * (line.packSize ?? 1), 0);
+  const shelfUnits = Math.min(
+    offer?.stock ?? p.stock,
+    shelf.perVariant ? shelf.units : Number.POSITIVE_INFINITY,
+  );
+  const remaining = Math.max(0, shelfUnits - inCart);
+  const [amount, setAmount] = useState(1);
+  const value = Math.min(amount, Math.max(1, remaining));
   /* A pack product shows its pack price on every card, not only in the pack scopes. */
   const listing = pack
     ? { ...p, price: pack.price, original: pack.original }
@@ -103,7 +143,43 @@ export function ProductCard({
           )}
         </small>
       </div>
-      {(optionsFor(p).length || p.pack) && p.stock ? (
+      {/* What the lead seller promises, on the card, so a buyer can tell a same-day seller from
+          a three-day one without opening every listing. */}
+      {supplier && (
+        <small className="ship-note">
+          {supplier.prepDays === 0
+            ? t("Ships the same day")
+            : supplier.prepDays === 1
+              ? t("Ships in 1 day")
+              : t("Ships in {{days}} days", {
+                  days: number(supplier.prepDays),
+                })}
+        </small>
+      )}
+      {canAdd ? (
+        <div className="product-buy inline">
+          {remaining > 0 && (
+            <div className="stepper inline" role="group" aria-label={label(p)}>
+              <button
+                aria-label={t("Decrease quantity")}
+                disabled={value <= 1}
+                onClick={() => setAmount(value - 1)}
+              >
+                <Minus size={16} />
+              </button>
+              <output aria-label={t("Quantity")}>{number(value)}</output>
+              <button
+                aria-label={t("Increase quantity")}
+                disabled={value >= remaining}
+                onClick={() => setAmount(value + 1)}
+              >
+                <Plus size={16} />
+              </button>
+            </div>
+          )}
+          <ProductActions product={p} quantity={value} offerId={offer?.id} />
+        </div>
+      ) : (optionsFor(p).length || p.pack) && p.stock ? (
         <button
           className="primary add"
           onClick={() => navigate(routeNames.customer.product(p.id, toPack))}
