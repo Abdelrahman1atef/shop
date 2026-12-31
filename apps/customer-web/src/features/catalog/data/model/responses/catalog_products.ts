@@ -12,6 +12,15 @@ export type CatalogFilters = {
   inStock?: boolean;
   /** Only what the store can put on the road in time to arrive tomorrow. */
   nextDay?: boolean;
+  /**
+   * One value of one size group, keyed `Group=Value` (e.g. `Glove size=L`) so a value that two
+   * groups happen to share is still two different filters.
+   */
+  size?: string;
+  /** A pack size the listing is sold in, in units. */
+  packSize?: number;
+  /** A supplier with a published offer on the listing. */
+  seller?: string;
 };
 
 export type CatalogQuery = {
@@ -36,6 +45,9 @@ export type CatalogProduct = Product;
 /** One filter option and how many products choosing it would leave. */
 export type CatalogFacet = { value: string; count: number };
 
+/** A size option: the group it belongs to, the key the filter uses, and the text it prints. */
+export type CatalogSizeFacet = CatalogFacet & { group: string; label: string };
+
 /**
  * The counts the filter panel prints. `total` is what the current filters
  * leave; each list is counted with its own constraint lifted, so the panel
@@ -45,4 +57,13 @@ export type CatalogFacets = {
   total: number;
   brands: CatalogFacet[];
   categories: CatalogFacet[];
+  /**
+   * The size values the listings in scope offer, each carrying the option group it came from, so
+   * the panel can show one vocabulary under its own heading instead of one mixed list.
+   */
+  sizes: CatalogSizeFacet[];
+  /** Pack sizes the listings are sold in, as unit counts in a string. */
+  packs: CatalogFacet[];
+  /** Suppliers with a published offer on a listing in scope, by supplier id. */
+  sellers: CatalogFacet[];
 };

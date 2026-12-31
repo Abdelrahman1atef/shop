@@ -599,6 +599,17 @@ input::placeholder {
   color: var(--accent-text);
   font-weight: 650;
 }
+/* A value with nothing behind it under the current selection stays in the list, so the panel does
+   not jump under the finger and still says the value exists; it is dimmed and inert instead. */
+.facet__option:disabled {
+  color: var(--muted);
+  background: none;
+  cursor: default;
+  opacity: 0.55;
+}
+.facet__option:disabled small {
+  opacity: 0.8;
+}
 .facet__option small {
   color: var(--muted);
   font-size: 12px;

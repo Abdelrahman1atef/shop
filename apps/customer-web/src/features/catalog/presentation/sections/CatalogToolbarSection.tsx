@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocale } from "@shop/core/i18n";
 import {
   Button,
@@ -11,6 +11,7 @@ import { parsePrice } from "@shop/shared/domain/shop";
 import { beforeCutoff } from "@shop/shared/domain/dispatch";
 import { useNow } from "@shop/shared/presentation/use_now";
 import { useShop } from "@shop/shared/state/use_shop";
+import { supplierById } from "@shop/shared/domain/suppliers";
 import { useCategories } from "@shop/shared/state/categories";
 import { filtersActive, useCatalogStore } from "../../state/catalog_store";
 import { useCatalogFacets } from "../../state/use_catalog_facets";
@@ -30,6 +31,12 @@ function cents(value: string) {
   return /^\d{1,6}(\.\d{1,2})?$/.test(cleaned)
     ? parsePrice(cleaned)
     : undefined;
+}
+
+/** A supplier's name for a facet or a chip; the id stands in when the seller is gone. */
+function sellerNameOf(suppliers: Parameters<typeof supplierById>[0], id: string) {
+  const seller = supplierById(suppliers, id);
+  return seller ? seller.name : id;
 }
 
 /** How many brands the panel shows before it offers the rest. */
@@ -93,12 +100,36 @@ export function CatalogToolbarSection({
   // answer, so the filter list never empties because a request failed.
   const { categories: allCategories } = useCategories(language);
   const categories = allCategories.filter((category) => category.listed);
+  const sellerName = (id: string) => sellerNameOf(shop.suppliers ?? [], id);
+  /* One heading per option group: a glove size and a mirror size are two vocabularies, and a
+     mixed list under one heading is a filter nobody can read. */
+  const sizeGroups = useMemo(() => {
+    const groups = new Map<string, { value: string; label: string; count: number }[]>();
+    for (const facet of facets?.sizes ?? []) {
+      const list = groups.get(facet.group) ?? [];
+      list.push(facet);
+      groups.set(facet.group, list);
+    }
+    return [...groups.entries()];
+  }, [facets]);
   const brandCounts = new Map(
     (facets?.brands ?? []).map((facet) => [facet.value, facet.count]),
   );
   const categoryCounts = new Map(
     (facets?.categories ?? []).map((facet) => [facet.value, facet.count]),
   );
+  /* The categories keep the shop's order until a filter leaves some of them empty: then the ones
+     with something behind them come first, so a dimmed row never takes a visible slot while a
+     live one waits. Same rule as every other facet. */
+  const orderedCategories = useMemo(() => {
+    if (!facets) return categories;
+    const count = (id: string) => categoryCounts.get(id) ?? 0;
+    return [...categories].sort(
+      (a, b) =>
+        Number(count(b.id) > 0) - Number(count(a.id) > 0) ||
+        label(a).localeCompare(label(b)),
+    );
+  }, [categories, facets, categoryCounts, label]);
   const brands = facets
     ? facets.brands.map((facet) => facet.value)
     : [
@@ -149,6 +180,30 @@ export function CatalogToolbarSection({
                 filter: t("Brand"),
               })}
               onRemove={() => setFilter("brand", undefined)}
+            />
+          )}
+          {filters.size && (
+            <Chip
+              label={t("Size")}
+              value={filters.size.slice(filters.size.indexOf("=") + 1)}
+              removeLabel={t("Remove the {{filter}} filter", { filter: t("Size") })}
+              onRemove={() => setFilter("size", undefined)}
+            />
+          )}
+          {filters.packSize !== undefined && (
+            <Chip
+              label={t("Pack")}
+              value={t("Pack of") + " " + number(filters.packSize)}
+              removeLabel={t("Remove the {{filter}} filter", { filter: t("Pack") })}
+              onRemove={() => setFilter("packSize", undefined)}
+            />
+          )}
+          {filters.seller && (
+            <Chip
+              label={t("Seller")}
+              value={sellerName(filters.seller)}
+              removeLabel={t("Remove the {{filter}} filter", { filter: t("Seller") })}
+              onRemove={() => setFilter("seller", undefined)}
             />
           )}
           {(filters.minPrice !== undefined ||
@@ -204,21 +259,23 @@ export function CatalogToolbarSection({
                   <span>{t("All categories")}</span>
                   {facets && <small>{number(facets.total)}</small>}
                 </button>
-                {categories.map((category) => (
-                  <button
-                    key={category.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={filters.category === category.id}
-                    className="facet__option"
-                    onClick={() => setFilter("category", category.id)}
-                  >
-                    <span>{label(category)}</span>
-                    {facets && (
-                      <small>{number(categoryCounts.get(category.id) ?? 0)}</small>
-                    )}
-                  </button>
-                ))}
+                {orderedCategories.map((category) => {
+                  const count = categoryCounts.get(category.id) ?? 0;
+                  return (
+                    <button
+                      key={category.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={filters.category === category.id}
+                      className="facet__option"
+                      disabled={!!facets && count === 0}
+                      onClick={() => setFilter("category", category.id)}
+                    >
+                      <span>{label(category)}</span>
+                      {facets && <small>{number(count)}</small>}
+                    </button>
+                  );
+                })}
               </div>
             </Facet>
           )}
@@ -234,19 +291,23 @@ export function CatalogToolbarSection({
                 <span>{t("All brands")}</span>
                 {facets && <small>{number(facets.total)}</small>}
               </button>
-              {shownBrands.map((brand) => (
-                <button
-                  key={brand}
-                  type="button"
-                  role="radio"
-                  aria-checked={filters.brand === brand}
-                  className="facet__option"
-                  onClick={() => setFilter("brand", brand)}
-                >
-                  <span>{brand}</span>
-                  {facets && <small>{number(brandCounts.get(brand) ?? 0)}</small>}
-                </button>
-              ))}
+              {shownBrands.map((brand) => {
+                const count = brandCounts.get(brand) ?? 0;
+                return (
+                  <button
+                    key={brand}
+                    type="button"
+                    role="radio"
+                    aria-checked={filters.brand === brand}
+                    className="facet__option"
+                    disabled={!!facets && count === 0}
+                    onClick={() => setFilter("brand", brand)}
+                  >
+                    <span>{brand}</span>
+                    {facets && <small>{number(count)}</small>}
+                  </button>
+                );
+              })}
               {brands.length > brandsAtRest && (
                 <button
                   type="button"
@@ -263,6 +324,88 @@ export function CatalogToolbarSection({
               )}
             </div>
           </Facet>
+          {sizeGroups.map(([group, values]) => (
+            <Facet key={group} title={t(group)} count={values.length}>
+              <div role="radiogroup" aria-label={t(group)}>
+                {values.map((facet) => (
+                  <button
+                    key={facet.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={filters.size === facet.value}
+                    className="facet__option"
+                    disabled={facet.count === 0}
+                    onClick={() => setFilter("size", facet.value)}
+                  >
+                    <span>{facet.label}</span>
+                    <small>{number(facet.count)}</small>
+                  </button>
+                ))}
+              </div>
+            </Facet>
+          ))}
+          {!!facets?.packs.length && (
+            <Facet title={t("Pack")} count={facets.packs.length}>
+              <div role="radiogroup" aria-label={t("Pack")}>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={filters.packSize === undefined}
+                  className="facet__option"
+                  onClick={() => setFilter("packSize", undefined)}
+                >
+                  <span>{t("All packs")}</span>
+                  <small>{number(facets.total)}</small>
+                </button>
+                {facets.packs.map((facet) => (
+                  <button
+                    key={facet.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={filters.packSize === Number(facet.value)}
+                    className="facet__option"
+                    disabled={facet.count === 0}
+                    onClick={() => setFilter("packSize", Number(facet.value))}
+                  >
+                    <span>
+                      {t("Pack of")} {number(Number(facet.value))}
+                    </span>
+                    <small>{number(facet.count)}</small>
+                  </button>
+                ))}
+              </div>
+            </Facet>
+          )}
+          {!!facets?.sellers.length && (
+            <Facet title={t("Seller")} count={facets.sellers.length}>
+              <div role="radiogroup" aria-label={t("Seller")}>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={!filters.seller}
+                  className="facet__option"
+                  onClick={() => setFilter("seller", undefined)}
+                >
+                  <span>{t("All sellers")}</span>
+                  <small>{number(facets.total)}</small>
+                </button>
+                {facets.sellers.map((facet) => (
+                  <button
+                    key={facet.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={filters.seller === facet.value}
+                    className="facet__option"
+                    disabled={facet.count === 0}
+                    onClick={() => setFilter("seller", facet.value)}
+                  >
+                    <span>{sellerName(facet.value)}</span>
+                    <small>{number(facet.count)}</small>
+                  </button>
+                ))}
+              </div>
+            </Facet>
+          )}
           <Facet title={t("Price")}>
             <div className="facet__price">
               <label className="field">

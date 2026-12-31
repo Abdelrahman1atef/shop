@@ -14,6 +14,9 @@ export function filtersActive(filters: CatalogFilterState) {
   return Boolean(
     filters.category ||
     filters.brand ||
+    filters.size ||
+    filters.seller ||
+    filters.packSize !== undefined ||
     filters.inStock ||
     filters.nextDay ||
     filters.minPrice !== undefined ||
@@ -26,6 +29,9 @@ export function activeFilterCount(filters: CatalogFilterState) {
   return [
     filters.category,
     filters.brand,
+    filters.size,
+    filters.seller,
+    filters.packSize !== undefined ? true : undefined,
     filters.inStock || undefined,
     filters.nextDay || undefined,
     filters.minPrice !== undefined || filters.maxPrice !== undefined
