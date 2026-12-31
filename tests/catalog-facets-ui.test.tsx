@@ -56,3 +56,42 @@ it("offers size, pack and seller facets with counts, and narrows by the one chos
     within(await screen.findByRole("button", { name: /Filters/ })).getByText("1"),
   ).toBeTruthy();
 });
+
+it("keeps a value with nothing behind it in the list, dimmed and inert", async () => {
+  render(<Storefront />);
+  fireEvent.click(await screen.findByRole("button", { name: /Filters/ }));
+  const gloveSize = await screen.findByRole("radiogroup", { name: "Glove size" });
+  const chosen = within(gloveSize)
+    .getAllByRole("radio")
+    .find((option) => (option.querySelector("span")?.textContent ?? "").trim() === "L");
+  if (!chosen) throw new Error("no L in the glove size group");
+  fireEvent.click(chosen);
+
+  // The categories are all still listed - the panel does not move under the finger - and the ones
+  // this size leaves nothing in are disabled rather than removed.
+  const categories = await screen.findByRole("radiogroup", { name: "Category" });
+  const options = within(categories).getAllByRole("radio");
+  expect(options.length).toBeGreaterThan(1);
+  const empty = options.filter((option) => (option as HTMLButtonElement).disabled);
+  const reachable = options.filter((option) => !(option as HTMLButtonElement).disabled);
+  expect(empty.length).toBeGreaterThan(0);
+  expect(reachable.length).toBeGreaterThan(0);
+  for (const option of empty) {
+    expect(option.querySelector("small")?.textContent?.trim()).toMatch(/^[0٠]$/);
+  }
+
+  // Disabled means inert: pressing one changes neither the filter nor the list.
+  const before = useCatalogStore.getState().filters;
+  const count = store.snapshot().products.length;
+  fireEvent.click(empty[0]);
+  expect(useCatalogStore.getState().filters).toEqual(before);
+  expect(store.snapshot().products.length).toBe(count);
+
+  // The same rule on a brand and on another size group.
+  const brands = await screen.findByRole("radiogroup", { name: "Brand" });
+  expect(
+    within(brands)
+      .getAllByRole("radio")
+      .some((option) => (option as HTMLButtonElement).disabled),
+  ).toBe(true);
+});

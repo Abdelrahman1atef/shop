@@ -130,56 +130,59 @@ export class CatalogLocalDataSource implements CatalogDataSource {
     const shop = this.snapshot();
     const at = now ?? new Date().toISOString();
     const scoped = this.scoped(shop, scope, search);
-    const byBrand = countBy(
-      this.narrow(scoped, { ...filters, brand: undefined }, shop, at),
-      (product) => product.brand,
+    /* The values a facet offers are the ones the scope holds, not the ones the current filters
+       leave: a value that nothing behind it matches stays in the list, counted zero, so the panel
+       says "this exists, just not here" instead of moving under the finger. The count is still
+       taken with that facet's own constraint lifted, so a chosen value keeps its own number. */
+    const withoutBrand = this.narrow(scoped, { ...filters, brand: undefined }, shop, at);
+    const byBrand = countBy(withoutBrand, (product) => product.brand);
+    const withoutCategory = this.narrow(scoped, { ...filters, category: undefined }, shop, at);
+    const byCategory = countBy(withoutCategory, (product) => product.category);
+    const withoutSize = this.narrow(scoped, { ...filters, size: undefined }, shop, at);
+    const bySize = countValues(withoutSize, (product) =>
+      sizeEntries(product).map((entry) => sizeKey(entry.group, entry.value)),
     );
-    const byCategory = countBy(
-      this.narrow(scoped, { ...filters, category: undefined }, shop, at),
-      (product) => product.category,
-    );
-    const bySize = countValues(
-      this.narrow(scoped, { ...filters, size: undefined }, shop, at),
-      (product) =>
-        sizeEntries(product).map((entry) => sizeKey(entry.group, entry.value)),
-    );
+    const withoutPack = this.narrow(scoped, { ...filters, packSize: undefined }, shop, at);
     const byPack = countBy(
-      this.narrow(scoped, { ...filters, packSize: undefined }, shop, at).filter(
-        (product) => !!product.pack,
-      ),
+      withoutPack.filter((product) => !!product.pack),
       (product) => String(product.pack!.size),
     );
-    const bySeller = countValues(
-      this.narrow(scoped, { ...filters, seller: undefined }, shop, at),
-      sellersOf,
-    );
+    const withoutSeller = this.narrow(scoped, { ...filters, seller: undefined }, shop, at);
+    const bySeller = countValues(withoutSeller, sellersOf);
+
+    const valuesOf = <T>(products: Product[], key: (product: Product) => T[]) =>
+      [...new Set(products.flatMap(key))];
+
     return {
       total: this.narrow(scoped, filters, shop, at).length,
-      brands: [...byBrand.entries()]
-        .map(([value, count]) => ({ value, count }))
+      brands: valuesOf(scoped, (product) => [product.brand])
+        .map((value) => ({ value, count: byBrand.get(value) ?? 0 }))
         .sort((a, b) => a.value.localeCompare(b.value)),
-      categories: [...byCategory.entries()].map(([value, count]) => ({
-        value,
-        count,
-      })),
+      categories: valuesOf(scoped, (product) => [product.category])
+        .map((value) => ({ value, count: byCategory.get(value) ?? 0 }))
+        .sort((a, b) => a.value.localeCompare(b.value)),
       // One entry per group and value, ordered by the group so the panel can print each vocabulary
       // under its own heading.
-      sizes: [...bySize.entries()]
-        .map(([key, count]) => {
+      sizes: valuesOf(scoped, (product) =>
+        sizeEntries(product).map((entry) => sizeKey(entry.group, entry.value)),
+      )
+        .map((key) => {
           const cut = key.indexOf("=");
           return {
             value: key,
             group: key.slice(0, cut),
             label: key.slice(cut + 1),
-            count,
+            count: bySize.get(key) ?? 0,
           };
         })
         .sort((a, b) => a.group.localeCompare(b.group) || byCount(a, b)),
-      packs: [...byPack.entries()]
-        .map(([value, count]) => ({ value, count }))
+      packs: valuesOf(scoped, (product) =>
+        product.pack ? [String(product.pack.size)] : [],
+      )
+        .map((value) => ({ value, count: byPack.get(value) ?? 0 }))
         .sort((a, b) => Number(a.value) - Number(b.value)),
-      sellers: [...bySeller.entries()]
-        .map(([value, count]) => ({ value, count }))
+      sellers: valuesOf(scoped, sellersOf)
+        .map((value) => ({ value, count: bySeller.get(value) ?? 0 }))
         .sort(byCount),
     };
   }

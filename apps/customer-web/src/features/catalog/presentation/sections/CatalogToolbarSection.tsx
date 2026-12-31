@@ -247,21 +247,23 @@ export function CatalogToolbarSection({
                   <span>{t("All categories")}</span>
                   {facets && <small>{number(facets.total)}</small>}
                 </button>
-                {categories.map((category) => (
-                  <button
-                    key={category.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={filters.category === category.id}
-                    className="facet__option"
-                    onClick={() => setFilter("category", category.id)}
-                  >
-                    <span>{label(category)}</span>
-                    {facets && (
-                      <small>{number(categoryCounts.get(category.id) ?? 0)}</small>
-                    )}
-                  </button>
-                ))}
+                {categories.map((category) => {
+                  const count = categoryCounts.get(category.id) ?? 0;
+                  return (
+                    <button
+                      key={category.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={filters.category === category.id}
+                      className="facet__option"
+                      disabled={!!facets && count === 0}
+                      onClick={() => setFilter("category", category.id)}
+                    >
+                      <span>{label(category)}</span>
+                      {facets && <small>{number(count)}</small>}
+                    </button>
+                  );
+                })}
               </div>
             </Facet>
           )}
@@ -277,19 +279,23 @@ export function CatalogToolbarSection({
                 <span>{t("All brands")}</span>
                 {facets && <small>{number(facets.total)}</small>}
               </button>
-              {shownBrands.map((brand) => (
-                <button
-                  key={brand}
-                  type="button"
-                  role="radio"
-                  aria-checked={filters.brand === brand}
-                  className="facet__option"
-                  onClick={() => setFilter("brand", brand)}
-                >
-                  <span>{brand}</span>
-                  {facets && <small>{number(brandCounts.get(brand) ?? 0)}</small>}
-                </button>
-              ))}
+              {shownBrands.map((brand) => {
+                const count = brandCounts.get(brand) ?? 0;
+                return (
+                  <button
+                    key={brand}
+                    type="button"
+                    role="radio"
+                    aria-checked={filters.brand === brand}
+                    className="facet__option"
+                    disabled={!!facets && count === 0}
+                    onClick={() => setFilter("brand", brand)}
+                  >
+                    <span>{brand}</span>
+                    {facets && <small>{number(count)}</small>}
+                  </button>
+                );
+              })}
               {brands.length > brandsAtRest && (
                 <button
                   type="button"
@@ -316,6 +322,7 @@ export function CatalogToolbarSection({
                     role="radio"
                     aria-checked={filters.size === facet.value}
                     className="facet__option"
+                    disabled={facet.count === 0}
                     onClick={() => setFilter("size", facet.value)}
                   >
                     <span>{facet.label}</span>
@@ -345,6 +352,7 @@ export function CatalogToolbarSection({
                     role="radio"
                     aria-checked={filters.packSize === Number(facet.value)}
                     className="facet__option"
+                    disabled={facet.count === 0}
                     onClick={() => setFilter("packSize", Number(facet.value))}
                   >
                     <span>
@@ -376,6 +384,7 @@ export function CatalogToolbarSection({
                     role="radio"
                     aria-checked={filters.seller === facet.value}
                     className="facet__option"
+                    disabled={facet.count === 0}
                     onClick={() => setFilter("seller", facet.value)}
                   >
                     <span>{sellerName(facet.value)}</span>

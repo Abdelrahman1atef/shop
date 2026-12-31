@@ -37,6 +37,8 @@ describe("CATALOG-FACETS", () => {
     expect(facets.sizes.length).toBeGreaterThan(0);
     expect(facets.packs.length).toBeGreaterThan(0);
     expect(facets.sellers.length).toBeGreaterThan(0);
+    // A value is offered because the scope holds it, and with no filter applied every one of them
+    // has something behind it.
     for (const facet of [...facets.sizes, ...facets.packs, ...facets.sellers]) {
       expect(facet.count).toBeGreaterThan(0);
     }
@@ -55,6 +57,20 @@ describe("CATALOG-FACETS", () => {
     expect(facets.packs.map((facet) => facet.value).sort()).toEqual(
       [...packs].sort(),
     );
+  });
+
+  it("keeps a value the current filters empty, counted zero rather than dropped", () => {
+    const data = source();
+    const facets = data.facets({ ...base, filters: { size: "Glove size=L" } });
+    const empty = [...facets.categories, ...facets.brands, ...facets.sizes].filter(
+      (facet) => facet.count === 0,
+    );
+    // The panel still offers them, so it says the value exists without pretending it is reachable.
+    expect(empty.length).toBeGreaterThan(0);
+    // And the vocabulary is the whole scope, not the filtered remainder.
+    const unfiltered = data.facets(base);
+    expect(facets.brands.length).toBe(unfiltered.brands.length);
+    expect(facets.sizes.length).toBe(unfiltered.sizes.length);
   });
 
   it("groups the size values by the option group they came from", () => {
