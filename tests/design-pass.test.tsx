@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { store } from "@shop/shared/data/shop_storage";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -110,7 +110,9 @@ describe("DESIGN-PASS the option vocabulary reaches the screen", () => {
     render(<Storefront />);
     const stock = await screen.findByText(/متوفر/);
     expect(stock.textContent).toMatch(/^[\u0660-\u0669\u066C]+ متوفر$/);
-    const stepper = screen.getByLabelText("الكمية");
+    // The product's own control, not the quantity controls the related cards below it carry.
+    const purchase = screen.getByRole("region", { name: "تفاصيل المنتج" });
+    const stepper = within(purchase).getByLabelText("الكمية");
     expect(stepper.textContent).toMatch(/^[\u0660-\u0669]+$/);
     expect(screen.queryByText(/\b97 متوفر/)).toBeNull();
   });

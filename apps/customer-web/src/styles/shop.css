@@ -413,6 +413,24 @@ dialog .categories button {
   background: var(--accent-soft);
   color: var(--accent-text);
 }
+/* The card's buy row: the quantity control and the add button on one line, the button taking the
+   rest of it, so a listing that has nothing left to choose can be added without leaving the grid. */
+.product-buy {
+  gap: var(--space-2);
+  align-items: stretch;
+}
+.product-buy .add {
+  flex: 1;
+  min-inline-size: 0;
+}
+.product-buy .stepper button {
+  height: auto;
+}
+/* What the lead seller promises, under the price and above the buy row. */
+.ship-note {
+  color: var(--muted);
+  font-size: 12px;
+}
 .cart-line {
   padding-block-end: var(--space-4);
   border-bottom: 1px solid var(--border);
