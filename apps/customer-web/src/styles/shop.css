@@ -418,13 +418,28 @@ dialog .categories button {
 .product-buy {
   gap: var(--space-2);
   align-items: stretch;
+  /* The quantity control is one group in the middle of the card, not a bar across it. */
+  justify-content: center;
 }
 .product-buy .add {
   flex: 1;
   min-inline-size: 0;
 }
+.product-buy .stepper {
+  /* The three parts stay together and the row keeps its width; only the group moves inward. */
+  flex: 0 0 auto;
+  align-items: center;
+}
 .product-buy .stepper button {
   height: auto;
+  /* Generous enough to press with a thumb, small enough to read as one control. */
+  min-inline-size: 40px;
+  min-block-size: 40px;
+}
+.product-buy output {
+  min-inline-size: 28px;
+  text-align: center;
+  font-weight: 650;
 }
 /* What the lead seller promises, under the price and above the buy row. */
 .ship-note {
@@ -684,9 +699,6 @@ footer {
      share one line: the quantity takes its own row and the button keeps the width it needs. */
   .product-buy {
     flex-wrap: wrap;
-  }
-  .product-buy .stepper {
-    flex: 1;
   }
   .product-buy .add {
     flex: 1 1 100%;
