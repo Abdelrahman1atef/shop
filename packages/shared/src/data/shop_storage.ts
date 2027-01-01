@@ -156,10 +156,24 @@ async function loadRaw(raw: string) {
      * survive the parse. A cart line whose product is gone cannot survive it, so those lines go
      * with the catalogue they belonged to; everything else about the store is untouched.
      */
-    if (Array.isArray(data.products) && data.products.length === 0) {
-      data.cart = [];
-      if (Array.isArray(data.bundles)) data.bundles = [];
-      if (Array.isArray(data.recentlyViewed)) data.recentlyViewed = [];
+    if (Array.isArray(data.products)) {
+      /*
+       * The schema requires every cart line, saved product and recently-viewed entry to name
+       * something the store still holds, so anything the catalogue no longer carries goes with
+       * it. That is what a catalogue replaced by the API's looks like on a browser that was
+       * holding the demo one: the products are gone, and a cart line pointing at one would throw
+       * on the first write instead of loading.
+       */
+      const listings = new Set<string>(data.products.map((p: { id: string }) => p.id));
+      for (const bundle of Array.isArray(data.bundles) ? data.bundles : [])
+        listings.add(bundle.id);
+      if (Array.isArray(data.cart))
+        data.cart = data.cart.filter((line: { id: string }) => listings.has(line.id));
+      if (Array.isArray(data.saved))
+        data.saved = data.saved.filter((id: string) => listings.has(id));
+      if (Array.isArray(data.recentlyViewed))
+        data.recentlyViewed = data.recentlyViewed.filter((id: string) => listings.has(id));
+      if (data.products.length === 0 && Array.isArray(data.bundles)) data.bundles = [];
     }
     /*
      * Banners are the store's own artwork. A store that has none keeps the shell it is drawn in

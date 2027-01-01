@@ -144,6 +144,35 @@ describe("STORAGE the saved snapshot", () => {
     expect(store.snapshot().accent).not.toBe(seed().accent);
   });
 
+  it("STORAGE drops a stored cart, favourite and view that name a listing the catalogue no longer holds", async () => {
+    // What a browser holds after the API has replaced the demo catalogue: the products it still
+    // serves, and a cart from an earlier session that names one it does not.
+    const base = baseline();
+    const kept = { ...base.products[0], id: "p-kept-listing" };
+    const gone = base.products[1];
+    const stored = {
+      ...base,
+      products: [kept],
+      cart: [
+        { id: kept.id, quantity: 1 },
+        { id: gone.id, quantity: 2 },
+      ],
+      saved: [gone.id],
+      recentlyViewed: [gone.id],
+    };
+    const fake = fakeIndexedDb({ shop: JSON.stringify(stored) });
+    vi.stubGlobal("indexedDB", fake.indexedDB);
+
+    const { store } = await loadStore();
+    await untilReady(store);
+
+    // The line whose listing survived stays; the ones that did not go with the catalogue they
+    // belonged to, instead of throwing on the next write.
+    expect(store.snapshot().cart.map((line) => line.id)).toEqual([kept.id]);
+    expect(store.snapshot().saved).toEqual([]);
+    expect(store.snapshot().recentlyViewed).toEqual([]);
+  });
+
   it("STORAGE refuses a write that lands before the stored snapshot is in memory", async () => {
     const stored = JSON.stringify({ ...baseline(), accent: "Teal" as const });
     const fake = fakeIndexedDb({ shop: stored });
