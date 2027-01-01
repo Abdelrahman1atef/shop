@@ -88,7 +88,12 @@ if (!test && marked() && catalogSource() === "api") {
     if (!fetched) return store.fail("The catalogue could not be loaded.");
     try {
       store.send(
-        { type: "catalogue", products: fetched.products, categories: fetched.categories },
+        {
+          type: "catalogue",
+          products: fetched.products,
+          categories: fetched.categories,
+          suppliers: fetched.suppliers,
+        },
         store.snapshot(),
       );
     } catch {

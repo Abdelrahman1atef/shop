@@ -42,7 +42,10 @@ export function demoShopJson(options: DemoOptions = {}): string {
  * cleaned up by the replacement the boot sends, which is the same rule applied to a store that
  * predates it.
  */
-function withCatalogue(json: string, catalogue?: { products: unknown[]; categories: unknown[] }): string {
+function withCatalogue(
+  json: string,
+  catalogue?: { products: unknown[]; categories: unknown[]; suppliers?: unknown[] },
+): string {
   if (!catalogue) return json;
   const shop = JSON.parse(json) as Record<string, unknown>;
   const products = catalogue.products as { id: string }[];
@@ -75,7 +78,9 @@ function withCatalogue(json: string, catalogue?: { products: unknown[]; categori
   shop.addresses = [];
   shop.customers = [];
   delete shop.delivery;
-  delete shop.suppliers;
+  // The book is the sellers the catalogue names - never the demo's four, which are strangers to
+  // a catalogue the API supplied and would fail the snapshot's own check.
+  shop.suppliers = catalogue.suppliers ?? [];
   return JSON.stringify(shop);
 }
 
@@ -142,7 +147,10 @@ function marker(): { value: string | null; usable: boolean } {
  * falls back to localStorage, where two copies have to fit, so the size steps down a ladder.
  */
 export async function writeDemoSnapshot(
-  options: DemoOptions & { force?: boolean; catalogue?: { products: unknown[]; categories: unknown[] } } = {},
+  options: DemoOptions & {
+    force?: boolean;
+    catalogue?: { products: unknown[]; categories: unknown[]; suppliers?: unknown[] };
+  } = {},
 ): Promise<InstallResult> {
   const requested = options.products ?? DEMO_PRODUCTS;
   const installed = marker();
@@ -201,7 +209,10 @@ export async function writeDemoSnapshot(
 
 /** The installer the app boots with: skipped in tests, where the fixtures are their own. */
 export async function installDemoSeed(
-  options: DemoOptions & { force?: boolean; catalogue?: { products: unknown[]; categories: unknown[] } } = {},
+  options: DemoOptions & {
+    force?: boolean;
+    catalogue?: { products: unknown[]; categories: unknown[]; suppliers?: unknown[] };
+  } = {},
 ): Promise<InstallResult> {
   if (import.meta.env.MODE === "test") {
     return {

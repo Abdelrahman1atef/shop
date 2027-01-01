@@ -9,8 +9,13 @@ import {
   type ProductCard,
   type ProductPage,
 } from "@shop/contract/catalog";
-import { productViewSchema, type ProductView } from "@shop/contract/catalogue";
+import {
+  productViewSchema,
+  type ProductView,
+  type SellerSummary,
+} from "@shop/contract/catalogue";
 import type { Offer } from "../domain/offers";
+import type { Supplier } from "../domain/suppliers";
 import type { Product, Shop } from "../domain/shop";
 import { fetchCategories } from "./categories";
 
@@ -218,10 +223,11 @@ export async function fetchProductDetails(
   id: string,
   language: CatalogLanguage,
   relatedLimit: number,
-): Promise<Result<{ product?: Product; related: Product[] }, Failure>> {
+): Promise<Result<{ product?: Product; related: Product[]; suppliers: Supplier[] }, Failure>> {
   const answer = await fetchProduct(id, language);
   if (answer.isErr()) {
-    if (answer.error.code === "unavailable") return ok({ product: undefined, related: [] });
+    if (answer.error.code === "unavailable")
+      return ok({ product: undefined, related: [], suppliers: [] });
     return err(answer.error);
   }
   const view = answer.value;
@@ -234,6 +240,7 @@ export async function fetchProductDetails(
   });
   return ok({
     product: productFromView(view),
+    suppliers: suppliersFromView(view),
     related: related.isOk()
       ? related.value.items
           .filter((card) => card.id !== id)
@@ -268,7 +275,7 @@ export { failure };
 export async function fetchCatalogue(
   language: CatalogLanguage = "ar",
   pages = 5,
-): Promise<{ products: Product[]; categories: CategoryLike[] } | null> {
+): Promise<{ products: Product[]; categories: CategoryLike[]; suppliers: Supplier[] } | null> {
   const categories = await fetchCategories(language);
   const products: Product[] = [];
   for (let page = 1; page <= pages; page += 1) {
@@ -277,7 +284,39 @@ export async function fetchCatalogue(
     products.push(...answer.value.items.map(productFromCard));
     if (page >= answer.value.lastPage) break;
   }
-  return { products, categories: categories ?? [] };
+  return { products, categories: categories ?? [], suppliers: [] };
+}
+
+/**
+ * A seller as the catalogue describes it, in the shape the screens already read.
+ *
+ * The API sends the whole seller with every offer - name in both languages, initials, the
+ * preparation time, the return window and its sentence - and the storefront used to keep the id
+ * and drop the rest. Every screen that names a seller resolves it from the store's own book
+ * (`supplierById`), so without this the comparison printed the raw id where a name belongs and
+ * the buy box fell back to default terms.
+ */
+export function supplierFromSummary(summary: SellerSummary): Supplier {
+  return {
+    id: summary.id,
+    name: summary.name,
+    ar: summary.ar,
+    initials: summary.initials,
+    ...(summary.fee === null ? {} : { fee: summary.fee }),
+    prepDays: summary.prepDays,
+    rating: summary.rating,
+    area: summary.area,
+    policy: summary.returnPolicy.slice(0, 80),
+    returnWindowDays: summary.returnWindowDays,
+    returnPolicy: summary.returnPolicy,
+    returnPolicyAr: summary.returnPolicyAr,
+    status: summary.status === "ACTIVE" ? "active" : "suspended",
+  } as Supplier;
+}
+
+/** The sellers named by one product read, which is where the full terms travel. */
+export function suppliersFromView(view: ProductView): Supplier[] {
+  return view.offers.map((offer) => supplierFromSummary(offer.supplier));
 }
 
 /** The store's own category shape, as the categories read maps it. */

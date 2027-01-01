@@ -109,6 +109,8 @@ export type Action =
     type: "catalogue";
     products: Product[];
     categories?: Shop["categories"];
+    /** The sellers the catalogue names, so the book is the API's and never the demo's. */
+    suppliers?: Shop["suppliers"];
   }
   | {
     /**
@@ -117,6 +119,15 @@ export type Action =
      * asked for on its own.
      */
     type: "cartClear";
+  }
+  | {
+    /**
+     * The sellers a product read named, with their terms. Merged by id: a grid card knows the
+     * seller's name and a product page knows its preparation time and return window, so the book
+     * fills in as the buyer reads rather than being guessed once at boot.
+     */
+    type: "suppliers";
+    rows: Shop["suppliers"];
   }
   | { type: "favorite"; id: string }
   | { type: "follow"; supplier: string }
@@ -1034,6 +1045,12 @@ export function apply(current: Shop, action: Action): Shop {
       state.cart = [];
       break;
     }
+    case "suppliers": {
+      const book = new Map((state.suppliers ?? []).map((row) => [row.id, row]));
+      for (const row of action.rows ?? []) book.set(row.id, row);
+      state.suppliers = [...book.values()];
+      break;
+    }
     case "catalogue": {
       state.products = action.products;
       if (action.categories && action.categories.length) state.categories = action.categories;
@@ -1064,9 +1081,12 @@ export function apply(current: Shop, action: Action): Shop {
       );
       state.reviews = (state.reviews ?? []).filter((review) => listings.has(review.productId));
       state.bundles = [];
-      // The catalogue's offers name sellers this store has no record of; a supplier book of
-      // strangers fails the snapshot's own check.
-      state.suppliers = [];
+      /*
+       * The book is the catalogue's own sellers, not the demo's: an offer from a seller the
+       * store cannot name fails the snapshot's own check, and the demo's four sellers are
+       * strangers to a catalogue the API supplied.
+       */
+      state.suppliers = action.suppliers ?? [];
       break;
     }
     case "favorite":
