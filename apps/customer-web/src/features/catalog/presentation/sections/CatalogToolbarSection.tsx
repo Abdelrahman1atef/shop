@@ -141,6 +141,22 @@ export function CatalogToolbarSection({
             .map((product) => product.brand),
         ),
       ].sort((a, b) => a.localeCompare(b));
+  /**
+   * What the headings count: the options that narrow this result.
+   *
+   * They used to count every option the catalogue has, including the ones with nothing behind
+   * them, so a filtered panel read "Brand (6)" over four rows whose counts summed to five - three
+   * numbers in one group and no way to reconcile them. The list still keeps every option, dimmed
+   * and inert, so the panel does not move under a finger; the heading now says how many of them
+   * are a choice here, and the number beside each row stays what it always was, the products
+   * behind that option.
+   */
+  const liveBrands = facets
+    ? brands.filter((brand) => (brandCounts.get(brand) ?? 0) > 0).length
+    : brands.length;
+  const liveCategories = facets
+    ? orderedCategories.filter((category) => (categoryCounts.get(category.id) ?? 0) > 0).length
+    : orderedCategories.length;
   const shownBrands = allBrands ? brands : brands.slice(0, brandsAtRest);
   const active = filtersActive(filters);
   const crossed =
@@ -257,7 +273,7 @@ export function CatalogToolbarSection({
             </p>
           )}
           {showCategory && (
-            <Facet title={t("Category")} count={categories.length}>
+            <Facet title={t("Category")} count={liveCategories}>
               <div role="radiogroup" aria-label={t("Category")}>
                 <button
                   type="button"
@@ -289,7 +305,7 @@ export function CatalogToolbarSection({
               </div>
             </Facet>
           )}
-          <Facet title={t("Brand")} count={brands.length}>
+          <Facet title={t("Brand")} count={liveBrands}>
             <div role="radiogroup" aria-label={t("Brand")}>
               <button
                 type="button"
