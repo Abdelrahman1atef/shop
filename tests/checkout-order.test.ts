@@ -17,11 +17,14 @@ import {
  */
 
 const address = {
+  recipient: "Nile Smile Dental Clinic",
+  phone: "+201000000000",
   country: "Egypt",
   city: "Cairo",
   district: "Maadi",
   address: "12 Nile street, Maadi",
-  phone: "+201000000000",
+  notes: "",
+  isDefault: false,
 };
 
 const request = {
@@ -38,14 +41,14 @@ const request = {
 function fakeApi(overrides: Partial<ApiConsumer> = {}) {
   const calls: { path: string; body: unknown; options?: RequestOptions }[] = [];
   const api: ApiConsumer = {
-    get: () => ok(undefined as never),
-    post: (path, body, _schema, options) => {
+    get: async () => ok(undefined as never),
+    post: async (path, body, _schema, options) => {
       calls.push({ path, body, options });
       return ok({ id: "order-1" } as never);
     },
-    put: () => ok(undefined as never),
-    patch: () => ok(undefined as never),
-    delete: () => ok(undefined as never),
+    put: async () => ok(undefined as never),
+    patch: async () => ok(undefined as never),
+    delete: async () => ok(undefined as never),
     ...overrides,
   };
   return { api, calls };
@@ -63,23 +66,21 @@ describe("CHECKOUT the order the client sends", () => {
     expect(single.offerId).toBe("offer-1");
   });
 
-  it("CHECKOUT sends the idempotency key as a header, not in the body", () => {
+  it("CHECKOUT sends the idempotency key as a header, not in the body", async () => {
     const { api, calls } = fakeApi();
     const source = new CheckoutRemoteDataSource(api);
-    void source.place(request, "checkout-key-1");
+    await source.place(request, "checkout-key-1");
     expect(calls).toHaveLength(1);
     expect(calls[0].path).toBe("/orders");
     expect(calls[0].options?.headers?.["idempotency-key"]).toBe("checkout-key-1");
     expect(JSON.stringify(calls[0].body)).not.toContain("checkout-key-1");
   });
 
-  it("CHECKOUT refuses to post an order with no key at all", () => {
+  it("CHECKOUT refuses to post an order with no key at all", async () => {
     const { api, calls } = fakeApi();
     const source = new CheckoutRemoteDataSource(api);
-    const answer = source.place(request, "");
+    const answer = await source.place(request, "");
     expect(calls).toHaveLength(0);
-    expect(answer).toMatchObject({ isErr: expect.any(Function) });
-    if (answer instanceof Promise) throw new Error("place answered a promise");
     expect(answer.isErr()).toBe(true);
   });
 
@@ -96,13 +97,12 @@ describe("CHECKOUT the order the client sends", () => {
     expect(outcomeOf(failure("unavailable", "Sign in to continue.")).kind).toBe("rejected");
   });
 
-  it("CHECKOUT answers the failure the API gave rather than inventing one", () => {
+  it("CHECKOUT answers the failure the API gave rather than inventing one", async () => {
     const { api } = fakeApi({
-      post: () => err(failure("validation", "lines: packSize: Too small")),
+      post: async () => err(failure("validation", "lines: packSize: Too small")),
     });
     const source = new CheckoutRemoteDataSource(api);
-    const answer = source.place(request, "checkout-key-2");
-    if (answer instanceof Promise) throw new Error("place answered a promise");
+    const answer = await source.place(request, "checkout-key-2");
     expect(answer.isErr() && answer.error.code).toBe("validation");
   });
 });
