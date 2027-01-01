@@ -5,6 +5,7 @@ import { useLocale } from "@shop/core/i18n";
 import { Button, Select, SkeletonCards, SkeletonGroup } from "@shop/core/ui";
 import { useShop } from "@shop/shared/state/use_shop";
 import { useCategories } from "@shop/shared/state/categories";
+import { catalogSource } from "@shop/shared/state/catalog";
 import { ScreenState } from "@shop/shared/presentation/widgets/ScreenState";
 import {
   defaultSort,
@@ -186,10 +187,13 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
               icon={<ArrowUpDown size={16} aria-hidden />}
               value={sort}
               onChange={(value) => setSort(value as SortOrder)}
-              options={sortOrders.map((option) => ({
-                value: option,
-                label: t(option),
-              }))}
+              options={sortOrders
+                // The API ranks by newest, price or name and carries no sales figure, so an
+                // order labelled "Best selling" would be a label doing nothing its words say.
+                .filter(
+                  (option) => option !== "Best selling" || catalogSource() === "demo",
+                )
+                .map((option) => ({ value: option, label: t(option) }))}
             />
           </div>
           )}

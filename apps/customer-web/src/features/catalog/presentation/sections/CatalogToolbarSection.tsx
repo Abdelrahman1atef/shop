@@ -13,6 +13,7 @@ import { useNow } from "@shop/shared/presentation/use_now";
 import { useShop } from "@shop/shared/state/use_shop";
 import { supplierById } from "@shop/shared/domain/suppliers";
 import { useCategories } from "@shop/shared/state/categories";
+import { catalogSource } from "@shop/shared/state/catalog";
 import { filtersActive, useCatalogStore } from "../../state/catalog_store";
 import { useCatalogFacets } from "../../state/use_catalog_facets";
 
@@ -455,6 +456,10 @@ export function CatalogToolbarSection({
               </p>
             )}
           </Facet>
+          {/* The API takes a category, a search, a brand and a price range. It answers neither
+              "arrives tomorrow" nor "in stock only", so the panel does not offer a control that
+              would narrow nothing and claim to have narrowed something. */}
+          {catalogSource() === "demo" && (
           <Facet title={t("Delivery")}>
             <Checkbox
               label={t("Get it tomorrow")}
@@ -470,6 +475,8 @@ export function CatalogToolbarSection({
               </small>
             </p>
           </Facet>
+          )}
+          {catalogSource() === "demo" && (
           <Facet title={t("Availability")}>
             <Checkbox
               label={t("In stock only")}
@@ -477,6 +484,7 @@ export function CatalogToolbarSection({
               onChange={(checked) => setFilter("inStock", checked)}
             />
           </Facet>
+          )}
         </div>
       )}
     </>
