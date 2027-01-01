@@ -28,4 +28,3 @@ export {
 } from "./Skeleton";
 export { RouteFallback } from "./RouteFallback";
 export { StatePanel, type StateTone } from "./StatePanel";
-export { useLoading } from "./useLoading";

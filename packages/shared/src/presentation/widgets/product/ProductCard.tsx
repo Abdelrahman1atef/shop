@@ -28,7 +28,7 @@ export function ProductCard({
   product: Product;
   packed?: boolean;
 }) {
-  const { t, label, money, number } = useLocale();
+  const { t, label, money, number, plural } = useLocale();
   const { shop } = useShop();
   const navigate = useNavigate();
   const rating = productRating(shop.reviews, p.id);
@@ -149,11 +149,7 @@ export function ProductCard({
         <small className="ship-note">
           {supplier.prepDays === 0
             ? t("Ships the same day")
-            : supplier.prepDays === 1
-              ? t("Ships in 1 day")
-              : t("Ships in {{days}} days", {
-                  days: number(supplier.prepDays),
-                })}
+            : plural("Ships in {{count}} days", supplier.prepDays)}
         </small>
       )}
       {canAdd ? (

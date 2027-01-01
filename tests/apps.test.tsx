@@ -22,6 +22,13 @@ function mount(app: ReactNode) {
 }
 const click = async (name: string | RegExp) =>
   fireEvent.click(await screen.findByRole("button", { name }));
+/** Removing a cart line asks first and names the product, so the press lands on the confirm. */
+const removeLine = async (name: string) => {
+  fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
+  const confirm = await screen.findByRole("group", { name: "Remove this line?" });
+  expect(within(confirm).getByText(`Remove ${name}?`)).toBeTruthy();
+  fireEvent.click(within(confirm).getByRole("button", { name: "Remove" }));
+};
 const fill = async (name: string, value: string) =>
   fireEvent.change(await screen.findByLabelText(name), { target: { value } });
 beforeEach(() => {
@@ -103,7 +110,7 @@ it("keeps unapproved supplier edits out of a saved cart", async () => {
   expect(screen.queryByText("Pending new model")).toBeNull();
   expect(await screen.findByText("Product unavailable")).toBeTruthy();
   expect((await screen.findByText("Checkout")).hasAttribute("disabled")).toBe(true);
-  await click("Remove");
+  await removeLine("Pending new model");
   expect((await screen.findByText("Checkout")).hasAttribute("disabled")).toBe(false);
 });
 it("lets shoppers reduce a line after a stock decrease", async () => {

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Check, Store } from "lucide-react";
 import { useLocale } from "@shop/core/i18n";
+import { StatePanel } from "@shop/core/ui";
 import { useShop } from "@shop/shared/state/use_shop";
 import { useStorefrontNavigation } from "@shop/shared/presentation/navigation/storefront_navigation";
 import { followedSuppliers, supplierOffers } from "@shop/shared/domain/following";
@@ -17,7 +18,7 @@ import "../styles/suppliers.css";
 export function SuppliersView() {
   const { shop, send } = useShop();
   const { t, label, money, number } = useLocale();
-  const { openCart } = useStorefrontNavigation();
+  const { openCart, openScope } = useStorefrontNavigation();
   const suppliers = shop.suppliers ?? [];
   const followed = new Set(followedSuppliers(shop).map((row) => row.id));
   // A shopper meets the same hundred sellers the workspace does, so the directory pages too.
@@ -36,9 +37,12 @@ export function SuppliersView() {
         {t("Follow a seller to keep their offers close and see them on your home page.")}
       </p>
       {suppliers.length === 0 && (
-        <div className="purchase-panel stack">
-          <strong>{t("No suppliers yet.")}</strong>
-        </div>
+        <StatePanel
+          tone="empty"
+          title={t("No suppliers yet.")}
+          detail={t("Sellers appear here as they join the shop.")}
+          action={{ label: t("Browse products"), onClick: () => openScope("Shop all") }}
+        />
       )}
       <div className="supplier-cards">
         {visible.map((supplier) => {

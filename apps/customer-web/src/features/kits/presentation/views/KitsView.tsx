@@ -67,6 +67,7 @@ export function KitsView() {
       {kits.length === 0 && (
         <div className="purchase-panel stack">
           <strong>{t("No kits yet.")}</strong>
+          <small>{t("A kit is a set of products from one seller, ready in one step.")}</small>
           <button className="secondary" onClick={() => openScope("Shop all")}>
             {t("Browse products")}
           </button>

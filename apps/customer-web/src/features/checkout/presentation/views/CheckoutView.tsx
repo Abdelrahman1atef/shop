@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Navigate } from "react-router";
-import { ArrowRight, Banknote } from "lucide-react";
+import { ArrowRight, Banknote, Loader2 } from "lucide-react";
 import { useLocale } from "@shop/core/i18n";
 import { CartLinesList } from "@shop/shared/presentation/widgets/cart/CartLinesList";
 import { CartTotals } from "@shop/shared/presentation/widgets/cart/CartTotals";
@@ -99,6 +99,12 @@ export function CheckoutView() {
   const armed = reviewed !== null && datasetPresent && Date.now() >= quietUntil.current;
   const placed = useRef(false);
   /**
+   * The press is busy until the write answers, so a second press cannot become a second order.
+   * Today the write is a synchronous command and this never paints; the moment it is a network
+   * call, the button already has the state it needs and the rule's spinner is in place.
+   */
+  const [placing, setPlacing] = useState(false);
+  /**
    * A render in which the dataset itself changed is a render in which the cart may have changed
    * because the dataset arrived with it, so that render is not a change the person made.
    */
@@ -117,25 +123,31 @@ export function CheckoutView() {
     remember: boolean;
   } | null>(null);
   const write = (delivery: Delivery, remember: boolean, person: Session) => {
+    if (placing) return;
     const id = nextOrderId(shop);
-    if (
-      send({
-        type: "checkout",
-        date: new Date().toISOString(),
-        delivery,
-        remember,
-        expectedFee: charge,
-        placedBy: {
-          id: person.id,
-          name: person.name,
-          ar: person.ar,
-          phone: person.phone,
-        },
-      })
-    ) {
-      placed.current = true;
-      setWaiting(null);
-      openOrder(id);
+    setPlacing(true);
+    try {
+      if (
+        send({
+          type: "checkout",
+          date: new Date().toISOString(),
+          delivery,
+          remember,
+          expectedFee: charge,
+          placedBy: {
+            id: person.id,
+            name: person.name,
+            ar: person.ar,
+            phone: person.phone,
+          },
+        })
+      ) {
+        placed.current = true;
+        setWaiting(null);
+        openOrder(id);
+      }
+    } finally {
+      setPlacing(false);
     }
   };
   const place = (delivery: Delivery, remember: boolean) => {
@@ -194,12 +206,14 @@ export function CheckoutView() {
               type="submit"
               form="delivery-form"
               className="primary"
+              aria-busy={placing || undefined}
               disabled={
-                fee === undefined || changed || invalid || gps === "pending"
+                placing || fee === undefined || changed || invalid || gps === "pending"
               }
             >
+              {placing && <Loader2 className="spin" size={18} aria-hidden="true" />}
               {t("Place demo order")}
-              <ArrowRight className="direction" size={18} />
+              {!placing && <ArrowRight className="direction" size={18} />}
             </button>
           )}
           {waiting && (

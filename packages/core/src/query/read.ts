@@ -15,20 +15,72 @@ import type { Result } from "../result/result";
  * lets a route change or a superseded search drop a read that is no longer wanted.
  */
 type Answer<T> = Result<T, Failure>;
-type Entry = { value: Answer<unknown>; at: number };
+type Entry = {
+  value: Answer<unknown>;
+  at: number;
+  /** True while a refresh runs behind an answer that is already on screen. */
+  refreshing: boolean;
+  /** Why the last refresh failed. The answer above it stays: a failed refresh is not a failed screen. */
+  failure?: Failure;
+};
 
 const entries = new Map<string, Entry>();
 const inflight = new Map<string, Promise<Answer<unknown>>>();
+/** Screens watching one key, so an answer arriving later still reaches the screen that asked. */
+const watchers = new Map<string, Set<() => void>>();
 
 export type ReadOptions = {
   /** How long an answer stays fresh. Zero re-reads on every mount. */
   staleTime?: number;
   /** Aborts the caller's wait when the screen it was for is gone. */
   signal?: AbortSignal;
+  /**
+   * The thing a screen reads from, when it is not part of the key: the demo store answers from
+   * its own state, so a change to it has to be a reason to read again. The hook depends on it.
+   */
+  revision?: unknown;
 };
 
 function idOf(key: readonly unknown[]): string {
   return JSON.stringify(key);
+}
+
+function notify(id: string): void {
+  for (const watcher of watchers.get(id) ?? []) watcher();
+}
+
+/**
+ * Watch one read. A screen subscribes to the key it asked for and re-renders when the answer
+ * lands or when a refresh behind it fails, which is what a synchronous cache cannot do on its
+ * own: a hook that only reads the cache once would sit on its loading state forever.
+ */
+export function watchRead(key: readonly unknown[], watcher: () => void): () => void {
+  const id = idOf(key);
+  const set = watchers.get(id) ?? new Set<() => void>();
+  set.add(watcher);
+  watchers.set(id, set);
+  return () => {
+    set.delete(watcher);
+    if (!set.size) watchers.delete(id);
+  };
+}
+
+export type ReadSnapshot<T> = {
+  value?: Answer<T>;
+  refreshing: boolean;
+  /** The last refresh failed; `value` is the older answer that is still on screen. */
+  failure?: Failure;
+};
+
+/** What the cache holds for a key right now, without starting anything. */
+export function peekRead<T>(key: readonly unknown[]): ReadSnapshot<T> {
+  const entry = entries.get(idOf(key)) as Entry | undefined;
+  if (!entry) return { refreshing: false };
+  return {
+    value: entry.value as Answer<T>,
+    refreshing: entry.refreshing,
+    failure: entry.failure,
+  };
 }
 
 function aborted(): DOMException {
@@ -55,18 +107,45 @@ function guarded<T>(pending: Promise<T>, signal?: AbortSignal): Promise<T> {
   });
 }
 
+/**
+ * Writes an answer into the cache.
+ *
+ * A refresh that comes back as a failure does not replace the answer on screen: the older value
+ * stays and the failure is recorded beside it, so the screen can say "this is old" instead of
+ * throwing away a good list or pretending nothing happened.
+ */
+function store(id: string, answer: Answer<unknown>, refreshing: boolean): void {
+  const previous = entries.get(id);
+  if (refreshing && previous && answer.isErr()) {
+    entries.set(id, {
+      value: previous.value,
+      at: previous.at,
+      refreshing: false,
+      failure: answer.error,
+    });
+  } else {
+    entries.set(id, { value: answer, at: Date.now(), refreshing: false });
+  }
+  notify(id);
+}
+
 /** Runs a read, keeps one in flight per key, and writes the answer into the cache. */
-function loadOnce<T>(id: string, load: () => Answer<T> | Promise<Answer<T>>, signal?: AbortSignal) {
+function loadOnce<T>(
+  id: string,
+  load: () => Answer<T> | Promise<Answer<T>>,
+  signal?: AbortSignal,
+  refreshing = false,
+) {
   const running = inflight.get(id);
   if (running) return guarded(running as Promise<Answer<T>>, signal);
   const answer = load();
   if (!(answer instanceof Promise)) {
-    entries.set(id, { value: answer, at: Date.now() });
+    store(id, answer, refreshing);
     return answer;
   }
   const pending = answer.then(
     (value) => {
-      if (!signal?.aborted) entries.set(id, { value, at: Date.now() });
+      if (!signal?.aborted) store(id, value, refreshing);
       inflight.delete(id);
       return value;
     },
@@ -94,9 +173,12 @@ export function readThrough<T>(
   const hit = entries.get(id) as Entry | undefined;
   if (hit) {
     if (Date.now() - hit.at < staleTime) return hit.value as Answer<T>;
-    // Stale: the caller keeps what it has while the read behind it is refreshed. A rejection
-    // there is not the caller's to handle; the next fresh read reports it.
-    void Promise.resolve(loadOnce(id, load, signal)).catch(() => {});
+    // Stale: the caller keeps what it has, marked as refreshing so the screen can fade it, while
+    // the read behind it runs. A failure there is written beside the old answer and the screen is
+    // told, rather than swallowed.
+    entries.set(id, { ...hit, refreshing: true });
+    notify(id);
+    void Promise.resolve(loadOnce(id, load, signal, true)).catch(() => {});
     return hit.value as Answer<T>;
   }
   return loadOnce(id, load, signal);

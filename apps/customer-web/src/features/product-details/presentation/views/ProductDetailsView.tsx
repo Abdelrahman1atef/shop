@@ -5,7 +5,7 @@ import { useLocale } from "@shop/core/i18n";
 import { SkeletonGroup, SkeletonRows } from "@shop/core/ui";
 import { ProductGridSection } from "@shop/shared/presentation/widgets/product/ProductGridSection";
 import { ScreenState } from "@shop/shared/presentation/widgets/ScreenState";
-import { useShop, useShopReload } from "@shop/shared/state/use_shop";
+import { useShop } from "@shop/shared/state/use_shop";
 import { configuredName, defaults } from "@shop/shared/domain/options";
 import { bestOffer } from "@shop/shared/domain/offers";
 import type { Product } from "@shop/shared/domain/shop";
@@ -34,7 +34,6 @@ function ProductDetailsScreen({ id, packed }: { id: string; packed: boolean }) {
   const { t } = useLocale();
   const { openScope } = useStorefrontNavigation();
   const screen = useProductDetails(id, packed);
-  const reload = useShopReload();
   const packSize = useProductDetailsStore((state) => state.packSize);
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -75,7 +74,7 @@ function ProductDetailsScreen({ id, packed }: { id: string; packed: boolean }) {
               }
         }
         errorTitle={t("We could not load this product.")}
-        onRetry={reload}
+        onRetry={screen.retry}
         retryLabel={t("Retry")}
       >
         {p && details && (

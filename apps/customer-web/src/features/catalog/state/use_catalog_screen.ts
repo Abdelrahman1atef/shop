@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef } from "react";
-import { readThrough } from "@shop/core/query/read";
+import { useRead } from "@shop/core/query/use_read";
 import { queryKeys } from "@shop/core/query/query_keys";
 import { useShop } from "@shop/shared/state/use_shop";
 import { useCatalogRepository } from "../di/catalog_di";
-import { toCatalogState, type CatalogState } from "./catalog_states";
+import type { CatalogState } from "./catalog_states";
 import { useCatalogStore } from "./catalog_store";
 import type { CatalogScope, SortOrder } from "../data/model/enums/collections";
 import type { CatalogFilters } from "../data/model/responses/catalog_products";
@@ -20,7 +20,7 @@ export function useCatalogScreen(
   filters: CatalogFilters = {},
   page = 0,
   pageSize = 24,
-): CatalogState {
+): CatalogState & { retry: () => void } {
   const repository = useCatalogRepository();
   const { shop } = useShop();
   const setScreen = useCatalogStore((state) => state.setScreen);
@@ -33,18 +33,26 @@ export function useCatalogScreen(
     previous.current?.abort();
     previous.current = control;
   }, [control]);
+  const read = useRead(
+    [...queryKeys.catalog.list(scope), search, sort, filters, page, pageSize],
+    () => repository.list({ scope, search, sort, filters, page, pageSize }),
+    { staleTime: 10_000, signal: control.signal, revision: shop },
+  );
+  // The read is subscribed, so an answer that arrives later reaches this screen. `shop` stays in
+  // the identity because the demo store is the source: a change to it is a change to the answer.
   const screen = useMemo<CatalogState>(() => {
-    const answer = readThrough(
-      [...queryKeys.catalog.list(scope), search, sort, filters, page, pageSize],
-      () => repository.list({ scope, search, sort, filters, page, pageSize }),
-      { staleTime: 10_000, signal: control.signal },
-    );
-    return answer instanceof Promise
-      ? { status: "loading" }
-      : toCatalogState(answer);
-  }, [repository, scope, search, sort, filters, page, pageSize, shop, control]);
+    if (read.status === "loading") return { status: "loading" };
+    if (read.status === "error") return { status: "error", failure: read.failure };
+    return {
+      status: "success",
+      products: read.value.products,
+      total: read.value.total,
+      refreshing: read.refreshing,
+      refreshFailure: read.refreshFailure,
+    };
+  }, [read]);
   useEffect(() => {
     setScreen(screen);
   }, [screen, setScreen]);
-  return screen;
+  return { ...screen, retry: read.retry } as CatalogState & { retry: () => void };
 }

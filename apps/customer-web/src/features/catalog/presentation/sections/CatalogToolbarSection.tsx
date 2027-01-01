@@ -79,11 +79,12 @@ export function CatalogToolbarSection({
   useEffect(() => setMinText(text(filters.minPrice)), [filters.minPrice]);
   useEffect(() => setMaxText(text(filters.maxPrice)), [filters.maxPrice]);
 
-  const facets = useCatalogFacets(
+  const facetsRead = useCatalogFacets(
     useCatalogStore((state) => state.scope),
     useCatalogStore((state) => state.search),
     filters,
   );
+  const facets = facetsRead.facets;
 
   /** Commits a price field to the store, then shows what the store holds. */
   const commit = (
@@ -246,6 +247,14 @@ export function CatalogToolbarSection({
       )}
       {open && (
         <div className="facet-panel" id={panelId}>
+          {facetsRead.failed && (
+            <p role="alert" className="facet-note">
+              {t("The counts could not be loaded.")}{" "}
+              <button type="button" className="text-link" onClick={facetsRead.retry}>
+                {t("Retry")}
+              </button>
+            </p>
+          )}
           {showCategory && (
             <Facet title={t("Category")} count={categories.length}>
               <div role="radiogroup" aria-label={t("Category")}>

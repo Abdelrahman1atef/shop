@@ -320,6 +320,8 @@ it("opens stale options for review instead of carrying their quantity into quick
   expect(
     store.snapshot().cart.filter((line) => line.id === "D103"),
   ).toHaveLength(1);
+  // Removing a cart line asks first, in the row: the press that removes is the confirm's.
+  await click("Remove");
   await click("Remove");
   await click("Close");
   fireEvent.click(await within(card).findByText("Add to cart"));
