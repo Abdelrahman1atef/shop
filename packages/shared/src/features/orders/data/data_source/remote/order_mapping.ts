@@ -41,6 +41,9 @@ export function orderFromApi(row: ApiOrder): Order {
       name: line.name,
       ar: line.ar,
       image: 0,
+      // The API's images are storage keys the storefront cannot load: an empty frame, not a
+      // sample photo of some other product.
+      photoMissing: true,
       price: line.unitPrice,
       quantity: line.quantity,
       ...(line.options && Object.keys(line.options).length ? { options: line.options } : {}),
@@ -51,6 +54,7 @@ export function orderFromApi(row: ApiOrder): Order {
 
   return {
     id: row.id,
+    number: row.number,
     date: row.createdAt,
     stage: stageOf(row.stage),
     shipments,

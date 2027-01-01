@@ -73,11 +73,11 @@ export function OrderDetailView() {
             {placed === order.id && (
               <div className="inline receipt-success" role="status">
                 <CheckCircle2 />
-                {t("Order placed")} #{order.id}
+                {t("Order placed")} #{order.number ?? order.id}
               </div>
             )}
             <h1>
-              {t("Order")} #{order.id}
+              {t("Order")} #{order.number ?? order.id}
             </h1>
             <OrderDetailsSection order={order} buyAgain />
             <button className="text-link" onClick={() => openScope("Shop all")}>

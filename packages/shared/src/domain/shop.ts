@@ -217,6 +217,11 @@ export const supportCaseSchema = z.object({
 export type SupportCase = z.infer<typeof supportCaseSchema>;
 const order = z.object({
   id: text,
+  /**
+   * The number the buyer reads to a person on the phone, writes on a delivery note or quotes in
+   * an email. The id is a database key: it is the route, never the label.
+   */
+  number: z.string().trim().min(1).max(40).optional(),
   date: text,
   /** Independent per-supplier shipments. `stage` and `items` remain the order-level view. */
   shipments: z.array(shipmentSchema).optional(),
@@ -248,6 +253,12 @@ const order = z.object({
         name: text,
         ar: text.optional(),
         image,
+        /**
+         * The listing this line came from had no photo the storefront can load, so the line draws
+         * the same empty frame the catalogue draws instead of the sample sheet's first cell -
+         * which is a photograph of a different product.
+         */
+        photoMissing: z.boolean().optional(),
         price,
       }),
     )

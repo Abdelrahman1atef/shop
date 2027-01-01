@@ -27,12 +27,12 @@ export function OrderCard({
       <button
         type="button"
         className="order-open"
-        aria-label={t("Open order") + " #" + order.id}
+        aria-label={t("Open order") + " #" + (order.number ?? order.id)}
         onClick={open}
       />
       <div className="between">
         <strong>
-          {t("Order")} #{order.id}
+          {t("Order")} #{order.number ?? order.id}
         </strong>
         <span className={"pill " + status}>{t(status)}</span>
       </div>
