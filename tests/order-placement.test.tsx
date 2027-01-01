@@ -77,10 +77,15 @@ describe("CHECKOUT placing an order", () => {
   });
 
   it("CHECKOUT ends the busy state on success, refusal and a throw", async () => {
+    // A rejection the placement is meant to receive. Node counts a rejected promise nobody has
+    // attached to yet as an unhandled rejection and fails the whole run for it, so the promise
+    // says up front that its rejection is expected - the placement still gets the rejection.
+    const thrown = Promise.reject(new Error("boom"));
+    thrown.catch(() => undefined);
     const answers = [
       ok(order),
       err(failure("validation", "Only cash on delivery can be chosen yet.")),
-      Promise.reject(new Error("boom")),
+      thrown,
     ] as const;
     let index = 0;
     const repo = repository(() => answers[index++] as never);
