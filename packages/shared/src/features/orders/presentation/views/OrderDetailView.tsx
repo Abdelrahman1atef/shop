@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { useLocation, useParams } from "react-router";
 import { CheckCircle2 } from "lucide-react";
 import { useLocale } from "@shop/core/i18n";
@@ -11,6 +10,7 @@ import { ownsOrder } from "@shop/shared/domain/ownership";
 import { useOrdersRepository } from "../../di/orders_di";
 import { OrderDetailsSection } from "../sections/OrderDetailsSection";
 import { useStorefrontNavigation } from "../../../../presentation/navigation/storefront_navigation";
+import { useAsyncAnswer } from "../../state/use_async_answer";
 
 export function OrderDetailView() {
   const { t } = useLocale();
@@ -22,17 +22,18 @@ export function OrderDetailView() {
   const customer = useSession("customer")?.phone;
   const location = useLocation();
   // Re-read the record when the session changes, so an action such as confirming receipt shows.
-  const answer = useMemo(() => repository.order(id), [repository, id, session]);
+  // The API answers later than the demo store, so the answer is waited for rather than read
+  // once: a promise that settles with nothing listening left the page loading forever.
+  const answer = useAsyncAnswer(() => repository.order(id), [repository, id, session]);
   // The same union the feature screens build, assembled here because this view reads one record
   // through the repository rather than a list through a screen hook.
   const screen: ScreenStatus =
-    answer instanceof Promise
+    answer === null
       ? { status: "loading" }
       : answer.isErr()
         ? { status: "error", failure: answer.error }
         : { status: "success" };
-  const order =
-    answer instanceof Promise || answer.isErr() ? undefined : answer.value;
+  const order = answer === null || answer.isErr() ? undefined : answer.value;
   const placed = (location.state as { placed?: string } | null)?.placed;
   return (
     <div className="shopping-flow stack">
