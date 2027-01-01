@@ -85,6 +85,10 @@ export function orderFromApi(row: ApiOrder): Order {
         name: item.name,
         ar: item.ar,
         image: item.image,
+        // The order-level list is the flat view of the same lines, and it is the one the order
+        // screens draw: it has to say "no photo" the way the shipment line does, or the sample
+        // sheet's slot zero is drawn for a product that has no image the storefront can load.
+        photoMissing: item.photoMissing,
         price: item.price,
       })),
     ),

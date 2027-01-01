@@ -116,6 +116,16 @@ it("falls back to the id when the shop sent no number", () => {
   expect(screen.getByText(/#cmydi6it60005nz49atunufwa/)).toBeTruthy();
 });
 
+it("draws the line with no photograph, the way the catalogue does", () => {
+  // The API's order lines carry an image storage key the storefront cannot load. The line must
+  // draw the empty frame the catalogue draws - not slot zero of the sample photo sheet, which is
+  // a photograph of a different product.
+  const order = orderFromApi(payload as never);
+  const { container } = render(<OrderItems order={order} detail />);
+  expect(container.querySelector("img")).toBeNull();
+  expect(container.querySelector(".photo-empty")).not.toBeNull();
+});
+
 it("draws the line with no product id in its label", () => {
   const order = orderFromApi(payload as never);
   render(<OrderItems order={order} detail />);
