@@ -17,6 +17,6 @@ export type OrdersPage = {
 };
 
 export interface OrdersDataSource {
-  list(page?: OrdersPage): OrderList;
-  order(id: string): Order | undefined;
+  list(page?: OrdersPage): OrderList | Promise<OrderList>;
+  order(id: string): Order | undefined | Promise<Order | undefined>;
 }
