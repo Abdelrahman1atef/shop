@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import type { PrismaClient } from "@prisma/client";
 import type { Facets, ProductCard, ProductPage } from "@shop/contract/catalog";
+import type { ProductView } from "@shop/contract/catalogue";
 import { errors, ok } from "../http/envelope.js";
 import type { Env } from "../env.js";
 
@@ -69,6 +70,20 @@ function visibleWhere() {
   };
 }
 
+/**
+ * The listing the card's price comes from. A buyer who adds from the grid gets the same seller
+ * and the same price the product page would open with, so the card has to name the offer rather
+ * than leave the cart to guess one.
+ */
+function leadOfferOf(offers: { id: string; supplierId: string; price: bigint; stock: number }[]) {
+  const withStock = offers.filter((offer) => offer.stock > 0);
+  const pool = withStock.length ? withStock : offers;
+  return pool.reduce<(typeof pool)[number] | undefined>(
+    (cheapest, offer) => (!cheapest || offer.price < cheapest.price ? offer : cheapest),
+    undefined,
+  );
+}
+
 function cardOf(
   row: {
     id: string;
@@ -78,11 +93,12 @@ function cardOf(
     categoryId: string;
     addedAt: Date;
     images: { storageKey: string }[];
-    offers: { price: bigint; stock: number }[];
+    offers: { id: string; supplierId: string; price: bigint; stock: number }[];
   },
   language: "ar" | "en",
 ): ProductCard {
   const prices = row.offers.map((offer) => Number(offer.price));
+  const lead = leadOfferOf(row.offers);
   return {
     id: row.id,
     name: language === "en" ? row.nameEn : row.nameAr,
@@ -95,6 +111,9 @@ function cardOf(
     inStock: row.offers.some((offer) => offer.stock > 0),
     imageKey: row.images[0]?.storageKey ?? null,
     addedAt: row.addedAt.toISOString(),
+    offerId: lead?.id ?? null,
+    offerSupplierId: lead?.supplierId ?? null,
+    offerStock: lead?.stock ?? 0,
   };
 }
 
@@ -209,5 +228,105 @@ export function registerProductRoutes(app: FastifyInstance, prisma: PrismaClient
     reply.header("Cache-Control", "no-cache");
     if (notModified(request.headers["if-none-match"], tag)) return reply.code(304).send();
     return ok(facets);
+  });
+  /**
+   * F2.3: one product, as the product page reads it.
+   *
+   * The grid's card carries the facts a card draws and nothing else, which is why the page that
+   * a buyer opens from it needs this read: the offer set, the sellers behind it, the specs and
+   * the option groups are not in a card. The visibility rule is the list's rule, unchanged — a
+   * product that the grid would not show is a 404 here, not a page with a price on it.
+   */
+  app.get<{ Params: { id: string } }>("/api/v1/products/:id", async (request, reply) => {
+    const language = languageOf((request.query as { lang?: string }).lang);
+    const row = await prisma.product.findFirst({
+      where: { id: request.params.id, ...visibleWhere() },
+      include: {
+        images: { orderBy: { sortOrder: "asc" } },
+        optionGroups: { orderBy: { sortOrder: "asc" } },
+        offers: {
+          where: { status: "PUBLISHED", supplier: { status: "ACTIVE" } },
+          include: { supplier: true },
+          orderBy: { price: "asc" },
+        },
+      },
+    });
+    if (!row) throw errors.notFound("This product is not available.");
+
+    const specs = Array.isArray(row.specs)
+      ? (row.specs as unknown[]).filter((value): value is string => typeof value === "string")
+      : [];
+    const offers = row.offers.map((offer) => ({
+      id: offer.id,
+      productId: offer.productId,
+      supplier: {
+        id: offer.supplier.id,
+        name: offer.supplier.name,
+        ar: offer.supplier.nameAr,
+        initials: offer.supplier.initials,
+        fee: offer.supplier.fee === null ? null : Number(offer.supplier.fee),
+        prepDays: offer.supplier.prepDays,
+        rating: offer.supplier.rating,
+        area: offer.supplier.area,
+        returnWindowDays: offer.supplier.returnWindowDays,
+        returnPolicy: offer.supplier.returnPolicy,
+        returnPolicyAr: offer.supplier.returnPolicyAr,
+        status: offer.supplier.status,
+      },
+      price: Number(offer.price),
+      original: offer.originalPrice === null ? null : Number(offer.originalPrice),
+      stock: offer.stock,
+      // A single-unit listing is stored as 0 and means "no pack"; the contract says null.
+      packSize: offer.packSize >= 2 ? offer.packSize : null,
+      status: offer.status,
+      version: offer.version,
+    }));
+    const prices = offers.map((offer) => offer.price);
+    const reviews = await prisma.review.aggregate({
+      where: { productId: row.id },
+      _avg: { rating: true },
+      _count: { _all: true },
+    });
+
+    const body: ProductView = {
+      id: row.id,
+      categoryId: row.categoryId,
+      name: language === "en" ? row.nameEn : row.nameAr,
+      ar: row.nameAr,
+      description: row.descriptionEn ?? undefined,
+      descriptionAr: row.descriptionAr ?? undefined,
+      brand: row.brand,
+      image: row.images[0]?.storageKey ?? null,
+      images: row.images.map((image) => image.storageKey),
+      specs,
+      optionGroups: row.optionGroups.map((group) => ({
+        name: group.name,
+        values: Array.isArray(group.values)
+          ? (group.values as unknown[]).filter((value): value is string => typeof value === "string")
+          : [],
+        initial: group.initial,
+      })),
+      offers,
+      priceFrom: prices.length ? Math.min(...prices) : null,
+      priceTo: prices.length ? Math.max(...prices) : null,
+      packVariants: offers
+        .filter((offer) => offer.packSize !== null)
+        .map((offer) => String(offer.packSize)),
+      inStock: offers.some((offer) => offer.stock > 0),
+      purchasable: offers.length > 0,
+      rating: reviews._avg.rating === null ? null : Number(reviews._avg.rating),
+      reviewCount: reviews._count._all,
+      status: row.status,
+      version: row.version,
+    };
+
+    const tag = tagFor(
+      `product:${row.id}:${language}`,
+      `${row.version}|${offers.map((offer) => `${offer.id}:${offer.price}:${offer.stock}`).join(",")}`,
+    );
+    reply.header("ETag", tag);
+    reply.header("Cache-Control", "no-cache");
+    if (notModified(request.headers["if-none-match"], tag)) return reply.code(304).send();
+    return ok(body);
   });
 }

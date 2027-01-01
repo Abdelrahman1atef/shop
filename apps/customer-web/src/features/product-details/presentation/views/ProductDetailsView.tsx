@@ -6,6 +6,7 @@ import { SkeletonGroup, SkeletonRows } from "@shop/core/ui";
 import { ProductGridSection } from "@shop/shared/presentation/widgets/product/ProductGridSection";
 import { ScreenState } from "@shop/shared/presentation/widgets/ScreenState";
 import { useShop } from "@shop/shared/state/use_shop";
+import { useCategories } from "@shop/shared/state/categories";
 import { configuredName, defaults } from "@shop/shared/domain/options";
 import { bestOffer } from "@shop/shared/domain/offers";
 import type { Product } from "@shop/shared/domain/shop";
@@ -94,8 +95,11 @@ function ProductPage({
   details: ProductDetails;
   pack?: Product["pack"];
 }) {
-  const { t, label } = useLocale();
-  const { shop } = useShop();
+  const { t, label, language } = useLocale();
+  // The category the page shows in its breadcrumb comes from the same read the navigation uses,
+  // so an API product's category id resolves instead of being assumed to be in the demo store.
+  const { categories } = useCategories(language);
+  const category = categories.find((candidate) => candidate.id === p.category);
   const { openScope } = useStorefrontNavigation();
   // The page leads with the cheapest published offer in stock, and the comparison below it moves
   // the page onto another supplier's listing. The cart line then names that offer.
@@ -112,12 +116,14 @@ function ProductPage({
           {t("Home")}
         </button>
         <ChevronRight size={14} className="direction" />
-        <button
-          title={label(shop.categories.find((c) => c.id === p.category)!)}
-          onClick={() => openScope(p.category)}
-        >
-          <bdi>{label(shop.categories.find((c) => c.id === p.category)!)}</bdi>
-        </button>
+        {category && (
+          <button
+            title={label(category)}
+            onClick={() => openScope(p.category)}
+          >
+            <bdi>{label(category)}</bdi>
+          </button>
+        )}
         <ChevronRight size={14} className="direction" />
         <span title={configuredName(label(p), defaults(p))}>
           {configuredName(label(p), defaults(p))}

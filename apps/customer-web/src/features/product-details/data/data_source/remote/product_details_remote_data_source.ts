@@ -1,15 +1,25 @@
-import { z } from "zod";
-import type { ApiConsumer } from "@shop/core/http/api_consumer";
+import {
+  fetchProductDetails,
+  languageOf,
+} from "@shop/shared/state/catalog";
 import type { ProductDetailsDataSource } from "../product_details_data_source";
 import type { ProductDetails } from "../../model/responses/product_details";
-import { productDetailsEndpoints } from "./endpoints";
 
-/** Network implementation; the local store is the active datasource. */
+/**
+ * The product page, read from the API: the product itself, and the same category's newest
+ * listings for "you may also like". A product the API does not serve answers no product, which
+ * the page already renders as its own unavailable case rather than as a failed screen.
+ */
 export class ProductDetailsRemoteDataSource implements ProductDetailsDataSource {
-  constructor(private readonly api: ApiConsumer) {}
+  constructor(private readonly language: () => string) {}
 
-  load(id: string): ProductDetails {
-    void this.api.get(productDetailsEndpoints.product(id), z.unknown());
-    throw new Error("Product API is not configured in this build.");
+  async load(id: string, relatedLimit: number): Promise<ProductDetails> {
+    const answer = await fetchProductDetails(
+      id,
+      languageOf(this.language()),
+      relatedLimit,
+    );
+    if (answer.isErr()) throw new Error(answer.error.message);
+    return answer.value;
   }
 }

@@ -9,7 +9,14 @@ export class ProductDetailsRepositoryImpl implements ProductDetailsRepository {
 
   load(id: string, relatedLimit: number): MaybeAsyncResult<ProductDetails> {
     try {
-      return ok(this.source.load(id, relatedLimit));
+      const answer = this.source.load(id, relatedLimit);
+      // The API answers later than the screen mounts; the demo store answers on the spot.
+      return answer instanceof Promise
+        ? answer.then(
+            (value) => ok(value),
+            (error: unknown) => err(toFailure(error)),
+          )
+        : ok(answer);
     } catch (error) {
       return err(toFailure(error));
     }

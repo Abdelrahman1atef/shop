@@ -1,0 +1,250 @@
+import { createApiConsumer } from "@shop/core/http/client";
+import { err, ok, type Result } from "@shop/core/result/result";
+import { failure, type Failure } from "@shop/core/result/failure";
+import type { ApiConsumer } from "@shop/core/http/api_consumer";
+import {
+  facetsSchema,
+  productPageSchema,
+  type Facets,
+  type ProductCard,
+  type ProductPage,
+} from "@shop/contract/catalog";
+import { productViewSchema, type ProductView } from "@shop/contract/catalogue";
+import type { Offer } from "../domain/offers";
+import type { Product } from "../domain/shop";
+
+/**
+ * The catalogue, read from the API and mapped onto the shape the screens already render.
+ *
+ * The screens were built on the store's own product record, and that is what they keep receiving:
+ * an API card or a product view is mapped onto it here, so no screen learns a second vocabulary.
+ * The mapping is deliberately partial and says so in one place rather than in each screen — a
+ * card carries a price but not a gallery, and the option groups, specs and per-seller offers
+ * live on the product read only.
+ */
+
+let api = createApiConsumer();
+
+/** The one seam, the same way the session and the categories have one. */
+export function setCatalogTransport(next: ApiConsumer | null): void {
+  api = next ?? createApiConsumer();
+}
+
+export type CatalogLanguage = "ar" | "en";
+
+export const languageOf = (value: string): CatalogLanguage =>
+  value === "en" ? "en" : "ar";
+
+/** One filter option and how many products choosing it would leave. */
+export type CatalogFacetCount = { value: string; count: number };
+
+/**
+ * The counts the filter panel prints, structurally the shape the panel already takes. It is
+ * declared here rather than imported from the app so this package stays free of app types.
+ */
+export type CatalogFacetCounts = {
+  total: number;
+  brands: CatalogFacetCount[];
+  categories: CatalogFacetCount[];
+  sizes: (CatalogFacetCount & { group: string; label: string })[];
+  packs: CatalogFacetCount[];
+  sellers: (CatalogFacetCount & { name?: string })[];
+};
+
+/**
+ * What a card reports as its shelf. The card carries `inStock` and the lead offer's own count;
+ * when the lead offer count is absent the grid uses this, so the low-stock badge and the
+ * stepper's ceiling never invent a number the API did not send.
+ */
+export const UNKNOWN_SHELF = 9999;
+
+/** The lead offer a card names, so a card's add writes the line the product page would write. */
+function leadOfferOf(card: ProductCard): Offer | undefined {
+  if (!card.offerId || !card.offerSupplierId) return undefined;
+  return {
+    id: card.offerId,
+    productId: card.id,
+    supplier: card.offerSupplierId,
+    price: Math.max(1, card.priceFrom),
+    stock: card.offerStock,
+    // The API's offer rows carry no SKU; the offer's own id is the listing identifier, which is
+    // the same fallback the product page already uses for a product without a SKU.
+    sku: card.offerId,
+    status: "Published",
+    version: 1,
+  };
+}
+
+/**
+ * A grid card as the storefront's product. What a card cannot carry is left as the screen's own
+ * empty case rather than filled in: no pack, no option groups, no gallery, no sales count.
+ */
+export function productFromCard(card: ProductCard): Product {
+  const offer = leadOfferOf(card);
+  return {
+    id: card.id,
+    name: card.name,
+    ar: card.nameAr,
+    brand: card.brand,
+    category: card.categoryId,
+    // The screens draw an index into the local photo sheet; the API's storage key is not a URL
+    // the storefront can load yet, so a card takes the placeholder slot the screens already draw.
+    image: 0,
+    price: Math.max(1, card.priceFrom),
+    stock: card.inStock ? Math.max(1, card.offerStock || UNKNOWN_SHELF) : 0,
+    offers: offer ? [offer] : [],
+    owner: "admin",
+    status: "Published",
+    sales: 0,
+    addedAt: card.addedAt,
+    version: 1,
+  } as Product;
+}
+
+/** The product page's product: everything the API's product read carries. */
+export function productFromView(view: ProductView): Product {
+  const offers: Offer[] = view.offers.map((offer) => ({
+    id: offer.id,
+    productId: offer.productId,
+    supplier: offer.supplier.id,
+    price: Math.max(1, offer.price),
+    original: offer.original ?? undefined,
+    stock: offer.stock,
+    sku: offer.id,
+    packSize: offer.packSize ?? undefined,
+    status: "Published",
+    version: offer.version,
+  }));
+  const shelf = offers.reduce((sum, offer) => sum + offer.stock, 0);
+  return {
+    id: view.id,
+    name: view.name,
+    ar: view.ar,
+    brand: view.brand,
+    category: view.categoryId,
+    image: 0,
+    price: view.priceFrom ?? 1,
+    stock: Math.min(shelf, 9999),
+    offers,
+    optionGroups: view.optionGroups,
+    specs: view.specs,
+    owner: "admin",
+    status: "Published",
+    sales: 0,
+    version: view.version,
+  } as Product;
+}
+
+/**
+ * The counts the filter panel prints. The API counts categories and brands over the filtered
+ * population and gives the price range; it has no size, pack or seller facet, so those lists are
+ * empty and the panel draws no group for them. `total` is the grid's own total, passed in by the
+ * caller that read the page.
+ */
+export function facetsFromApi(facets: Facets, total: number): CatalogFacetCounts {
+  return {
+    total,
+    brands: facets.brands.map((facet) => ({ value: facet.value, count: facet.count })),
+    categories: facets.categories.map((facet) => ({ value: facet.value, count: facet.count })),
+    sizes: [],
+    packs: [],
+    sellers: [],
+  };
+}
+
+/** What the API's product list takes. */
+export type CatalogApiParams = {
+  language: CatalogLanguage;
+  page: number;
+  perPage: number;
+  sort?: string;
+  q?: string;
+  category?: string;
+  brand?: string;
+  minPrice?: number;
+  maxPrice?: number;
+};
+
+export function toQueryString(params: CatalogApiParams): string {
+  const search = new URLSearchParams();
+  search.set("lang", params.language);
+  search.set("page", String(params.page));
+  search.set("perPage", String(params.perPage));
+  if (params.sort) search.set("sort", params.sort);
+  if (params.q) search.set("q", params.q);
+  if (params.category) search.set("category", params.category);
+  if (params.brand) search.set("brand", params.brand);
+  if (params.minPrice !== undefined) search.set("minPrice", String(params.minPrice));
+  if (params.maxPrice !== undefined) search.set("maxPrice", String(params.maxPrice));
+  return search.toString();
+}
+
+export function fetchProducts(params: CatalogApiParams) {
+  return api.get(`/products?${toQueryString(params)}`, productPageSchema);
+}
+
+export function fetchFacets(params: CatalogApiParams) {
+  return api.get(`/facets?${toQueryString(params)}`, facetsSchema);
+}
+
+export function fetchProduct(id: string, language: CatalogLanguage) {
+  return api.get(
+    `/products/${encodeURIComponent(id)}?lang=${language}`,
+    productViewSchema,
+  );
+}
+
+/** The page the grid reads, as the storefront's own product list. */
+export function productsFromPage(page: ProductPage): {
+  products: Product[];
+  total: number;
+} {
+  return { products: page.items.map(productFromCard), total: page.total };
+}
+
+/**
+ * The product page's product plus the shelf it belongs to, from the two reads the API offers: the
+ * product itself, and the same category's newest listings for "you may also like". A product the
+ * API does not serve answers an empty product, which is the page's own unavailable case.
+ */
+export async function fetchProductDetails(
+  id: string,
+  language: CatalogLanguage,
+  relatedLimit: number,
+): Promise<Result<{ product?: Product; related: Product[] }, Failure>> {
+  const answer = await fetchProduct(id, language);
+  if (answer.isErr()) {
+    if (answer.error.code === "unavailable") return ok({ product: undefined, related: [] });
+    return err(answer.error);
+  }
+  const view = answer.value;
+  const related = await fetchProducts({
+    language,
+    page: 1,
+    perPage: relatedLimit + 1,
+    category: view.categoryId,
+    sort: "newest",
+  });
+  return ok({
+    product: productFromView(view),
+    related: related.isOk()
+      ? related.value.items
+          .filter((card) => card.id !== id)
+          .slice(0, relatedLimit)
+          .map(productFromCard)
+      : [],
+  });
+}
+
+/** The switch that keeps the demo dataset for local work without deleting it. */
+export type CatalogSource = "api" | "demo";
+
+export function catalogSource(): CatalogSource {
+  const declared =
+    typeof import.meta !== "undefined" && import.meta.env
+      ? (import.meta.env.VITE_CATALOG_SOURCE as string | undefined)
+      : undefined;
+  return declared === "demo" ? "demo" : "api";
+}
+
+export { failure };
