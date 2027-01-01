@@ -19,8 +19,14 @@ export function Photo({
   photos,
   sizes = cardSizes,
   priority = false,
+  missing = false,
 }: {
   image: string | number;
+  /**
+   * The shop has no photo for this listing. The box is drawn empty instead of cropping the
+   * sample sheet's first cell, which would be a photograph of a different product.
+   */
+  missing?: boolean;
   sheet?: "products" | "studio" | "macro";
   photos?: PhotoSet;
   /** How wide this photo is drawn, for the browser's srcset choice. */
@@ -29,6 +35,7 @@ export function Photo({
   priority?: boolean;
 }) {
   const [loaded, setLoaded] = useState("");
+  if (missing) return <span aria-hidden="true" className="photo photo-empty" />;
   const uploaded = isUploaded(image);
   const src = uploaded ? image : `${import.meta.env.BASE_URL}${sheet}.webp`;
   const ready = loaded === src;

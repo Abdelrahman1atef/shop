@@ -9,7 +9,8 @@ import { useUiStore } from "@shop/shared/state/ui_store";
 import { useSession, sessionStoreFor } from "@shop/shared/state/session";
 import { QuickCartPanel } from "../features/cart/presentation/sections/QuickCartPanel";
 import { CategoryStripSection } from "../features/home/presentation/sections/CategoryStripSection";
-import { useNavigate } from "react-router";
+import { useEffect } from "react";
+import { useLocation, useNavigate } from "react-router";
 
 /** Shell dialogs shared by the header: quick cart, categories and account. */
 export function StorePanels() {
@@ -20,6 +21,15 @@ export function StorePanels() {
   const panel = useUiStore((state) => state.panel);
   const close = useUiStore((state) => state.close);
   const navigate = useNavigate();
+  const location = useLocation();
+  /**
+   * A dialog is a question about the page behind it, so it ends with that page. Clicking a
+   * category used to change the route and leave the panel sitting on top of the screen the buyer
+   * had just asked for, and it stayed there through the next routes too.
+   */
+  useEffect(() => {
+    close();
+  }, [location.key, close]);
   if (!panel) return null;
   return (
     <Dialog

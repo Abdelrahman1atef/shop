@@ -22,6 +22,12 @@ import {
 } from "@shop/shared/state/session";
 import { SignInScreen } from "@shop/shared/presentation/widgets/SignInScreen";
 import { useCheckoutStore } from "../../state/checkout_store";
+import { useCheckoutRepository } from "../../di/checkout_di";
+import { useOrderPlacement } from "../../state/use_order_placement";
+import { orderLinesFromCart } from "../../data/model/requests/order_request";
+import { catalogSource } from "@shop/shared/state/catalog";
+import { cartAmount, cartOffersResolve } from "@shop/shared/domain/cart";
+import { failureMessageKey } from "@shop/core/result/failure";
 import { useCheckoutRouter } from "../../router/checkout_router";
 import { DeliveryFields } from "../sections/DeliveryFieldsSection";
 import type { LocationState } from "../../state/checkout_states";
@@ -38,7 +44,14 @@ export function CheckoutView() {
   const { shop, send } = useShop();
   const lines = useCartLines();
   const { gps, fee, setGps, setFee } = useCheckoutStore();
-  const { openCart, openOrder } = useCheckoutRouter();
+  const { openCart, openOrder, openOrders } = useCheckoutRouter();
+  /**
+   * A storefront that sells the API's listings places its order on the API: the demo store's
+   * `checkout` command writes an order into the browser, which is not an order anybody ships.
+   */
+  const apiMode = catalogSource() !== "demo";
+  const checkout = useCheckoutRepository();
+  const placement = useOrderPlacement(checkout);
   // One fee per supplier in the cart, exactly what checkout will write, so the total the
   // customer reads here is the total on the order.
   const quote =
@@ -52,6 +65,8 @@ export function CheckoutView() {
           shop.bundles ?? [],
         );
   const charge = quote?.fee;
+  // A line whose offer its product does not carry cannot be priced the way the server prices it.
+  const priceable = cartOffersResolve(shop);
   // Each seller in the cart dispatches on its own day, so the cut-off is shown per seller.
   const dispatch = (quote?.shipments ?? []).map((row) => {
     const supplier = supplierById(shop.suppliers ?? [], row.supplier);
@@ -124,6 +139,35 @@ export function CheckoutView() {
   } | null>(null);
   const write = (delivery: Delivery, remember: boolean, person: Session) => {
     if (placing) return;
+    if (apiMode) {
+      // The order is the shop's, not the browser's: the API prices it from its own offer rows and
+      // answers the order it wrote. The cart is cleared only once that answer exists.
+      void placement
+        .place({
+          address: {
+            recipient: delivery.recipient,
+            phone: delivery.phone,
+            country: delivery.country ?? "Egypt",
+            city: delivery.city,
+            district: delivery.district,
+            address: delivery.address,
+            notes: delivery.notes ?? "",
+            isDefault: remember,
+          },
+          rememberAddress: remember,
+          paymentMethod: "COD",
+          expectedGrandTotal: cartAmount(lines) + (charge ?? 0),
+          lines: orderLinesFromCart(shop.cart),
+        })
+        .then((answer) => {
+          if (!answer?.isOk()) return;
+          placed.current = true;
+          setWaiting(null);
+          send({ type: "cartClear" });
+          openOrder(answer.value.id);
+        });
+      return;
+    }
     const id = nextOrderId(shop);
     setPlacing(true);
     try {
@@ -151,7 +195,7 @@ export function CheckoutView() {
     }
   };
   const place = (delivery: Delivery, remember: boolean) => {
-    if (invalid || changed || charge === undefined) return;
+    if (invalid || changed || charge === undefined || !priceable) return;
     if (!session) {
       setWaiting({ delivery, remember });
       return;
@@ -201,6 +245,24 @@ export function CheckoutView() {
             </strong>
             <small>{t("Demo order only. No payment or shipment.")}</small>
           </div>
+          {placement.state.status === "rejected" && (
+            <div role="alert" className="warning stack">
+              <span>{t("Nothing was ordered. Your cart is unchanged.")}</span>
+              <small>{t(failureMessageKey(placement.state.failure))}</small>
+            </div>
+          )}
+          {placement.state.status === "unknown" && (
+            <div role="alert" className="warning stack">
+              <span>
+                {t(
+                  "We could not confirm your order. Do not place it again — check your orders first.",
+                )}
+              </span>
+              <button type="button" className="secondary" onClick={openOrders}>
+                {t("Check my orders")}
+              </button>
+            </div>
+          )}
           {!waiting && (
             <button
               type="submit"
@@ -208,11 +270,22 @@ export function CheckoutView() {
               className="primary"
               aria-busy={placing || undefined}
               disabled={
-                placing || fee === undefined || changed || invalid || gps === "pending"
+                placing ||
+                placement.state.status === "placing" ||
+                fee === undefined ||
+                changed ||
+                invalid ||
+                gps === "pending"
               }
             >
-              {placing && <Loader2 className="spin" size={18} aria-hidden="true" />}
-              {t("Place demo order")}
+              {(placing || placement.state.status === "placing") && (
+                <Loader2 className="spin" size={18} aria-hidden="true" />
+              )}
+              {placement.state.status === "placing"
+                ? t("Placing your order…")
+                : apiMode
+                  ? t("Place order")
+                  : t("Place demo order")}
               {!placing && <ArrowRight className="direction" size={18} />}
             </button>
           )}

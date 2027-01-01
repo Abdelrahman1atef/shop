@@ -128,6 +128,37 @@ afterAll(async () => {
 });
 
 describe("product grid", () => {
+  it("names the offer a card's price comes from, so a card can add the line it shows", async () => {
+    const response = await get(`/api/v1/products?category=${categoryId}&lang=en`);
+    const card = response.json().data.items[0];
+    // The cheaper offer is the one the card is priced from, and it is the one in stock.
+    expect(card.offerId).toBeTruthy();
+    expect(card.offerSupplierId).toBe(supplierId);
+    expect(card.offerStock).toBe(7);
+  });
+
+  it("reads one product with its offers and seller terms, and hides what the grid hides", async () => {
+    const live = await get(`/api/v1/products/${liveProduct}?lang=en`);
+    expect(live.statusCode).toBe(200);
+    const product = live.json().data;
+    expect(product.id).toBe(liveProduct);
+    expect(product.offers).toHaveLength(2);
+    expect(product.priceFrom).toBe(12500);
+    expect(product.priceTo).toBe(15900);
+    // The seller travels with the terms a buyer needs: preparation, return window, policy.
+    expect(product.offers[0].supplier.id).toBe(supplierId);
+    expect(product.offers[0].supplier.returnWindowDays).toBeGreaterThanOrEqual(0);
+    // A single unit is stored as 0 and the contract says null, never 0.
+    expect(product.offers.map((offer: { packSize: number | null }) => offer.packSize)).toContain(null);
+  });
+
+  it("answers a draft, a hidden or an offerless product as not found by id too", async () => {
+    for (const id of [draftProduct, hiddenProduct, offerlessProduct]) {
+      const response = await get(`/api/v1/products/${id}`);
+      expect(response.statusCode).toBe(404);
+    }
+  });
+
   it("shows a published product with its cheapest offer, how many sellers and its stock", async () => {
     const response = await get(`/api/v1/products?category=${categoryId}&lang=en`);
     expect(response.statusCode).toBe(200);

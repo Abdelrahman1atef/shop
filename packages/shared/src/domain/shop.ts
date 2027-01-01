@@ -34,9 +34,20 @@ import { stages } from "./stages";
 export type Role = "admin" | "supplier";
 export type Category = (typeof categories)[number];
 const text = z.string().trim().min(1).max(100);
-const categoryId = z.union([
+/**
+ * A category the store holds.
+ *
+ * It was a closed set: the eight names this shop was built with, or an id it minted itself. The
+ * storefront now reads its catalogue from the API, whose categories are rows with their own ids
+ * (a slug, in the seed), so a store holding them is a store whose products name categories this
+ * file never heard of - and the whole snapshot failed to read back, which is the samples plus a
+ * "saved data is damaged" bar rather than a shop. A category is an identifier here, not a list.
+ */
+const categoryId = z.string().trim().min(1).max(60);
+/** The page a banner opens: one of the shop's own categories, or a fixed storefront page. */
+const bannerTarget = z.union([
   z.enum(categories),
-  z.templateLiteral(["cat-", z.string().uuid()]),
+  z.enum(["Packages", "Shop all", "Offers", "Best sellers", "New arrivals"]),
 ]);
 const upload = z
   .string()
@@ -48,10 +59,7 @@ export const bannerSettings = z.object({
   visible: z.boolean(),
   image: upload.optional(),
   photos: photoSetSchema.optional(),
-  target: z.union([
-    categoryId,
-    z.enum(["Packages", "Shop all", "Offers", "Best sellers", "New arrivals"]),
-  ]),
+  target: bannerTarget,
   version: z.int().positive(),
 });
 export type Banner = z.infer<typeof bannerSettings>;
@@ -67,7 +75,7 @@ export const categorySchema = z.object({
   ar: categoryLabel,
   image,
   photos: photoSetSchema.optional(),
-  template: z.enum(categories),
+  template: categoryLabel,
   listed: z.boolean(),
   version: z.int().nonnegative(),
 });
@@ -142,6 +150,15 @@ export const detailsSchema = z.object({
   stock: z.int().min(0).max(9999),
 });
 const product = detailsSchema.extend({
+  /**
+   * The shop has no photo for this listing. Additive and optional: a product the store generated
+   * always has one, and a listing read from the API carries storage keys the storefront cannot
+   * load, so it says so instead of taking a sample photo that is a different product.
+   */
+  photoMissing: z.boolean().optional(),
+  /** What the shop says about this listing, in each language it was written in. */
+  description: z.string().trim().max(4000).optional(),
+  descriptionAr: z.string().trim().max(4000).optional(),
   id: text,
   version: z.int(),
   /** When the listing was added, for "newest" ordering. Optional so stored rows still parse. */
@@ -200,6 +217,11 @@ export const supportCaseSchema = z.object({
 export type SupportCase = z.infer<typeof supportCaseSchema>;
 const order = z.object({
   id: text,
+  /**
+   * The number the buyer reads to a person on the phone, writes on a delivery note or quotes in
+   * an email. The id is a database key: it is the route, never the label.
+   */
+  number: z.string().trim().min(1).max(40).optional(),
   date: text,
   /** Independent per-supplier shipments. `stage` and `items` remain the order-level view. */
   shipments: z.array(shipmentSchema).optional(),
@@ -231,6 +253,12 @@ const order = z.object({
         name: text,
         ar: text.optional(),
         image,
+        /**
+         * The listing this line came from had no photo the storefront can load, so the line draws
+         * the same empty frame the catalogue draws instead of the sample sheet's first cell -
+         * which is a photograph of a different product.
+         */
+        photoMissing: z.boolean().optional(),
         price,
       }),
     )

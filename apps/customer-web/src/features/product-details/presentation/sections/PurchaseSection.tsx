@@ -18,6 +18,7 @@ import { PriceTag } from "@shop/shared/presentation/widgets/product/PriceTag";
 import { RatingLine } from "@shop/shared/presentation/widgets/product/RatingLine";
 import { DispatchNote } from "@shop/shared/presentation/widgets/DispatchNote";
 import { useShop } from "@shop/shared/state/use_shop";
+import { catalogSource } from "@shop/shared/state/catalog";
 import { useUiStore } from "@shop/shared/state/ui_store";
 import {
   configuredName,
@@ -85,6 +86,14 @@ export function PurchaseSection({
   const formatStock = Math.floor(Math.max(0, Math.min(stock, shelf.units)) / units);
   const quantity = Math.min(amount, limit);
   const info = productInfo(p, selected);
+  /**
+   * What the shop wrote about this listing, in the language the interface is in. The API sends
+   * both descriptions; a listing that carries only one is shown in that one rather than in
+   * nothing, because a product page that cannot describe the product is not doing its job.
+   */
+  const description = rtl
+    ? (p.descriptionAr ?? p.description)
+    : (p.description ?? p.descriptionAr);
   const rating = productRating(shop.reviews, p.id);
   const rank = categoryRank(shop.products, p);
   const category = shop.categories.find((c) => c.id === p.category);
@@ -144,7 +153,12 @@ export function PurchaseSection({
           {rating.count ? (
             <RatingLine average={rating.average} count={rating.count} size={16} />
           ) : (
-            <small className="muted">{t("No reviews yet")}</small>
+            // The API serves no reviews yet, so this store knows nothing about them. Saying
+            // "No reviews yet" would assert that nobody reviewed it, which is not what an
+            // empty read means.
+            catalogSource() === "demo" && (
+              <small className="muted">{t("No reviews yet")}</small>
+            )
           )}
           {rank && rank.rank <= 10 && category && (
             <small className="rank">
@@ -155,7 +169,11 @@ export function PurchaseSection({
             </small>
           )}
         </div>
-        {info.summary && <p className="muted">{t(info.summary)}</p>}
+        {description ? (
+          <p className="muted">{description}</p>
+        ) : (
+          info.summary && <p className="muted">{t(info.summary)}</p>
+        )}
         <PriceTag
           product={
             pack
@@ -343,6 +361,8 @@ export function PurchaseSection({
               ["Category", category ? label(category) : p.category],
               ...info.features.filter(([key]) => !Object.hasOwn(selected, key)),
               ...Object.entries(selected),
+              // The listing's own facts, as the shop recorded them.
+              ...(p.specs ?? []).map((spec): [string, string] => [spec, ""]),
             ].map(([key, value]) => (
               <div key={key + "-" + value}>
                 <dt>{t(key)}</dt>

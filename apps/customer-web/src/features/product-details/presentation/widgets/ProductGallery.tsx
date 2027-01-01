@@ -23,6 +23,7 @@ export function ProductGallery({ p, packed }: { p: Product; packed: boolean }) {
       <Photo
         image={p.image}
         photos={p.photos}
+        missing={p.photoMissing}
         sheet={index === 0 ? "studio" : index === 2 ? "macro" : "products"}
         sizes={stage ? stageSizes : rowSizes}
         priority={stage}

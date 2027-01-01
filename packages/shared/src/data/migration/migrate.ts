@@ -158,7 +158,14 @@ export function migrate(
   preview?: PreviewShape | null,
   now: () => string = () => new Date().toISOString(),
 ): Migration {
-  const suppliers = shop.suppliers?.length ? shop.suppliers : defaultSuppliers();
+  /*
+   * An absent book is a store that predates the field and gets the shop's own sellers. An empty
+   * book is a store that says it has none - the storefront reading the API's catalogue knows the
+   * sellers that catalogue names and no others - and filling that with the demo's four is how a
+   * demo seller reappears in a real store, resolving an id it happens to share and printing a
+   * name it does not own.
+   */
+  const suppliers = shop.suppliers ?? defaultSuppliers();
   const conflicts: MigrationConflict[] = [];
   const products = shop.products.map(withOffers);
 

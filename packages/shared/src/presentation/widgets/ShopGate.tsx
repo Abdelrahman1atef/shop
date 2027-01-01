@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useLocale } from "@shop/core/i18n";
 import { StatePanel } from "@shop/core/ui";
 import { failureMessageKey } from "@shop/core/result/failure";
-import { useShopScreen } from "../../state/use_shop";
+import { retryShop, useShopScreen } from "../../state/use_shop";
 
 /**
  * Renders the shop session's own loading and error case once, at the root of
@@ -32,8 +32,8 @@ export function ShopGate({ children }: { children: ReactNode }) {
           title={t("We could not open the store.")}
           detail={t(failureMessageKey(screen.failure))}
           action={{
-            label: t("Reload"),
-            onClick: () => window.location.reload(),
+            label: t("Retry"),
+            onClick: retryShop,
           }}
         />
       </div>

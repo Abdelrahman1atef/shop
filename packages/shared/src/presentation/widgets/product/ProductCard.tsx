@@ -95,7 +95,7 @@ export function ProductCard({
         }}
       >
         <span className="picture">
-          <Photo image={p.image} photos={p.photos} />
+          <Photo image={p.image} photos={p.photos} missing={p.photoMissing} />
         </span>
         <small>
           <bdi>{p.brand}</bdi>

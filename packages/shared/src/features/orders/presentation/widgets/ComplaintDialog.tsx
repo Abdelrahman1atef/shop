@@ -40,7 +40,7 @@ export function ComplaintDialog({
         }}
       >
         <p className="muted">
-          {t("Order")} #{order.id}
+          {t("Order")} #{order.number ?? order.id}
         </p>
         <label className="stack">
           <span>{t("What went wrong?")}</span>

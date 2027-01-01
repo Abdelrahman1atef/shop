@@ -31,6 +31,8 @@ type ShopStore = {
  * session stays loading instead.
  */
 function current(): ShopScreen {
+  const problem = storage.failure();
+  if (problem) return { status: "error", failure: problem };
   return storage.ready()
     ? { status: "success", shop: storage.snapshot() }
     : { status: "loading" };

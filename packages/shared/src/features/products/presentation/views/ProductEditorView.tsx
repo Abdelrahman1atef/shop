@@ -12,6 +12,7 @@ import {
 } from "../../../../domain/shop";
 import { Dialog } from "../../../../presentation/widgets/AppDialog";
 import { useLocale } from "@shop/core/i18n";
+import type { Category } from "@shop/shared/domain/shop";
 import { useShop } from "../../../../state/use_shop";
 import type { PhotoSet } from "@shop/core/validation/image";
 
@@ -87,10 +88,12 @@ export function ProductEditorView({
   const rows =
     drafts[category] ??
     optionsFor({
-      category: template,
+      // The editor's template list is the shop's own eight names; a product the API supplied
+      // carries its category id, which is not one of them, and falls back to the same editor.
+      category: template as Category,
       name,
       optionGroups: p?.category === category ? optionsFor(p) : undefined,
-    }).map((g) => draft(g, template));
+    }).map((g) => draft(g, template as Category));
   const groups = optionGroupsSchema.safeParse(rows.map(parseDraft));
   const packs = watch("packs");
   const packValid =
@@ -358,7 +361,7 @@ export function ProductEditorView({
           )}
           {!pricing && (
             <OptionEditor
-              category={template}
+              category={template as Category}
               categoryName={label(selected)}
               rows={rows}
               onChange={(rows) => setDrafts({ ...drafts, [category]: rows })}

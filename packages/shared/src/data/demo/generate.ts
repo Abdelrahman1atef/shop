@@ -679,13 +679,19 @@ export function demoShop(options: DemoOptions = {}): Shop {
   const categories = sampleCategories();
   const catalogue = demoCatalogue();
   const capacity = {} as Record<Category, number>;
-  for (const category of categories) capacity[category.template] = 0;
-  for (const row of catalogue) capacity[row.category] += 1;
+  for (const category of categories) capacity[category.template as Category] = 0;
+  // The blueprint's own rows are keyed by the eight names this generator was written with; a
+  // store that holds other categories is a store the API filled, and this generator never runs
+  // against it.
+  for (const row of catalogue) {
+    const key = row.category as Category;
+    capacity[key] = (capacity[key] ?? 0) + 1;
+  }
   const count = allocate(total, capacity);
   const drafts: Draft[] = [];
   for (const category of categories) {
     const pool = shuffle(rng, catalogue.filter((row) => row.category === category.template));
-    for (const base of pool.slice(0, count[category.template])) {
+    for (const base of pool.slice(0, count[category.template as Category] ?? 0)) {
       drafts.push(draftFrom(base, rng));
     }
   }

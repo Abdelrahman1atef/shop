@@ -12,7 +12,8 @@ import { beforeCutoff } from "@shop/shared/domain/dispatch";
 import { useNow } from "@shop/shared/presentation/use_now";
 import { useShop } from "@shop/shared/state/use_shop";
 import { supplierById } from "@shop/shared/domain/suppliers";
-import { useCategories } from "@shop/shared/state/categories";
+import { useCategories } from "@shop/shared/state/use_categories";
+import { catalogSource } from "@shop/shared/state/catalog";
 import { filtersActive, useCatalogStore } from "../../state/catalog_store";
 import { useCatalogFacets } from "../../state/use_catalog_facets";
 
@@ -140,6 +141,22 @@ export function CatalogToolbarSection({
             .map((product) => product.brand),
         ),
       ].sort((a, b) => a.localeCompare(b));
+  /**
+   * What the headings count: the options that narrow this result.
+   *
+   * They used to count every option the catalogue has, including the ones with nothing behind
+   * them, so a filtered panel read "Brand (6)" over four rows whose counts summed to five - three
+   * numbers in one group and no way to reconcile them. The list still keeps every option, dimmed
+   * and inert, so the panel does not move under a finger; the heading now says how many of them
+   * are a choice here, and the number beside each row stays what it always was, the products
+   * behind that option.
+   */
+  const liveBrands = facets
+    ? brands.filter((brand) => (brandCounts.get(brand) ?? 0) > 0).length
+    : brands.length;
+  const liveCategories = facets
+    ? orderedCategories.filter((category) => (categoryCounts.get(category.id) ?? 0) > 0).length
+    : orderedCategories.length;
   const shownBrands = allBrands ? brands : brands.slice(0, brandsAtRest);
   const active = filtersActive(filters);
   const crossed =
@@ -256,7 +273,7 @@ export function CatalogToolbarSection({
             </p>
           )}
           {showCategory && (
-            <Facet title={t("Category")} count={categories.length}>
+            <Facet title={t("Category")} count={liveCategories}>
               <div role="radiogroup" aria-label={t("Category")}>
                 <button
                   type="button"
@@ -288,7 +305,7 @@ export function CatalogToolbarSection({
               </div>
             </Facet>
           )}
-          <Facet title={t("Brand")} count={brands.length}>
+          <Facet title={t("Brand")} count={liveBrands}>
             <div role="radiogroup" aria-label={t("Brand")}>
               <button
                 type="button"
@@ -455,6 +472,10 @@ export function CatalogToolbarSection({
               </p>
             )}
           </Facet>
+          {/* The API takes a category, a search, a brand and a price range. It answers neither
+              "arrives tomorrow" nor "in stock only", so the panel does not offer a control that
+              would narrow nothing and claim to have narrowed something. */}
+          {catalogSource() === "demo" && (
           <Facet title={t("Delivery")}>
             <Checkbox
               label={t("Get it tomorrow")}
@@ -470,6 +491,8 @@ export function CatalogToolbarSection({
               </small>
             </p>
           </Facet>
+          )}
+          {catalogSource() === "demo" && (
           <Facet title={t("Availability")}>
             <Checkbox
               label={t("In stock only")}
@@ -477,6 +500,7 @@ export function CatalogToolbarSection({
               onChange={(checked) => setFilter("inStock", checked)}
             />
           </Facet>
+          )}
         </div>
       )}
     </>

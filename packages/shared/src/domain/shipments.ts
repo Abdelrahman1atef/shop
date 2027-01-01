@@ -43,6 +43,13 @@ export type ShipmentItem = z.infer<typeof shipmentItemSchema>;
 
 export const shipmentSchema = z.object({
   supplier: supplierId,
+  /**
+   * The seller's own names, as the catalogue sent them with this order. A storefront reading the
+   * API holds no supplier book of its own, so without these the shipment heading printed the id
+   * the order happens to key on - `kelancare-supply` where a buyer reads a name.
+   */
+  supplierName: z.string().trim().min(1).max(80).optional(),
+  supplierAr: z.string().trim().min(1).max(80).optional(),
   stage: z.enum(stages),
   deliveryFee: z.int().nonnegative(),
   /**

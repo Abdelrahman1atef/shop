@@ -99,6 +99,36 @@ export type Action =
   | { type: "review"; role: Role; target: Version; approve: boolean; note?: string }
   | { type: "visibility"; role: Role; target: Version }
   | { type: "setting"; role: Role; key: keyof Shop["settings"]; value: boolean }
+  | {
+    /**
+     * Replaces the catalogue with the one the API serves. The store's own product list is the
+     * single notion of "the catalogue" - cart, favourites, lists, reorder and checkout all
+     * resolve against it - so a storefront reading the API puts the API's listings here rather
+     * than standing a second catalogue beside it.
+     */
+    type: "catalogue";
+    products: Product[];
+    categories?: Shop["categories"];
+    /** The sellers the catalogue names, so the book is the API's and never the demo's. */
+    suppliers?: Shop["suppliers"];
+  }
+  | {
+    /**
+     * Empties the cart after an order has been placed. The demo store's own checkout command
+     * empties it as part of writing the order; an order placed on the API needs the same step
+     * asked for on its own.
+     */
+    type: "cartClear";
+  }
+  | {
+    /**
+     * The sellers a product read named, with their terms. Merged by id: a grid card knows the
+     * seller's name and a product page knows its preparation time and return window, so the book
+     * fills in as the buyer reads rather than being guessed once at boot.
+     */
+    type: "suppliers";
+    rows: Shop["suppliers"];
+  }
   | { type: "favorite"; id: string }
   | { type: "follow"; supplier: string }
   | { type: "view"; id: string }
@@ -1011,6 +1041,54 @@ export function apply(current: Shop, action: Action): Shop {
       syncPrimaryOffer(p);
       break;
     }
+    case "cartClear": {
+      state.cart = [];
+      break;
+    }
+    case "suppliers": {
+      const book = new Map((state.suppliers ?? []).map((row) => [row.id, row]));
+      for (const row of action.rows ?? []) book.set(row.id, row);
+      state.suppliers = [...book.values()];
+      break;
+    }
+    case "catalogue": {
+      state.products = action.products;
+      if (action.categories && action.categories.length) state.categories = action.categories;
+      // A line, a favourite or a view whose listing this catalogue does not carry cannot
+      // survive the schema's own rule, so it goes with the catalogue it belonged to.
+      const listings = new Set([
+        ...state.products.map((product) => product.id),
+        ...(state.bundles ?? []).map((bundle) => bundle.id),
+      ]);
+      state.cart = state.cart.filter((line) => listings.has(line.id));
+      state.saved = state.saved.filter((id) => listings.has(id));
+      state.recentlyViewed = (state.recentlyViewed ?? []).filter((id) => listings.has(id));
+      /*
+       * The rest of the store's own record is reconciled by the same rule, because the schema
+       * checks the parts against each other: a bundle of offers this catalogue does not carry, a
+       * list of listings that no longer exist, an order or a review of one, and an offer from a
+       * seller the store cannot name all leave a snapshot that will not read back - and a
+       * snapshot that will not read back is the samples plus a "damaged" bar, not a store.
+       */
+      state.lists = (state.lists ?? []).map((list) => ({
+        ...list,
+        items: list.items.filter((item) => listings.has(item.id)),
+      }));
+      // An order and a review are about a line that was bought, and the line names a listing: one
+      // whose listing this catalogue does not carry cannot be opened, so it goes with it.
+      state.orders = state.orders.filter((order) =>
+        order.items.every((item) => listings.has(item.id)),
+      );
+      state.reviews = (state.reviews ?? []).filter((review) => listings.has(review.productId));
+      state.bundles = [];
+      /*
+       * The book is the catalogue's own sellers, not the demo's: an offer from a seller the
+       * store cannot name fails the snapshot's own check, and the demo's four sellers are
+       * strangers to a catalogue the API supplied.
+       */
+      state.suppliers = action.suppliers ?? [];
+      break;
+    }
     case "favorite":
       check(
         products.some((p) => p.id === action.id && p.status === "Published"),
@@ -1160,9 +1238,18 @@ export function apply(current: Shop, action: Action): Shop {
       }
       const p = products.find((p) => p.id === action.id);
       const value = action.value;
-      const offer =
-        p?.offers?.find((candidate) => candidate.id === action.offerId) ??
-        p?.offers?.[0];
+      /*
+       * The offer the caller named, or nothing. It used to fall back to the product's first
+       * offer, which turned a stale or foreign offer id into an accepted line for a different
+       * listing - the cart then held something the buyer never chose, priced by the product and
+       * refused by the server as "the total changed". A refused add is a bug report; an accepted
+       * wrong line is a wrong order.
+       */
+      const offer = p?.offers?.find((candidate) => candidate.id === action.offerId);
+      check(
+        !action.offerId || !!offer,
+        "This item changed. Please reopen it.",
+      );
       const options = action.options ?? (p ? defaults(p) : {});
       const size = action.packSize ?? 1;
       // When the caller names an offer the offer is part of the line key, so the same product

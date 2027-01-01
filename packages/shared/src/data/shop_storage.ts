@@ -1,4 +1,5 @@
 import { shopSchema, type Shop } from "../domain/shop";
+import { failure, type Failure } from "@shop/core/result/failure";
 import { apply, ShopError, type Action } from "./shop_commands";
 import { migrate, type MigrationReport } from "./migration/migrate";
 import { samplePages } from "./pages";
@@ -24,6 +25,10 @@ let warning = "";
 /** Set when a stored payload could not be read, so the admin can see the copy was kept. */
 let damaged: "kept" | "lost" | null = null;
 let report: MigrationReport | null = null;
+/** Set when the catalogue could not be read at boot, so the store says so instead of showing samples. */
+let problem: Failure | null = null;
+/** What the boot asks the store to run again when the person presses retry. */
+let retryHook: (() => void) | null = null;
 
 /** The preview's own snapshot, read as plain JSON so the store never imports that feature. */
 function previewSnapshot() {
@@ -156,10 +161,39 @@ async function loadRaw(raw: string) {
      * survive the parse. A cart line whose product is gone cannot survive it, so those lines go
      * with the catalogue they belonged to; everything else about the store is untouched.
      */
-    if (Array.isArray(data.products) && data.products.length === 0) {
-      data.cart = [];
-      if (Array.isArray(data.bundles)) data.bundles = [];
-      if (Array.isArray(data.recentlyViewed)) data.recentlyViewed = [];
+    if (Array.isArray(data.products)) {
+      /*
+       * The schema requires every cart line, saved product and recently-viewed entry to name
+       * something the store still holds, so anything the catalogue no longer carries goes with
+       * it. That is what a catalogue replaced by the API's looks like on a browser that was
+       * holding the demo one: the products are gone, and a cart line pointing at one would throw
+       * on the first write instead of loading.
+       */
+      const listings = new Set<string>(data.products.map((p: { id: string }) => p.id));
+      for (const bundle of Array.isArray(data.bundles) ? data.bundles : [])
+        listings.add(bundle.id);
+      if (Array.isArray(data.cart))
+        data.cart = data.cart.filter((line: { id: string }) => listings.has(line.id));
+      if (Array.isArray(data.saved))
+        data.saved = data.saved.filter((id: string) => listings.has(id));
+      if (Array.isArray(data.recentlyViewed))
+        data.recentlyViewed = data.recentlyViewed.filter((id: string) => listings.has(id));
+      if (data.products.length === 0 && Array.isArray(data.bundles)) data.bundles = [];
+      /*
+       * The schema also checks that every offer names a seller the store has a record of, and
+       * that a bundle is made of offers the catalogue holds. A record whose products were
+       * replaced by the API's while its supplier book and bundles stayed the demo's fails on
+       * exactly that - which is how a first load in API mode ended up as the samples plus a
+       * "damaged" bar. Both go with the catalogue they belonged to.
+       */
+      const registered = new Set(
+        (Array.isArray(data.suppliers) ? data.suppliers : []).map((row: { id: string }) => row.id),
+      );
+      const strangers = data.products.some((p: { offers?: { supplier: string }[] }) =>
+        (p.offers ?? []).some((offer) => !registered.has(offer.supplier)),
+      );
+      if (strangers) data.suppliers = [];
+      if (Array.isArray(data.bundles) && strangers) data.bundles = [];
     }
     /*
      * Banners are the store's own artwork. A store that has none keeps the shell it is drawn in
@@ -177,7 +211,13 @@ async function loadRaw(raw: string) {
     );
     last = raw;
     warning = "";
-  } catch {
+  } catch (error) {
+    /*
+     * A payload the store cannot read is replaced by the samples. That used to happen in
+     * silence, which is how a first load in API mode spent an evening looking like a data
+     * problem nobody could see: the bar said "damaged" and nothing said what failed.
+     */
+    console.warn("[store] the saved snapshot could not be read; the samples are showing", error);
     await keepBroken(raw);
     return;
   }
@@ -235,6 +275,25 @@ export const store = {
    * replaced by the catalogue.
    */
   ready: () => ready && !demoInstalling(),
+  /**
+   * The store could not open: the catalogue it reads from the API did not answer. Reported as
+   * the session's own error, so the gate shows the store's unavailable copy with a retry rather
+   * than a catalogue of samples that are not real.
+   */
+  fail: (message: string) => {
+    problem = failure("unavailable", message);
+    emit();
+  },
+  failure: () => problem,
+  /** The retry the error state offers: clear the failure and run the boot again. */
+  onRetry: (fn: () => void) => {
+    retryHook = fn;
+  },
+  retry: () => {
+    problem = null;
+    emit();
+    retryHook?.();
+  },
   /** Asks every listener to read the session again, for a state that changed outside the store. */
   refresh: () => emit(),
   warning: () => warning,

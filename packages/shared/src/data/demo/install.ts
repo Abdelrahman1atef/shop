@@ -32,6 +32,58 @@ export function demoShopJson(options: DemoOptions = {}): string {
   return cached;
 }
 
+/**
+ * The catalogue the payload is born with, when the storefront reads the API.
+ *
+ * The demo dataset is a development fixture, not data a buyer should ever see, so in API mode
+ * the generated products and categories never reach storage at all: the scaffold (pages,
+ * banners, home composition, zones, settings, suppliers) is written with the API's catalogue in
+ * the two fields the catalogue lives in. A browser that already holds a demo snapshot is
+ * cleaned up by the replacement the boot sends, which is the same rule applied to a store that
+ * predates it.
+ */
+function withCatalogue(
+  json: string,
+  catalogue?: { products: unknown[]; categories: unknown[]; suppliers?: unknown[] },
+): string {
+  if (!catalogue) return json;
+  const shop = JSON.parse(json) as Record<string, unknown>;
+  const products = catalogue.products as { id: string }[];
+  shop.products = catalogue.products;
+  if (catalogue.categories.length) shop.categories = catalogue.categories;
+
+  /**
+   * The rest of the scaffold was built against the demo catalogue, and the store checks that the
+   * parts agree: a cart line for a product the shop no longer holds, a bundle of demo offers, or
+   * an offer from a seller the shop does not know all fail the whole snapshot, and a failed
+   * snapshot is not a store with a hole in it - it is the samples plus a "saved data is damaged"
+   * bar. That is what a first load in API mode used to get: the products were the API's and the
+   * cart, the orders, the reviews and the sellers were still the demo's, so nothing read back.
+   *
+   * In API mode the buyer's own history belongs to the API, so the scaffold carries none of it:
+   * the cart keeps only what the catalogue can still resolve, and the lists, orders, reviews,
+   * bundles and addresses of the demo customer are not written at all. The sellers are the
+   * offers' own ids, so the demo's supplier book would be a book of strangers.
+   */
+  const ids = new Set(products.map((product) => product.id));
+  shop.cart = ((shop.cart as { id: string }[] | undefined) ?? []).filter((line) => ids.has(line.id));
+  shop.saved = ((shop.saved as string[] | undefined) ?? []).filter((id) => ids.has(id));
+  shop.recentlyViewed = ((shop.recentlyViewed as string[] | undefined) ?? []).filter((id) =>
+    ids.has(id),
+  );
+  shop.lists = [];
+  shop.orders = [];
+  shop.reviews = [];
+  shop.bundles = [];
+  shop.addresses = [];
+  shop.customers = [];
+  delete shop.delivery;
+  // The book is the sellers the catalogue names - never the demo's four, which are strangers to
+  // a catalogue the API supplied and would fail the snapshot's own check.
+  shop.suppliers = catalogue.suppliers ?? [];
+  return JSON.stringify(shop);
+}
+
 function mark(products: number) {
   try {
     localStorage.setItem(demoDatasetMarker, String(products));
@@ -95,7 +147,10 @@ function marker(): { value: string | null; usable: boolean } {
  * falls back to localStorage, where two copies have to fit, so the size steps down a ladder.
  */
 export async function writeDemoSnapshot(
-  options: DemoOptions & { force?: boolean } = {},
+  options: DemoOptions & {
+    force?: boolean;
+    catalogue?: { products: unknown[]; categories: unknown[]; suppliers?: unknown[] };
+  } = {},
 ): Promise<InstallResult> {
   const requested = options.products ?? DEMO_PRODUCTS;
   const installed = marker();
@@ -115,7 +170,7 @@ export async function writeDemoSnapshot(
   }
 
   if (hasIndexedDb()) {
-    const json = demoShopJson({ ...options, products: requested });
+    const json = withCatalogue(demoShopJson({ ...options, products: requested }), options.catalogue);
     try {
       await writeSnapshot(snapshotKey, json);
       mark(requested);
@@ -136,7 +191,7 @@ export async function writeDemoSnapshot(
     return { installed: false, reason: "no-storage", storage: "none", products: requested, characters: 0 };
   }
   for (const products of options.products ? [options.products] : LADDER) {
-    const json = demoShopJson({ ...options, products });
+    const json = withCatalogue(demoShopJson({ ...options, products }), options.catalogue);
     if (!fitsTwice(json)) continue;
     try {
       localStorage.setItem(shopStorageKey, json);
@@ -154,7 +209,10 @@ export async function writeDemoSnapshot(
 
 /** The installer the app boots with: skipped in tests, where the fixtures are their own. */
 export async function installDemoSeed(
-  options: DemoOptions & { force?: boolean } = {},
+  options: DemoOptions & {
+    force?: boolean;
+    catalogue?: { products: unknown[]; categories: unknown[]; suppliers?: unknown[] };
+  } = {},
 ): Promise<InstallResult> {
   if (import.meta.env.MODE === "test") {
     return {

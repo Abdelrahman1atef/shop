@@ -22,13 +22,13 @@ export function OrderItems({
           className="line"
           key={lineKey(item.id, item.options, item.packSize)}
         >
-          <Photo image={item.image} />
+          <Photo image={item.image} missing={item.photoMissing} />
           <span>
             <bdi>{label(item)}</bdi> × {number(item.quantity)}
             <LineOptions options={item.options} packSize={item.packSize} />
             {detail && (
               <small>
-                <bdi>{item.id}</bdi> · <bdi>{money(item.price)}</bdi>{" "}
+                <bdi>{money(item.price)}</bdi>{" "}
                 {t(item.packSize ? "per pack" : "per unit")}
               </small>
             )}

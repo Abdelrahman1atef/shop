@@ -59,6 +59,14 @@ export const productCardSchema = z.object({
   inStock: z.boolean(),
   imageKey: z.string().nullable(),
   addedAt: z.iso.datetime(),
+  /**
+   * The offer the card's price comes from: the cheapest published listing with stock, or the
+   * cheapest published one when none has stock. A card that can add to the cart has to name the
+   * listing it adds, and a card that cannot is the only one that leaves these null.
+   */
+  offerId: z.string().min(1).nullable(),
+  offerSupplierId: z.string().min(1).nullable(),
+  offerStock: z.number().int().nonnegative(),
 });
 export type ProductCard = z.infer<typeof productCardSchema>;
 

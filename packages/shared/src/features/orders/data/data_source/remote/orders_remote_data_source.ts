@@ -1,21 +1,45 @@
-import { z } from "zod";
+import { orderListSchema, orderSchema } from "@shop/contract/orders";
+import { createApiConsumer } from "@shop/core/http/client";
 import type { ApiConsumer } from "@shop/core/http/api_consumer";
+import type { Order } from "../../../../../domain/shop";
 import type { OrdersDataSource, OrdersPage } from "../orders_data_source";
 import type { OrderList } from "../../model/responses/orders";
-import { ordersEndpoints } from "./endpoints";
+import { orderFromApi } from "./order_mapping";
 
-/** Network implementation of the orders contract; unused in this build. */
+/**
+ * The buyer's orders, from the API.
+ *
+ * The confirmation screen and the order history are views of the order the shop actually holds,
+ * read through the same session that placed it - so a refresh, a back button or a link all land
+ * on the same state, and a buyer who closed the tab has not lost the number they need.
+ */
 export class OrdersRemoteDataSource implements OrdersDataSource {
-  constructor(private readonly api: ApiConsumer) {}
+  private readonly api: ApiConsumer;
 
-  list(page: OrdersPage = {}): OrderList {
-    void page;
-    void this.api.get(ordersEndpoints.list, z.unknown());
-    throw new Error("Orders API is not configured in this build.");
+  constructor(api?: ApiConsumer) {
+    this.api = api ?? createApiConsumer();
   }
 
-  order(id: string) {
-    void this.api.get(ordersEndpoints.order(id), z.unknown());
-    return undefined;
+  async list(page: OrdersPage = {}): Promise<OrderList> {
+    const query = new URLSearchParams();
+    const limit = page.limit ?? 24;
+    query.set("perPage", String(limit));
+    if (page.offset) query.set("page", String(Math.floor(page.offset / limit) + 1));
+    const answer = await this.api.get(`/orders?${query.toString()}`, orderListSchema);
+    if (answer.isErr()) throw new Error(answer.error.message);
+    return {
+      orders: answer.value.orders.map(orderFromApi),
+      total: answer.value.total,
+    };
+  }
+
+  /** One order, or nothing: the API answers an order that is not this buyer's as not found. */
+  async order(id: string): Promise<Order | undefined> {
+    const answer = await this.api.get(
+      `/orders/${encodeURIComponent(id)}`,
+      orderSchema,
+    );
+    if (answer.isErr()) return undefined;
+    return orderFromApi(answer.value);
   }
 }

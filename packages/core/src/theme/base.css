@@ -216,6 +216,15 @@ a[aria-label],
   background-position: center;
   background-size: cover;
 }
+/* A listing the shop has no photo for. The box is the same box - the aspect ratio and the
+   width come from `.photo` above - so a grid of these reads as the real grid with its photos
+   missing rather than a different layout. Nothing is drawn inside it: a mark or an icon would
+   read as the product. */
+.photo-empty {
+  background: var(--soft);
+  box-shadow: inset 0 0 0 1px var(--border);
+  mix-blend-mode: normal;
+}
 .photo-loading::before {
   content: "";
   position: absolute;
@@ -224,7 +233,16 @@ a[aria-label],
     no-repeat;
   opacity: 0.5;
 }
-[data-theme="dark"] .photo-loading::before {
+[data-theme="dark"] /* A listing the shop has no photo for. The box is the same box - the aspect ratio and the
+   width come from `.photo` above - so a grid of these reads as the real grid with its photos
+   missing rather than a different layout. Nothing is drawn inside it: a mark or an icon would
+   read as the product. */
+.photo-empty {
+  background: var(--soft);
+  box-shadow: inset 0 0 0 1px var(--border);
+  mix-blend-mode: normal;
+}
+.photo-loading::before {
   background-image: url("/brand/kelancare-mark-white.svg");
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -233,7 +251,16 @@ a[aria-label],
       opacity: 0.24;
     }
   }
-  .photo-loading::before {
+  /* A listing the shop has no photo for. The box is the same box - the aspect ratio and the
+   width come from `.photo` above - so a grid of these reads as the real grid with its photos
+   missing rather than a different layout. Nothing is drawn inside it: a mark or an icon would
+   read as the product. */
+.photo-empty {
+  background: var(--soft);
+  box-shadow: inset 0 0 0 1px var(--border);
+  mix-blend-mode: normal;
+}
+.photo-loading::before {
     animation: photo-pulse 1s ease-in-out infinite alternate;
   }
 }

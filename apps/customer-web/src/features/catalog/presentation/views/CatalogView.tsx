@@ -4,6 +4,8 @@ import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useLocale } from "@shop/core/i18n";
 import { Button, Select, SkeletonCards, SkeletonGroup } from "@shop/core/ui";
 import { useShop } from "@shop/shared/state/use_shop";
+import { useCategories } from "@shop/shared/state/use_categories";
+import { catalogSource } from "@shop/shared/state/catalog";
 import { ScreenState } from "@shop/shared/presentation/widgets/ScreenState";
 import {
   defaultSort,
@@ -31,14 +33,24 @@ import "../styles/catalog.css";
 
 function useKnownScope(fixed?: CatalogScope): CatalogScope | undefined {
   const { collection } = useParams();
+  const { language } = useLocale();
+  // A category the navigation offers is one this route knows: the list comes from the API, so
+  // resolving the scope against the demo store's own ids would drop every API category to the
+  // "Home" fallback and show the whole catalogue under the wrong heading.
+  const { categories, from } = useCategories(language);
   const { shop } = useShop();
   return useMemo(() => {
     if (fixed) return fixed;
     const name = decodeURIComponent(collection ?? "");
-    if (shop.categories.some((c) => c.id === name)) return name as CatalogScope;
+    // The API's list counts only when the API answered; otherwise the store's own list is the
+    // one that is live, and a category it has just dropped must stop being a route.
+    const known =
+      shop.categories.some((c) => c.id === name) ||
+      (from === "api" && categories.some((c) => c.id === name));
+    if (known) return name as CatalogScope;
     if (isCollection(name) || name === "Wishlist") return name as CatalogScope;
     return undefined;
-  }, [fixed, collection, shop.categories]);
+  }, [fixed, collection, categories, from, shop.categories]);
 }
 
 export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
@@ -175,10 +187,13 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
               icon={<ArrowUpDown size={16} aria-hidden />}
               value={sort}
               onChange={(value) => setSort(value as SortOrder)}
-              options={sortOrders.map((option) => ({
-                value: option,
-                label: t(option),
-              }))}
+              options={sortOrders
+                // The API ranks by newest, price or name and carries no sales figure, so an
+                // order labelled "Best selling" would be a label doing nothing its words say.
+                .filter(
+                  (option) => option !== "Best selling" || catalogSource() === "demo",
+                )
+                .map((option) => ({ value: option, label: t(option) }))}
             />
           </div>
           )}

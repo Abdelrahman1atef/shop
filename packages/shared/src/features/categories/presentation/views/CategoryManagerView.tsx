@@ -5,6 +5,7 @@ import {
   categories,
   categorySchema,
   type CatalogCategory,
+  type Category,
   type Role,
 } from "../../../../domain/shop";
 import { templates } from "../../../../domain/options";
@@ -93,7 +94,7 @@ function CategoryEditor({
         </label>
         <div className="template-example">
           <div className="inline">
-            {templates[draft.template].map((group) => (
+            {(templates[draft.template as Category] ?? []).map((group) => (
               <span className="pill" key={group.name}>
                 {t(group.name)}
               </span>
@@ -253,7 +254,7 @@ export function CategoryManagerView({ role }: { role: Role }) {
                   </small>
                 </div>
                 <div className="inline category-presets">
-                  {templates[c.template].map((g) => (
+                  {(templates[c.template as Category] ?? []).map((g) => (
                     <span key={g.name}>{t(g.name)}</span>
                   ))}
                 </div>

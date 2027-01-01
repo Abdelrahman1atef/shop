@@ -2,6 +2,7 @@ import { useLocale } from "@shop/core/i18n";
 import type { Shop } from "../domain/shop";
 import type { Action } from "../data/shop_commands";
 import { useShopStore, type ShopScreen } from "./shop_store";
+import { store } from "../data/shop_storage";
 
 export type ShopSession = {
   shop: Shop;
@@ -84,4 +85,12 @@ export function useMigrationConflicts() {
  */
 export function useDamagedSnapshot() {
   return useShopStore((state) => state.damaged);
+}
+
+/**
+ * The retry a store that could not open offers. It runs the boot again rather than reloading the
+ * page, so an API blip costs a request instead of a lost screen.
+ */
+export function retryShop(): void {
+  store.retry();
 }

@@ -6,6 +6,7 @@ import {
 import type { Product } from "@shop/shared/domain/shop";
 import { Stars, ratingText } from "@shop/shared/presentation/widgets/product/RatingLine";
 import { useShop } from "@shop/shared/state/use_shop";
+import { catalogSource } from "@shop/shared/state/catalog";
 import "../styles/details.css";
 
 /**
@@ -19,6 +20,10 @@ import "../styles/details.css";
 export function ReviewsSection({ product }: { product: Product }) {
   const { shop } = useShop();
   const { t, number, date, locale } = useLocale();
+  // The catalogue API serves no reviews, so in API mode this store knows nothing about them.
+  // An empty section here would tell a buyer that nobody reviewed the product, which is a
+  // claim the data does not support.
+  if (catalogSource() === "api") return null;
   const reviews = productReviews(shop.reviews, product.id);
   const rating = productRating(shop.reviews, product.id);
   return (

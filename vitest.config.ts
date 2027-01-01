@@ -14,5 +14,11 @@ export default defineConfig({
     maxWorkers: 2,
     testTimeout: 20000,
     setupFiles: ["tests/setup.ts"],
+    /**
+     * The screens are exercised against the demo store, which is the dataset the suite was
+     * written on: the storefront reads the API in a browser, and a test that wants that read
+     * installs its own transport instead of reaching the network.
+     */
+    env: { VITE_CATALOG_SOURCE: "demo" },
   },
 });

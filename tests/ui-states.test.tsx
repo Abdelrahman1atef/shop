@@ -298,7 +298,10 @@ describe("UI-STATES ShopGate", () => {
       "Local storage unavailable. Changes are temporary.",
     );
     expect(panel.textContent).not.toContain("QuotaExceededError");
-    expect(screen.getByRole("button", { name: "Reload" })).toBeTruthy();
+    // The panel retries the boot in place rather than reloading the page: in API mode the
+    // failure it reports is usually a catalogue read that never answered, and a reload would
+    // throw away a store that is otherwise fine.
+    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
     expect(screen.queryByText(/\d+ products/)).toBeNull();
   });
 });
@@ -326,6 +329,7 @@ describe("UI-STATES AppErrorBoundary", () => {
     expect(screen.getByRole("alert").textContent).toContain(
       "Something went wrong.",
     );
+    // The boundary prints the label it was given, not one of its own.
     expect(screen.getByRole("button", { name: "Reload" })).toBeTruthy();
     const lines = spy.mock.calls.map((call) => String(call[0]));
     expect(

@@ -106,11 +106,22 @@ export function OrderShipmentsSection({
       )}
       {shipments.map((shipment, index) => {
         const supplier = supplierById(suppliers, shipment.supplier);
+        // The name the order carries is the seller's own; the book is the fallback for an order
+        // that predates it, and the id is the last resort rather than the label.
+        const seller =
+          shipment.supplierName || shipment.supplierAr
+            ? label({
+                name: shipment.supplierName ?? shipment.supplier,
+                ar: shipment.supplierAr,
+              })
+            : supplier
+              ? label(supplier)
+              : shipment.supplier;
         const leaves = shipsOn(order.date, supplier);
         return (
           <article className="shipment stack" key={shipment.supplier + index}>
             <div className="between">
-              <strong>{supplier ? label(supplier) : shipment.supplier}</strong>
+              <strong>{seller}</strong>
               <span className={"pill " + shipment.stage}>
                 {t(shipment.stage)}
               </span>
@@ -147,7 +158,14 @@ export function OrderShipmentsSection({
                   <span>
                     <bdi>{label(item)}</bdi> × {number(item.quantity)}
                     <small>
-                      <bdi>{item.sku}</bdi> · <bdi>{money(item.price)}</bdi>
+                      {/* A SKU is a fact; the offer id is a key. The API's offer rows carry no
+                          SKU, so the mapper put the id there - never print it as one. */}
+                      {item.sku && item.sku !== item.offerId && (
+                        <>
+                          <bdi>{item.sku}</bdi> ·{" "}
+                        </>
+                      )}
+                      <bdi>{money(item.price)}</bdi>
                     </small>
                     {!manage && open && (
                       <button

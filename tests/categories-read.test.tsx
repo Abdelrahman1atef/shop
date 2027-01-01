@@ -7,8 +7,8 @@ import { forgetReads } from "@shop/core/query/read";
 import {
   fetchCategories,
   setCategoriesTransport,
-  useCategories,
 } from "@shop/shared/state/categories";
+import { useCategories } from "@shop/shared/state/use_categories";
 
 /**
  * F2.1, the screen half: the catalogue's filter list is the API's categories, and the store's own
