@@ -89,9 +89,10 @@ export function productFromCard(card: ProductCard): Product {
     ar: card.nameAr,
     brand: card.brand,
     category: card.categoryId,
-    // The screens draw an index into the local photo sheet; the API's storage key is not a URL
-    // the storefront can load yet, so a card takes the placeholder slot the screens already draw.
+    // The API's storage key is not a URL the storefront can load, so the listing says it has no
+    // photo and the screens draw an empty frame rather than a sample sheet's first cell.
     image: 0,
+    photoMissing: true,
     price: Math.max(1, card.priceFrom),
     stock: card.inStock ? Math.max(1, card.offerStock || UNKNOWN_SHELF) : 0,
     offers: offer ? [offer] : [],
@@ -126,6 +127,7 @@ export function productFromView(view: ProductView): Product {
     brand: view.brand,
     category: view.categoryId,
     image: 0,
+    photoMissing: true,
     price: view.priceFrom ?? 1,
     stock: Math.min(shelf, 9999),
     offers,

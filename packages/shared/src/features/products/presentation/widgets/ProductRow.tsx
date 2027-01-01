@@ -42,7 +42,7 @@ export function ProductRow({
   return (
     <div className="record">
       <div className="inline item">
-        <Photo image={p.image} photos={p.photos} sizes="96px" />
+        <Photo image={p.image} photos={p.photos} sizes="96px" missing={p.photoMissing} />
         <div>
           <strong>
             <bdi>{label(p)}</bdi>

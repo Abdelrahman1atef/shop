@@ -142,6 +142,12 @@ export const detailsSchema = z.object({
   stock: z.int().min(0).max(9999),
 });
 const product = detailsSchema.extend({
+  /**
+   * The shop has no photo for this listing. Additive and optional: a product the store generated
+   * always has one, and a listing read from the API carries storage keys the storefront cannot
+   * load, so it says so instead of taking a sample photo that is a different product.
+   */
+  photoMissing: z.boolean().optional(),
   id: text,
   version: z.int(),
   /** When the listing was added, for "newest" ordering. Optional so stored rows still parse. */
