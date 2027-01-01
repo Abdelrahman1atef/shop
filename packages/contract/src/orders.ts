@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { piastres, positivePiastres } from "./money.js";
-import { selectionSchema } from "./cart.js";
+import { cartLineInputSchema, checkoutSchema, selectionSchema } from "./cart.js";
 import { addressSchema, phoneNumber } from "./identity.js";
 import { reviewSchema, sellerSummarySchema } from "./catalogue.js";
 
@@ -93,6 +93,29 @@ export const orderRowSchema = orderSchema.pick({
   cancelledAt: true,
 });
 export type OrderRow = z.infer<typeof orderRowSchema>;
+
+/**
+ * The order request: the checkout body plus the lines being bought.
+ *
+ * A line is the same shape a cart line takes, and it is only a reference: it names an offer, a
+ * pack and a quantity, never a price. The server prices every line from its own `Offer` row, so
+ * a browser that sends its own numbers changes nothing about what it is charged.
+ *
+ * `expectedGrandTotal` is the total the buyer was shown. The server compares it with the total
+ * it computed itself, and a difference refuses the order rather than charging a number nobody
+ * agreed to.
+ */
+export const orderRequestSchema = checkoutSchema.extend({
+  lines: z.array(cartLineInputSchema).min(1).max(50),
+});
+export type OrderRequest = z.infer<typeof orderRequestSchema>;
+
+/** The buyer's own orders, newest first, and how many there are. */
+export const orderListSchema = z.object({
+  orders: z.array(orderSchema),
+  total: z.int().nonnegative(),
+});
+export type OrderList = z.infer<typeof orderListSchema>;
 
 export const advanceShipmentSchema = z.object({
   stage: z.enum(orderStages),
