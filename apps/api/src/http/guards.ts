@@ -6,8 +6,25 @@ import { ApiError, errors } from "./envelope.js";
  * Idempotent commands: the same key and the same body answers with the stored response and does
  * not write twice; the same key with a different body is a mistake worth refusing, not a second
  * write.
+ *
+ * The key is claimed *before* the command runs, not written after it. Writing it afterwards
+ * leaves open exactly the hole this exists to close: two submits arrive together, neither finds
+ * a key, both run the command, and the shop holds two orders. So the first caller inserts the
+ * key in an in-progress state, and the second one waits for that row to settle and then answers
+ * with the same body the first one got.
+ *
+ * A command that refuses releases its key. A refusal is not an answer worth replaying, and the
+ * corrected retry that follows it has to be able to run.
  */
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
+
+/** A claimed key whose command has not answered yet. No HTTP status is zero, so it cannot clash. */
+const IN_PROGRESS = 0;
+/** How long a second caller waits for the first one to settle: 50 × 100ms. */
+const REPLAY_ATTEMPTS = 50;
+const REPLAY_WAIT_MS = 100;
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export type CommandResult = { status: number; body: unknown };
 
@@ -23,51 +40,70 @@ export async function runIdempotent(
   input: IdempotentInput,
   run: () => Promise<CommandResult>,
 ): Promise<CommandResult> {
-  if (!input.key) {
-    // No key means the caller accepts a repeat as a second command; the routes that matter send one.
-    return run();
-  }
+  const key = input.key;
+  // No key means the caller accepts a repeat as a second command; the routes that matter send one.
+  if (!key) return run();
+
   const requestHash = sha256(JSON.stringify(input.body ?? null));
-  const existing = await prisma.idempotencyKey.findUnique({
-    where: { key_route: { key: input.key, route: input.route } },
-  });
-  if (existing) {
-    if (existing.requestHash !== requestHash) {
-      throw new ApiError(
-        "IDEMPOTENCY_KEY_REUSED",
-        "This request key was already used for a different request.",
-      );
+  const where = { key_route: { key, route: input.route } };
+
+  const reused = () =>
+    new ApiError(
+      "IDEMPOTENCY_KEY_REUSED",
+      "This request key was already used for a different request.",
+    );
+
+  /** Takes the key, or reports that somebody else holds it. */
+  const claim = async (): Promise<boolean> => {
+    try {
+      await prisma.idempotencyKey.create({
+        data: {
+          key,
+          route: input.route,
+          userId: input.userId ?? null,
+          requestHash,
+          status: IN_PROGRESS,
+          body: {},
+        },
+      });
+      return true;
+    } catch (error) {
+      // The unique index refused the insert, which means a row is there. If it is not, the
+      // failure was something else and the caller should see it.
+      const existing = await prisma.idempotencyKey.findUnique({ where });
+      if (!existing) throw error;
+      return false;
     }
-    return { status: existing.status, body: existing.body };
+  };
+
+  for (let attempt = 0; attempt < REPLAY_ATTEMPTS; attempt += 1) {
+    if (await claim()) {
+      try {
+        const result = await run();
+        await prisma.idempotencyKey.update({
+          where,
+          data: { status: result.status, body: result.body as never },
+        });
+        return result;
+      } catch (error) {
+        await prisma.idempotencyKey
+          .deleteMany({ where: { key, route: input.route } })
+          .catch(() => undefined);
+        throw error;
+      }
+    }
+
+    const existing = await prisma.idempotencyKey.findUnique({ where });
+    // The other caller refused and released the key: take it and run.
+    if (!existing) continue;
+    if (existing.requestHash !== requestHash) throw reused();
+    if (existing.status !== IN_PROGRESS) {
+      return { status: existing.status, body: existing.body };
+    }
+    await wait(REPLAY_WAIT_MS);
   }
 
-  const result = await run();
-  try {
-    await prisma.idempotencyKey.create({
-      data: {
-        key: input.key,
-        route: input.route,
-        userId: input.userId ?? null,
-        requestHash,
-        status: result.status,
-        body: result.body as never,
-      },
-    });
-  } catch (error) {
-    // Two requests with one key raced; the loser replays the winner's answer.
-    const raced = await prisma.idempotencyKey.findUnique({
-      where: { key_route: { key: input.key, route: input.route } },
-    });
-    if (!raced) throw error;
-    if (raced.requestHash !== requestHash) {
-      throw new ApiError(
-        "IDEMPOTENCY_KEY_REUSED",
-        "This request key was already used for a different request.",
-      );
-    }
-    return { status: raced.status, body: raced.body };
-  }
-  return result;
+  throw new ApiError("CONFLICT", "That request is still being processed. Try again.");
 }
 
 /**

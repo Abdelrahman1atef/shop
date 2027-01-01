@@ -78,6 +78,53 @@ describe.skipIf(!url)("idempotent commands", () => {
     expect(writes.count).toBe(1);
   });
 
+  it("runs once when both sends arrive together, which is the double submit it exists for", async () => {
+    const writes = { count: 0 };
+    const command = async () => {
+      writes.count += 1;
+      // Long enough for the second request to reach the key while the first still holds it.
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      return { status: 201, body: { status: true, message: "", data: { count: writes.count } } };
+    };
+    const [first, second] = await Promise.all([
+      runIdempotent(
+        prisma,
+        { key: "test-key-race", route: "POST /orders", userId, body: { a: 1 } },
+        command,
+      ),
+      runIdempotent(
+        prisma,
+        { key: "test-key-race", route: "POST /orders", userId, body: { a: 1 } },
+        command,
+      ),
+    ]);
+    expect(writes.count).toBe(1);
+    expect(second).toEqual(first);
+  });
+
+  it("releases the key when the command refuses, so a corrected retry can run", async () => {
+    let attempts = 0;
+    const command = async () => {
+      attempts += 1;
+      if (attempts === 1) throw new Error("refused");
+      return { status: 201, body: { status: true, message: "", data: { ok: true } } };
+    };
+    await expect(
+      runIdempotent(
+        prisma,
+        { key: "test-key-refused", route: "POST /orders", userId, body: { a: 1 } },
+        command,
+      ),
+    ).rejects.toThrow(/refused/);
+    const retried = await runIdempotent(
+      prisma,
+      { key: "test-key-refused", route: "POST /orders", userId, body: { a: 1 } },
+      command,
+    );
+    expect(attempts).toBe(2);
+    expect(retried.status).toBe(201);
+  });
+
   it("runs twice when no key is sent, which is what a second click means", async () => {
     const writes = { count: 0 };
     await runIdempotent(prisma, { key: undefined, route: "POST /cart/lines", body: {} }, command(writes));
