@@ -14,7 +14,13 @@ import { failureMessageKey, type Failure } from "@shop/core/result/failure";
  */
 export type ScreenStatus =
   | { status: "loading" }
-  | { status: "success" }
+  | {
+      status: "success";
+      /** A refresh is running behind this answer, so the screen is faded rather than emptied. */
+      refreshing?: boolean;
+      /** The refresh failed. What is on screen is the older answer, and the note says so. */
+      refreshFailure?: Failure;
+    }
   | { status: "error"; failure: Failure };
 
 /** The copy an empty screen needs. Passing it is what makes the screen empty. */
@@ -76,5 +82,29 @@ export function ScreenState({
         secondaryAction={empty.secondary}
       />
     );
-  return <>{children}</>;
+  // A loaded screen renders exactly as it did: no wrapper, no class, nothing to lay out
+  // differently. The faded wrapper exists only while a refresh runs or after one failed, which
+  // are states the screen could not reach before.
+  if (!screen.refreshing && !screen.refreshFailure) return <>{children}</>;
+  return (
+    <>
+      {screen.refreshFailure && (
+        <p className="refresh-note" role="status">
+          {t("Showing what was loaded earlier.")}{" "}
+          {t(failureMessageKey(screen.refreshFailure))}
+          {onRetry && retryLabel && (
+            <button type="button" className="text-link" onClick={onRetry}>
+              {retryLabel}
+            </button>
+          )}
+        </p>
+      )}
+      <div
+        className={screen.refreshing ? "refreshing" : undefined}
+        aria-busy={screen.refreshing || undefined}
+      >
+        {children}
+      </div>
+    </>
+  );
 }

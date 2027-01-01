@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { useLocale } from "@shop/core/i18n";
 import { LineOptions, Photo } from "@shop/core/ui";
@@ -31,9 +32,7 @@ export function CartLinesList({
             <div key={line.key} className="between">
               <p className="warning">{t("Product unavailable")}</p>
               {!checkout && (
-                <button className="secondary" onClick={() => change(0)}>
-                  {t("Remove")}
-                </button>
+                <RemoveLine name={configuredName(label(line), line.options)} remove={() => change(0)} />
               )}
             </div>
           );
@@ -75,18 +74,11 @@ export function CartLinesList({
                       <Plus size={15} />
                     </button>
                   </div>
-                  <button
-                    className="icon"
-                    aria-label={[
-                      t("Remove"),
-                      configuredName(label(line), line.options),
-                      ...(line.packSize ? [t("Pack of"), line.packSize] : []),
-                      ...Object.values(line.options).map((value) => t(value)),
-                    ].join(" ")}
-                    onClick={() => change(0)}
-                  >
-                    <Trash2 size={17} />
-                  </button>
+                  <RemoveLine
+                    icon
+                    name={configuredName(label(line), line.options)}
+                    remove={() => change(0)}
+                  />
                 </div>
               )}
             </div>
@@ -95,5 +87,50 @@ export function CartLinesList({
         );
       })}
     </div>
+  );
+}
+
+/**
+ * Removing a line asks first, in the row itself, and names the product.
+ *
+ * The rule is that every delete asks and says what it is deleting. A modal over the whole page
+ * would be heavier than the thing it confirms, so the confirm replaces the button in place: one
+ * more press on the row the shopper is already looking at, and a way back that changes nothing.
+ */
+function RemoveLine({
+  name,
+  remove,
+  icon = false,
+}: {
+  name: string;
+  remove: () => void;
+  icon?: boolean;
+}) {
+  const { t } = useLocale();
+  const [asking, setAsking] = useState(false);
+  if (!asking)
+    return icon ? (
+      <button
+        className="icon"
+        aria-label={[t("Remove"), name].join(" ")}
+        onClick={() => setAsking(true)}
+      >
+        <Trash2 size={17} />
+      </button>
+    ) : (
+      <button className="secondary" onClick={() => setAsking(true)}>
+        {t("Remove")}
+      </button>
+    );
+  return (
+    <span className="remove-confirm" role="group" aria-label={t("Remove this line?")}>
+      <small>{t("Remove {{name}}?", { name })}</small>
+      <button className="secondary" onClick={remove}>
+        {t("Remove")}
+      </button>
+      <button className="text-link" onClick={() => setAsking(false)}>
+        {t("Keep it")}
+      </button>
+    </span>
   );
 }

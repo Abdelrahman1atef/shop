@@ -237,5 +237,13 @@
   "Sign in to place the order": "سجّل الدخول لإتمام الطلب",
   "Signing in places this order. Your cart and this address stay exactly as they are.": "تسجيل الدخول يتمّم هذا الطلب. سلّتك وهذا العنوان يبقيان كما هما.",
   "Not now": "ليس الآن",
-  "{{count}} packs in stock": "متوفر {{count}} عبوة"
+  "{{count}} packs in stock": "متوفر {{count}} عبوة",
+  "A kit is a set of products from one seller, ready in one step.": "الطقم مجموعة منتجات من بائع واحد، جاهزة في خطوة واحدة.",
+  "Remove one filter to widen the list.": "أزل فلترًا واحدًا ليظهر المزيد.",
+  "Sellers appear here as they join the shop.": "يظهر البائعون هنا فور انضمامهم إلى المتجر.",
+  "Tap the heart on a product to keep it here.": "اضغط على القلب في أي منتج ليبقى هنا.",
+  "The counts could not be loaded.": "تعذّر تحميل الأعداد.",
+  "Try a shorter word, or a brand name.": "جرّب كلمة أقصر أو اسم ماركة.",
+  "Try another collection from the menu.": "جرّب مجموعة أخرى من القائمة.",
+  "Type a product, a brand or a use in the search box.": "اكتب منتجًا أو ماركة أو استخدامًا في خانة البحث."
 }

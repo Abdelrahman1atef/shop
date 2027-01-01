@@ -3,7 +3,7 @@ import { ArrowUpDown, SlidersHorizontal } from "lucide-react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useLocale } from "@shop/core/i18n";
 import { Button, Select, SkeletonCards, SkeletonGroup } from "@shop/core/ui";
-import { useShop, useShopReload } from "@shop/shared/state/use_shop";
+import { useShop } from "@shop/shared/state/use_shop";
 import { ScreenState } from "@shop/shared/presentation/widgets/ScreenState";
 import {
   defaultSort,
@@ -62,7 +62,6 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
     page,
     pageSize,
   );
-  const reload = useShopReload();
   const { openScope } = useStorefrontNavigation();
   const navigate = useNavigate();
   const { collection: segment } = useParams();
@@ -95,15 +94,20 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
 
   // An empty list means three different things, and the copy says which one.
   const empty = emptySearch
-    ? { title: t("Search for a product to see results.") }
+    ? {
+        title: t("Search for a product to see results."),
+        detail: t("Type a product, a brand or a use in the search box."),
+      }
     : active
       ? {
           title: t("No products match these filters."),
+          detail: t("Remove one filter to widen the list."),
           action: { label: t("Clear filters"), onClick: clearFilters },
         }
       : scope === "Wishlist"
         ? {
             title: t("Your wishlist is empty."),
+            detail: t("Tap the heart on a product to keep it here."),
             action: {
               label: t("Browse the catalogue"),
               onClick: () => openScope("Shop all"),
@@ -114,6 +118,7 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
               // A search that found nothing needs a way out of the search, not a
               // link to the same empty result.
               title: t("No products match your search."),
+              detail: t("Try a shorter word, or a brand name."),
               action: {
                 label: t("Clear search"),
                 primary: true,
@@ -129,6 +134,7 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
             }
           : {
               title: t("No products found."),
+              detail: t("Try another collection from the menu."),
               action: {
                 label: t("Shop all"),
                 onClick: () => openScope("Shop all"),
@@ -195,7 +201,7 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
         }
         empty={products.length === 0 ? empty : undefined}
         errorTitle={t("We could not load the products.")}
-        onRetry={reload}
+        onRetry={screen.retry}
         retryLabel={t("Retry")}
       >
         <ProductGridSection

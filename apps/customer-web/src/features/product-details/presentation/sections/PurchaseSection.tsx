@@ -50,7 +50,7 @@ export function PurchaseSection({
   offer?: Offer;
 }) {
   const { shop, send } = useShop();
-  const { t, label, money, number, date, rtl } = useLocale();
+  const { t, label, money, number, date, rtl, plural } = useLocale();
   const openCart = useUiStore((state) => state.open);
   const navigate = useNavigate();
   const packSize = useProductDetailsStore((state) => state.packSize);
@@ -304,13 +304,11 @@ export function PurchaseSection({
           <div className="delivery-facts stack">
             <span className="inline">
               <Truck size={18} />
-              {t("Ships in")} {number(supplier.prepDays)}{" "}
-              {t(supplier.prepDays === 1 ? "working day" : "working days")}
+              {plural("Ships in {{count}} working days", supplier.prepDays)}
             </span>
             <span className="inline">
               <Undo2 size={18} />
-              {t("Returns within")} {number(supplier.returnWindowDays)}{" "}
-              {t(supplier.returnWindowDays === 1 ? "day" : "days")}
+              {plural("Returns within {{count}} days", supplier.returnWindowDays)}
             </span>
             {returnPolicyFor(supplier, rtl ? "ar" : "en") && (
               <small className="muted">

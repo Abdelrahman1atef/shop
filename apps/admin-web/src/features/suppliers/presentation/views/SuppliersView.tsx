@@ -40,7 +40,7 @@ import "../styles/suppliers.css";
  */
 export function SuppliersView({ role }: { role: Role }) {
   const { shop } = useShop();
-  const { t, label, money, number, rtl } = useLocale();
+  const { t, label, money, number, rtl, plural } = useLocale();
   const [editing, edit] = useState<Supplier | null>(null);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<SupplierStatus | "all">("all");
@@ -180,13 +180,11 @@ export function SuppliersView({ role }: { role: Role }) {
                   <ul className="stack supplier-terms">
                     <li className="inline">
                       <Truck size={17} />
-                      {t("Prepares in")} {number(supplier.prepDays)}{" "}
-                      {t(supplier.prepDays === 1 ? "working day" : "working days")}
+                      {plural("Prepares in {{count}} working days", supplier.prepDays)}
                     </li>
                     <li className="inline">
                       <Undo2 size={17} />
-                      {t("Returns within")} {number(supplier.returnWindowDays)}{" "}
-                      {t(supplier.returnWindowDays === 1 ? "day" : "days")}
+                      {plural("Returns within {{count}} days", supplier.returnWindowDays)}
                     </li>
                     {/* One sentence, in the language the reader is reading. The other
                         language is a field in the terms editor, which is where someone goes
