@@ -34,9 +34,20 @@ import { stages } from "./stages";
 export type Role = "admin" | "supplier";
 export type Category = (typeof categories)[number];
 const text = z.string().trim().min(1).max(100);
-const categoryId = z.union([
+/**
+ * A category the store holds.
+ *
+ * It was a closed set: the eight names this shop was built with, or an id it minted itself. The
+ * storefront now reads its catalogue from the API, whose categories are rows with their own ids
+ * (a slug, in the seed), so a store holding them is a store whose products name categories this
+ * file never heard of - and the whole snapshot failed to read back, which is the samples plus a
+ * "saved data is damaged" bar rather than a shop. A category is an identifier here, not a list.
+ */
+const categoryId = z.string().trim().min(1).max(60);
+/** The page a banner opens: one of the shop's own categories, or a fixed storefront page. */
+const bannerTarget = z.union([
   z.enum(categories),
-  z.templateLiteral(["cat-", z.string().uuid()]),
+  z.enum(["Packages", "Shop all", "Offers", "Best sellers", "New arrivals"]),
 ]);
 const upload = z
   .string()
@@ -48,10 +59,7 @@ export const bannerSettings = z.object({
   visible: z.boolean(),
   image: upload.optional(),
   photos: photoSetSchema.optional(),
-  target: z.union([
-    categoryId,
-    z.enum(["Packages", "Shop all", "Offers", "Best sellers", "New arrivals"]),
-  ]),
+  target: bannerTarget,
   version: z.int().positive(),
 });
 export type Banner = z.infer<typeof bannerSettings>;
@@ -67,7 +75,7 @@ export const categorySchema = z.object({
   ar: categoryLabel,
   image,
   photos: photoSetSchema.optional(),
-  template: z.enum(categories),
+  template: categoryLabel,
   listed: z.boolean(),
   version: z.int().nonnegative(),
 });

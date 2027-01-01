@@ -12,7 +12,7 @@ import { beforeCutoff } from "@shop/shared/domain/dispatch";
 import { useNow } from "@shop/shared/presentation/use_now";
 import { useShop } from "@shop/shared/state/use_shop";
 import { supplierById } from "@shop/shared/domain/suppliers";
-import { useCategories } from "@shop/shared/state/categories";
+import { useCategories } from "@shop/shared/state/use_categories";
 import { catalogSource } from "@shop/shared/state/catalog";
 import { filtersActive, useCatalogStore } from "../../state/catalog_store";
 import { useCatalogFacets } from "../../state/use_catalog_facets";

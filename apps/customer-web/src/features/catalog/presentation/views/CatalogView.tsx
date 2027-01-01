@@ -4,7 +4,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useLocale } from "@shop/core/i18n";
 import { Button, Select, SkeletonCards, SkeletonGroup } from "@shop/core/ui";
 import { useShop } from "@shop/shared/state/use_shop";
-import { useCategories } from "@shop/shared/state/categories";
+import { useCategories } from "@shop/shared/state/use_categories";
 import { catalogSource } from "@shop/shared/state/catalog";
 import { ScreenState } from "@shop/shared/presentation/widgets/ScreenState";
 import {

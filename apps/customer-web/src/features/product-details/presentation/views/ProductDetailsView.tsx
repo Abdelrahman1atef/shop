@@ -6,7 +6,7 @@ import { SkeletonGroup, SkeletonRows } from "@shop/core/ui";
 import { ProductGridSection } from "@shop/shared/presentation/widgets/product/ProductGridSection";
 import { ScreenState } from "@shop/shared/presentation/widgets/ScreenState";
 import { useShop } from "@shop/shared/state/use_shop";
-import { useCategories } from "@shop/shared/state/categories";
+import { useCategories } from "@shop/shared/state/use_categories";
 import { configuredName, defaults } from "@shop/shared/domain/options";
 import { bestOffer } from "@shop/shared/domain/offers";
 import type { Product } from "@shop/shared/domain/shop";

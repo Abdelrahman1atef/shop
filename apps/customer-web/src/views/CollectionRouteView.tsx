@@ -1,6 +1,6 @@
 import { Navigate, useParams } from "react-router";
 import { useLocale } from "@shop/core/i18n";
-import { useCategories } from "@shop/shared/state/categories";
+import { useCategories } from "@shop/shared/state/use_categories";
 import { useShop } from "@shop/shared/state/use_shop";
 import { isCollection } from "../features/catalog/data/model/enums/collections";
 import { CatalogView } from "../features/catalog/presentation/views/CatalogView";
