@@ -94,8 +94,17 @@ export function resolveCartLines(shop: Shop): CartLine[] {
       };
     }
     const selection = options ?? defaults(product);
+    /*
+     * The offer the line names, when it names one. A line is priced at the price of the listing
+     * it bought: a product whose cheapest offer is one seller's does not lend that price to
+     * another seller's offer, and the server prices the offer id it is given. The two disagreed
+     * only on products with more than one offer, which is every product the API serves - and the
+     * order was then refused with "the total changed" for a cart the buyer had just been shown.
+     */
+    const named = lineOffer ? (product.offers ?? []).find((o) => o.id === lineOffer) : undefined;
+    const stock = named ? named.stock : product.stock;
     const limit =
-      Math.floor((product.stock - cartCount(shop.cart, id)) / (packSize ?? 1)) +
+      Math.floor((stock - cartCount(shop.cart, id)) / (packSize ?? 1)) +
       quantity;
     return {
       id,
@@ -105,8 +114,12 @@ export function resolveCartLines(shop: Shop): CartLine[] {
       image: product.image,
       photos: product.photos,
       status: product.status,
-      price: packSize ? (product.pack?.price ?? 0) : product.price,
-      original: product.original,
+      price: named
+        ? named.price
+        : packSize
+          ? (product.pack?.price ?? 0)
+          : product.price,
+      original: named ? named.original : product.original,
       quantity,
       packSize,
       options: selection,
