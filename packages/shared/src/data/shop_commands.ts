@@ -110,6 +110,14 @@ export type Action =
     products: Product[];
     categories?: Shop["categories"];
   }
+  | {
+    /**
+     * Empties the cart after an order has been placed. The demo store's own checkout command
+     * empties it as part of writing the order; an order placed on the API needs the same step
+     * asked for on its own.
+     */
+    type: "cartClear";
+  }
   | { type: "favorite"; id: string }
   | { type: "follow"; supplier: string }
   | { type: "view"; id: string }
@@ -1020,6 +1028,10 @@ export function apply(current: Shop, action: Action): Shop {
       p.status = p.status === "Hidden" ? "Published" : "Hidden";
       p.version++;
       syncPrimaryOffer(p);
+      break;
+    }
+    case "cartClear": {
+      state.cart = [];
       break;
     }
     case "catalogue": {
