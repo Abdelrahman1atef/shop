@@ -26,7 +26,7 @@ import { useCheckoutRepository } from "../../di/checkout_di";
 import { useOrderPlacement } from "../../state/use_order_placement";
 import { orderLinesFromCart } from "../../data/model/requests/order_request";
 import { catalogSource } from "@shop/shared/state/catalog";
-import { cartAmount } from "@shop/shared/domain/cart";
+import { cartAmount, cartOffersResolve } from "@shop/shared/domain/cart";
 import { failureMessageKey } from "@shop/core/result/failure";
 import { useCheckoutRouter } from "../../router/checkout_router";
 import { DeliveryFields } from "../sections/DeliveryFieldsSection";
@@ -65,6 +65,8 @@ export function CheckoutView() {
           shop.bundles ?? [],
         );
   const charge = quote?.fee;
+  // A line whose offer its product does not carry cannot be priced the way the server prices it.
+  const priceable = cartOffersResolve(shop);
   // Each seller in the cart dispatches on its own day, so the cut-off is shown per seller.
   const dispatch = (quote?.shipments ?? []).map((row) => {
     const supplier = supplierById(shop.suppliers ?? [], row.supplier);
@@ -193,7 +195,7 @@ export function CheckoutView() {
     }
   };
   const place = (delivery: Delivery, remember: boolean) => {
-    if (invalid || changed || charge === undefined) return;
+    if (invalid || changed || charge === undefined || !priceable) return;
     if (!session) {
       setWaiting({ delivery, remember });
       return;

@@ -1238,9 +1238,18 @@ export function apply(current: Shop, action: Action): Shop {
       }
       const p = products.find((p) => p.id === action.id);
       const value = action.value;
-      const offer =
-        p?.offers?.find((candidate) => candidate.id === action.offerId) ??
-        p?.offers?.[0];
+      /*
+       * The offer the caller named, or nothing. It used to fall back to the product's first
+       * offer, which turned a stale or foreign offer id into an accepted line for a different
+       * listing - the cart then held something the buyer never chose, priced by the product and
+       * refused by the server as "the total changed". A refused add is a bug report; an accepted
+       * wrong line is a wrong order.
+       */
+      const offer = p?.offers?.find((candidate) => candidate.id === action.offerId);
+      check(
+        !action.offerId || !!offer,
+        "This item changed. Please reopen it.",
+      );
       const options = action.options ?? (p ? defaults(p) : {});
       const size = action.packSize ?? 1;
       // When the caller names an offer the offer is part of the line key, so the same product

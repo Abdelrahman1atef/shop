@@ -2,7 +2,7 @@
 import { expect, it } from "vitest";
 import { demoShop } from "@shop/shared/data/demo/generate";
 import { apply } from "@shop/shared/data/shop_commands";
-import { resolveCartLines } from "@shop/shared/domain/cart";
+import { cartOffersResolve, resolveCartLines } from "@shop/shared/domain/cart";
 import { defaults } from "@shop/shared/domain/options";
 import type { Shop } from "@shop/shared/domain/shop";
 
@@ -88,4 +88,29 @@ it("puts the offer the page selected in the cart, not another of the product's o
   expect(next.cart[0].id).toBe(product.id);
   expect(next.cart[0].offerId).toBe(selected.id);
   expect(resolveCartLines(next)[0].price).toBe(selected.price);
+});
+
+it("refuses an add whose offer id is not on the product it names", () => {
+  const state = shop();
+  const product = state.products[0];
+  expect(() =>
+    apply(state, {
+      type: "quantity",
+      id: product.id,
+      offerId: "offer-from-another-product",
+      value: 1,
+      options: defaults(product),
+    }),
+  ).toThrow(/This item changed/);
+});
+
+it("says a cart cannot be priced when a line names an offer its product does not carry", () => {
+  const state = shop();
+  const product = state.products[0];
+  expect(cartOffersResolve(state)).toBe(true);
+  const stray: Shop = {
+    ...state,
+    cart: [{ id: product.id, offerId: "offer-from-another-product", quantity: 1, options: {} }],
+  };
+  expect(cartOffersResolve(stray)).toBe(false);
 });

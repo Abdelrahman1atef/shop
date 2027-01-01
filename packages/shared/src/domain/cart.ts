@@ -143,6 +143,22 @@ export function cartAmount(lines: CartLine[]) {
   return total(billableLines(lines));
 }
 
+/**
+ * Whether every line that names an offer names one its own product carries.
+ *
+ * The server prices the offer id it is given, and the client can only price the offer it can
+ * resolve. When those are not the same offer the two totals disagree and the order is refused as
+ * "the total changed" - for a cart that looked right on screen. A line that cannot be priced
+ * honestly is not sent.
+ */
+export function cartOffersResolve(shop: Shop): boolean {
+  return shop.cart.every((line) => {
+    if (!line.offerId) return true;
+    const product = shop.products.find((row) => row.id === line.id);
+    return !!product?.offers?.some((offer) => offer.id === line.offerId);
+  });
+}
+
 export function cartInvalid(lines: CartLine[]) {
   return lines.some(
     (line) => !line.available || !line.valid || line.quantity > line.limit,
