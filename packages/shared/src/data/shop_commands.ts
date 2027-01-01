@@ -1046,6 +1046,27 @@ export function apply(current: Shop, action: Action): Shop {
       state.cart = state.cart.filter((line) => listings.has(line.id));
       state.saved = state.saved.filter((id) => listings.has(id));
       state.recentlyViewed = (state.recentlyViewed ?? []).filter((id) => listings.has(id));
+      /*
+       * The rest of the store's own record is reconciled by the same rule, because the schema
+       * checks the parts against each other: a bundle of offers this catalogue does not carry, a
+       * list of listings that no longer exist, an order or a review of one, and an offer from a
+       * seller the store cannot name all leave a snapshot that will not read back - and a
+       * snapshot that will not read back is the samples plus a "damaged" bar, not a store.
+       */
+      state.lists = (state.lists ?? []).map((list) => ({
+        ...list,
+        items: list.items.filter((item) => listings.has(item.id)),
+      }));
+      // An order and a review are about a line that was bought, and the line names a listing: one
+      // whose listing this catalogue does not carry cannot be opened, so it goes with it.
+      state.orders = state.orders.filter((order) =>
+        order.items.every((item) => listings.has(item.id)),
+      );
+      state.reviews = (state.reviews ?? []).filter((review) => listings.has(review.productId));
+      state.bundles = [];
+      // The catalogue's offers name sellers this store has no record of; a supplier book of
+      // strangers fails the snapshot's own check.
+      state.suppliers = [];
       break;
     }
     case "favorite":

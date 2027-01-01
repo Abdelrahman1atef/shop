@@ -45,8 +45,37 @@ export function demoShopJson(options: DemoOptions = {}): string {
 function withCatalogue(json: string, catalogue?: { products: unknown[]; categories: unknown[] }): string {
   if (!catalogue) return json;
   const shop = JSON.parse(json) as Record<string, unknown>;
+  const products = catalogue.products as { id: string }[];
   shop.products = catalogue.products;
   if (catalogue.categories.length) shop.categories = catalogue.categories;
+
+  /**
+   * The rest of the scaffold was built against the demo catalogue, and the store checks that the
+   * parts agree: a cart line for a product the shop no longer holds, a bundle of demo offers, or
+   * an offer from a seller the shop does not know all fail the whole snapshot, and a failed
+   * snapshot is not a store with a hole in it - it is the samples plus a "saved data is damaged"
+   * bar. That is what a first load in API mode used to get: the products were the API's and the
+   * cart, the orders, the reviews and the sellers were still the demo's, so nothing read back.
+   *
+   * In API mode the buyer's own history belongs to the API, so the scaffold carries none of it:
+   * the cart keeps only what the catalogue can still resolve, and the lists, orders, reviews,
+   * bundles and addresses of the demo customer are not written at all. The sellers are the
+   * offers' own ids, so the demo's supplier book would be a book of strangers.
+   */
+  const ids = new Set(products.map((product) => product.id));
+  shop.cart = ((shop.cart as { id: string }[] | undefined) ?? []).filter((line) => ids.has(line.id));
+  shop.saved = ((shop.saved as string[] | undefined) ?? []).filter((id) => ids.has(id));
+  shop.recentlyViewed = ((shop.recentlyViewed as string[] | undefined) ?? []).filter((id) =>
+    ids.has(id),
+  );
+  shop.lists = [];
+  shop.orders = [];
+  shop.reviews = [];
+  shop.bundles = [];
+  shop.addresses = [];
+  shop.customers = [];
+  delete shop.delivery;
+  delete shop.suppliers;
   return JSON.stringify(shop);
 }
 

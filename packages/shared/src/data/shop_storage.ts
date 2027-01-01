@@ -179,6 +179,21 @@ async function loadRaw(raw: string) {
       if (Array.isArray(data.recentlyViewed))
         data.recentlyViewed = data.recentlyViewed.filter((id: string) => listings.has(id));
       if (data.products.length === 0 && Array.isArray(data.bundles)) data.bundles = [];
+      /*
+       * The schema also checks that every offer names a seller the store has a record of, and
+       * that a bundle is made of offers the catalogue holds. A record whose products were
+       * replaced by the API's while its supplier book and bundles stayed the demo's fails on
+       * exactly that - which is how a first load in API mode ended up as the samples plus a
+       * "damaged" bar. Both go with the catalogue they belonged to.
+       */
+      const registered = new Set(
+        (Array.isArray(data.suppliers) ? data.suppliers : []).map((row: { id: string }) => row.id),
+      );
+      const strangers = data.products.some((p: { offers?: { supplier: string }[] }) =>
+        (p.offers ?? []).some((offer) => !registered.has(offer.supplier)),
+      );
+      if (strangers) data.suppliers = [];
+      if (Array.isArray(data.bundles) && strangers) data.bundles = [];
     }
     /*
      * Banners are the store's own artwork. A store that has none keeps the shell it is drawn in
@@ -196,7 +211,13 @@ async function loadRaw(raw: string) {
     );
     last = raw;
     warning = "";
-  } catch {
+  } catch (error) {
+    /*
+     * A payload the store cannot read is replaced by the samples. That used to happen in
+     * silence, which is how a first load in API mode spent an evening looking like a data
+     * problem nobody could see: the bar said "damaged" and nothing said what failed.
+     */
+    console.warn("[store] the saved snapshot could not be read; the samples are showing", error);
     await keepBroken(raw);
     return;
   }
