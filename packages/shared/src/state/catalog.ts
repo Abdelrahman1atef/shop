@@ -11,7 +11,8 @@ import {
 } from "@shop/contract/catalog";
 import { productViewSchema, type ProductView } from "@shop/contract/catalogue";
 import type { Offer } from "../domain/offers";
-import type { Product } from "../domain/shop";
+import type { Product, Shop } from "../domain/shop";
+import { fetchCategories } from "./categories";
 
 /**
  * The catalogue, read from the API and mapped onto the shape the screens already render.
@@ -83,7 +84,8 @@ export function productFromCard(card: ProductCard): Product {
   const offer = leadOfferOf(card);
   return {
     id: card.id,
-    name: card.name,
+    // Both names travel, so `label()` picks the one the interface is in without a refetch.
+    name: card.nameEn,
     ar: card.nameAr,
     brand: card.brand,
     category: card.categoryId,
@@ -118,6 +120,7 @@ export function productFromView(view: ProductView): Product {
   const shelf = offers.reduce((sum, offer) => sum + offer.stock, 0);
   return {
     id: view.id,
+    // The product read resolves `name` for the language it was asked in, and carries `ar`.
     name: view.name,
     ar: view.ar,
     brand: view.brand,
@@ -248,3 +251,30 @@ export function catalogSource(): CatalogSource {
 }
 
 export { failure };
+
+/**
+ * The catalogue the store holds, read in one go: the categories the navigation offers and the
+ * listings the cart, the favourites and an order line have to resolve against.
+ *
+ * This is the seed of the store's product list, not its lifetime: a grid page or a product page
+ * refreshes the entries it draws, so a price or a stock that moved reaches the store rather than
+ * sitting in it. Paging stops at a cap because the store's list is there to resolve a line the
+ * buyer picked, not to mirror the whole catalogue.
+ */
+export async function fetchCatalogue(
+  language: CatalogLanguage = "ar",
+  pages = 5,
+): Promise<{ products: Product[]; categories: CategoryLike[] } | null> {
+  const categories = await fetchCategories(language);
+  const products: Product[] = [];
+  for (let page = 1; page <= pages; page += 1) {
+    const answer = await fetchProducts({ language, page, perPage: 100, sort: "newest" });
+    if (answer.isErr()) return null;
+    products.push(...answer.value.items.map(productFromCard));
+    if (page >= answer.value.lastPage) break;
+  }
+  return { products, categories: categories ?? [] };
+}
+
+/** The store's own category shape, as the categories read maps it. */
+export type CategoryLike = Shop["categories"][number];

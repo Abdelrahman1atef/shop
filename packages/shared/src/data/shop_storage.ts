@@ -1,4 +1,5 @@
 import { shopSchema, type Shop } from "../domain/shop";
+import { failure, type Failure } from "@shop/core/result/failure";
 import { apply, ShopError, type Action } from "./shop_commands";
 import { migrate, type MigrationReport } from "./migration/migrate";
 import { samplePages } from "./pages";
@@ -24,6 +25,10 @@ let warning = "";
 /** Set when a stored payload could not be read, so the admin can see the copy was kept. */
 let damaged: "kept" | "lost" | null = null;
 let report: MigrationReport | null = null;
+/** Set when the catalogue could not be read at boot, so the store says so instead of showing samples. */
+let problem: Failure | null = null;
+/** What the boot asks the store to run again when the person presses retry. */
+let retryHook: (() => void) | null = null;
 
 /** The preview's own snapshot, read as plain JSON so the store never imports that feature. */
 function previewSnapshot() {
@@ -249,6 +254,25 @@ export const store = {
    * replaced by the catalogue.
    */
   ready: () => ready && !demoInstalling(),
+  /**
+   * The store could not open: the catalogue it reads from the API did not answer. Reported as
+   * the session's own error, so the gate shows the store's unavailable copy with a retry rather
+   * than a catalogue of samples that are not real.
+   */
+  fail: (message: string) => {
+    problem = failure("unavailable", message);
+    emit();
+  },
+  failure: () => problem,
+  /** The retry the error state offers: clear the failure and run the boot again. */
+  onRetry: (fn: () => void) => {
+    retryHook = fn;
+  },
+  retry: () => {
+    problem = null;
+    emit();
+    retryHook?.();
+  },
   /** Asks every listener to read the session again, for a state that changed outside the store. */
   refresh: () => emit(),
   warning: () => warning,

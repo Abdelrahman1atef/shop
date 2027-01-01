@@ -32,6 +32,24 @@ export function demoShopJson(options: DemoOptions = {}): string {
   return cached;
 }
 
+/**
+ * The catalogue the payload is born with, when the storefront reads the API.
+ *
+ * The demo dataset is a development fixture, not data a buyer should ever see, so in API mode
+ * the generated products and categories never reach storage at all: the scaffold (pages,
+ * banners, home composition, zones, settings, suppliers) is written with the API's catalogue in
+ * the two fields the catalogue lives in. A browser that already holds a demo snapshot is
+ * cleaned up by the replacement the boot sends, which is the same rule applied to a store that
+ * predates it.
+ */
+function withCatalogue(json: string, catalogue?: { products: unknown[]; categories: unknown[] }): string {
+  if (!catalogue) return json;
+  const shop = JSON.parse(json) as Record<string, unknown>;
+  shop.products = catalogue.products;
+  if (catalogue.categories.length) shop.categories = catalogue.categories;
+  return JSON.stringify(shop);
+}
+
 function mark(products: number) {
   try {
     localStorage.setItem(demoDatasetMarker, String(products));
@@ -95,7 +113,7 @@ function marker(): { value: string | null; usable: boolean } {
  * falls back to localStorage, where two copies have to fit, so the size steps down a ladder.
  */
 export async function writeDemoSnapshot(
-  options: DemoOptions & { force?: boolean } = {},
+  options: DemoOptions & { force?: boolean; catalogue?: { products: unknown[]; categories: unknown[] } } = {},
 ): Promise<InstallResult> {
   const requested = options.products ?? DEMO_PRODUCTS;
   const installed = marker();
@@ -115,7 +133,7 @@ export async function writeDemoSnapshot(
   }
 
   if (hasIndexedDb()) {
-    const json = demoShopJson({ ...options, products: requested });
+    const json = withCatalogue(demoShopJson({ ...options, products: requested }), options.catalogue);
     try {
       await writeSnapshot(snapshotKey, json);
       mark(requested);
@@ -136,7 +154,7 @@ export async function writeDemoSnapshot(
     return { installed: false, reason: "no-storage", storage: "none", products: requested, characters: 0 };
   }
   for (const products of options.products ? [options.products] : LADDER) {
-    const json = demoShopJson({ ...options, products });
+    const json = withCatalogue(demoShopJson({ ...options, products }), options.catalogue);
     if (!fitsTwice(json)) continue;
     try {
       localStorage.setItem(shopStorageKey, json);
@@ -154,7 +172,7 @@ export async function writeDemoSnapshot(
 
 /** The installer the app boots with: skipped in tests, where the fixtures are their own. */
 export async function installDemoSeed(
-  options: DemoOptions & { force?: boolean } = {},
+  options: DemoOptions & { force?: boolean; catalogue?: { products: unknown[]; categories: unknown[] } } = {},
 ): Promise<InstallResult> {
   if (import.meta.env.MODE === "test") {
     return {

@@ -99,6 +99,17 @@ export type Action =
   | { type: "review"; role: Role; target: Version; approve: boolean; note?: string }
   | { type: "visibility"; role: Role; target: Version }
   | { type: "setting"; role: Role; key: keyof Shop["settings"]; value: boolean }
+  | {
+    /**
+     * Replaces the catalogue with the one the API serves. The store's own product list is the
+     * single notion of "the catalogue" - cart, favourites, lists, reorder and checkout all
+     * resolve against it - so a storefront reading the API puts the API's listings here rather
+     * than standing a second catalogue beside it.
+     */
+    type: "catalogue";
+    products: Product[];
+    categories?: Shop["categories"];
+  }
   | { type: "favorite"; id: string }
   | { type: "follow"; supplier: string }
   | { type: "view"; id: string }
@@ -1009,6 +1020,20 @@ export function apply(current: Shop, action: Action): Shop {
       p.status = p.status === "Hidden" ? "Published" : "Hidden";
       p.version++;
       syncPrimaryOffer(p);
+      break;
+    }
+    case "catalogue": {
+      state.products = action.products;
+      if (action.categories && action.categories.length) state.categories = action.categories;
+      // A line, a favourite or a view whose listing this catalogue does not carry cannot
+      // survive the schema's own rule, so it goes with the catalogue it belonged to.
+      const listings = new Set([
+        ...state.products.map((product) => product.id),
+        ...(state.bundles ?? []).map((bundle) => bundle.id),
+      ]);
+      state.cart = state.cart.filter((line) => listings.has(line.id));
+      state.saved = state.saved.filter((id) => listings.has(id));
+      state.recentlyViewed = (state.recentlyViewed ?? []).filter((id) => listings.has(id));
       break;
     }
     case "favorite":
