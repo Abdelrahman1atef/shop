@@ -2,7 +2,8 @@ import { randomBytes } from "node:crypto";
 import { Prisma, type PrismaClient } from "@prisma/client";
 import type { Address } from "@shop/contract/identity";
 import type { Order, OrderRequest } from "@shop/contract/orders";
-import { errors } from "../http/envelope.js";
+import { errors, ok } from "../http/envelope.js";
+import type { IdempotentSettlement } from "../http/guards.js";
 import { orderInclude, projectOrder } from "./project.js";
 
 /**
@@ -21,7 +22,10 @@ import { orderInclude, projectOrder } from "./project.js";
  *    the order when that differs from `expectedGrandTotal`, which is the total the screen showed.
  *
  * Everything happens in one transaction: the stock movement, the sales count, the order, its
- * shipments and its lines. A failure anywhere leaves the database exactly as it was.
+ * shipments, its lines, the read-back that answers the caller, and the idempotency row when the
+ * route sent one. A failure anywhere leaves the database exactly as it was, and a success leaves
+ * the order and the answer about it committed together, so a retry after a lost response replays
+ * the order instead of placing a second one.
  */
 
 const DEFAULT_CANCEL_WINDOW_MINUTES = 30;
@@ -157,7 +161,12 @@ async function rememberAddress(
 
 export async function placeOrder(
   prisma: PrismaClient,
-  input: { profileId: string; request: OrderRequest },
+  input: {
+    profileId: string;
+    request: OrderRequest;
+    /** Writes the answer onto the idempotency row inside the transaction that wrote the order. */
+    settlement?: IdempotentSettlement;
+  },
 ): Promise<Order> {
   const { profileId, request } = input;
 
@@ -172,7 +181,7 @@ export async function placeOrder(
 
   const offerIds = [...new Set(request.lines.map((line) => line.offerId as string))];
 
-  const orderId = await prisma.$transaction(
+  return prisma.$transaction(
     async (tx) => {
       const zoneFee = await areaFee(tx, request.address);
       const locked = await lockOffers(tx, offerIds);
@@ -337,11 +346,16 @@ export async function placeOrder(
 
       if (request.rememberAddress) await rememberAddress(tx, profileId, request.address);
 
-      return created.id;
+      // The read-back the caller is answered with, inside the transaction: what the response says
+      // and what the database holds cannot disagree, and the idempotency row is settled here too.
+      const row = await tx.order.findUniqueOrThrow({
+        where: { id: created.id },
+        include: orderInclude,
+      });
+      const order = projectOrder(row);
+      await input.settlement?.settle(tx, { status: 201, body: ok(order, "Order placed.") });
+      return order;
     },
     { timeout: TRANSACTION_TIMEOUT_MS },
   );
-
-  const row = await prisma.order.findUniqueOrThrow({ where: { id: orderId }, include: orderInclude });
-  return projectOrder(row);
 }

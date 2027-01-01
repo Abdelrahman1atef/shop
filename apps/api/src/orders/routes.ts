@@ -4,6 +4,7 @@ import { orderRequestSchema, type OrderList } from "@shop/contract/orders";
 import { pageQuerySchema } from "@shop/contract/pagination";
 import { errors, ok } from "../http/envelope.js";
 import { assertJsonBody } from "../http/input.js";
+import { assertWithinLimit } from "../http/rate_limit.js";
 import { runIdempotent } from "../http/guards.js";
 import { requireSession } from "../auth/routes.js";
 import { assertCsrf, csrfCookieName, CSRF_HEADER } from "../auth/session.js";
@@ -58,6 +59,10 @@ export function registerOrderRoutes(
 
   app.post("/api/v1/orders", async (request, reply) => {
     const { session, profile } = await buyer(request);
+    // Every accepted request can hold offer row locks for as long as its transaction runs, so a
+    // loop of them is a way to stop other buyers from checking out. Twenty a minute is far more
+    // than one person orders and far less than a lock-starvation attempt needs.
+    assertWithinLimit(`orders:${session.userId}`, 20, 60);
     // The double submit the cookie pair exists for: a form posted from another site carries the
     // cookie but cannot read it, so it cannot send this header.
     assertCsrf(
@@ -92,8 +97,14 @@ export function registerOrderRoutes(
         userId: session.userId,
         body,
       },
-      async () => {
-        const order = await placeOrder(prisma, { profileId: profile.id, request: input });
+      async ({ settle }) => {
+        // The order, its answer and the idempotency row commit together: a failure after the
+        // commit cannot leave a key that looks unused next to an order that exists.
+        const order = await placeOrder(prisma, {
+          profileId: profile.id,
+          request: input,
+          settlement: { settle },
+        });
         return { status: 201, body: ok(order, "Order placed.") };
       },
     );

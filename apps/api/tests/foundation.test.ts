@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { PrismaClient } from "@prisma/client";
 import { assertCsrf, createSession, readSession, revokeSession } from "../src/auth/session";
-import { assertIfMatch, etagFor, runIdempotent } from "../src/http/guards";
+import { assertIfMatch, etagFor, runIdempotent, type IdempotentSettlement } from "../src/http/guards";
 import { hashPassword, needsRehash, verifyPassword } from "../src/auth/password";
 
 /**
@@ -100,6 +100,56 @@ describe.skipIf(!url)("idempotent commands", () => {
     ]);
     expect(writes.count).toBe(1);
     expect(second).toEqual(first);
+  });
+
+  it("replays a command that committed and then failed, instead of running it twice", async () => {
+    const writes = { count: 0 };
+    let lost = false;
+    const run = async ({ settle }: IdempotentSettlement) => {
+      writes.count += 1;
+      const result = {
+        status: 201,
+        body: { status: true, message: "", data: { count: writes.count } },
+      };
+      // The answer is settled inside the transaction that wrote, and only then does the caller
+      // lose its response. That is the window a double submit lives in.
+      await prisma.$transaction(async (tx) => settle(tx, result));
+      if (!lost) {
+        lost = true;
+        throw new Error("the answer was lost after the commit");
+      }
+      return result;
+    };
+    const input = { key: "test-key-committed", route: "POST /orders", userId, body: { a: 1 } };
+    // The command threw after committing, and the caller is answered with the committed answer
+    // rather than a failure: the write happened, so the answer to it exists.
+    const answered = await runIdempotent(prisma, input, run);
+    expect(answered.status).toBe(201);
+    expect(answered.body).toEqual({
+      status: true,
+      message: "",
+      data: { count: 1 },
+    });
+    // And the retry the browser would send replays it, without running the command again.
+    const replayed = await runIdempotent(prisma, input, run);
+    expect(replayed).toEqual(answered);
+    expect(writes.count).toBe(1);
+  });
+
+  it("refuses a key another caller already used, instead of answering with their answer", async () => {
+    const run = async () => ({ status: 201, body: { status: true, message: "", data: { mine: true } } });
+    await runIdempotent(
+      prisma,
+      { key: "test-key-shared", route: "POST /orders", userId, body: { a: 1 } },
+      run,
+    );
+    await expect(
+      runIdempotent(
+        prisma,
+        { key: "test-key-shared", route: "POST /orders", userId: "someone-else", body: { a: 1 } },
+        run,
+      ),
+    ).rejects.toThrow(/already used for a different request/);
   });
 
   it("releases the key when the command refuses, so a corrected retry can run", async () => {

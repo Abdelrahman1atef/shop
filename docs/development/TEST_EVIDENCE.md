@@ -11,8 +11,8 @@ issued, so switching the client is the next slice, together with the catalogue s
   `npm run boundaries` reported 3 apps and 4 packages. `npm run build` built all three apps, and
   `npm run bundle-check`, `npm run app-paths` and `npm run dev:dependency-scan` all passed.
 - Suite: 99 files across four shards (`--shard=N/4`), every file passing. New file
-  `apps/api/tests/orders.test.ts` (25 tests). `apps/api/tests/foundation.test.ts` went from 16
-  to 18, the two new cases covering the idempotency key.
+  `apps/api/tests/orders.test.ts` (28 tests). `apps/api/tests/foundation.test.ts` went from 16
+  to 20, the four new cases covering the idempotency key.
 - `npx prisma migrate diff --exit-code` against the migrated database answered "No difference
   detected", so the schema and the migrations agree and this change adds no migration.
 - `apps/api/tests/orders.test.ts` (25): the order, its shipment and its line are written and the
@@ -26,10 +26,22 @@ issued, so switching the client is the next slice, together with the catalogue s
   up to too many, a total that is not the server's total, an unknown area, a transfer, a bundle
   line and an empty order are each refused with nothing written; one key twice answers the same
   order and creates one row; one key with two bodies is refused; two sends of one key arriving
-  together create one order; and two buyers racing for the last unit get one sale and one
-  refusal.
+  together create one order; a response lost after the order committed is answered with that
+  order on the retry, with one order and one stock movement in the database; a key one buyer
+  chose and another also sent is refused for the second buyer with no payload of the first
+  buyer's order in the answer; the route stops a caller after twenty requests in a minute; and
+  two buyers racing for the last unit get one sale and one refusal.
 - The lock is proven, not asserted: with `FOR UPDATE` removed from the offer read, the last-unit
   test fails with `[201, 201]` and two order lines; with it, `[201, 422]`, one line, stock 0.
+- The lost-response guard is proven the same way: the order route's test stubs the transaction to
+  throw once after it commits, and the retry must get the same order back with the stock down by
+  one. With the guard's settled-answer replay removed, that test fails (`expected 500 to be
+  201`), so the case is not vacuous.
+- The idempotency guard itself now holds three rules, each with a test: the key is claimed before
+  the command runs, a writing command settles the answer inside its own transaction, and a replay
+  compares the caller recorded on the row so one customer's key cannot answer another's request.
+  A claim left by a dead process is reclaimed after a minute, which is longer than any command's
+  transaction, so a live transaction can never be displaced.
 - Local database: the sandbox has no MySQL server binary, so the suite ran on MariaDB 11.4 on
   port 3307, with the repository's migrations applied unchanged (they name
   `utf8mb4_unicode_ci`). CI runs `mysql:8` and is the authority for anything engine-sensitive.

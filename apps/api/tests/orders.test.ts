@@ -1,11 +1,12 @@
 // @vitest-environment node
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { orderSchema } from "@shop/contract/orders";
 import { buildApp } from "../src/app";
 import { disconnect, db } from "../src/db";
 import { readEnv } from "../src/env";
 import { hashPassword } from "../src/auth/password";
+import { resetLimits } from "../src/http/rate_limit";
 import { createSession } from "../src/auth/session";
 
 /**
@@ -140,6 +141,12 @@ const orderCount = () =>
 
 const stockOf = async (offerId: string) =>
   (await prisma.offer.findUniqueOrThrow({ where: { id: offerId } })).stock;
+
+beforeEach(() => {
+  // The route limits one caller to twenty orders a minute. Every test starts with a fresh count
+  // so the suite tests the route and not the counter.
+  resetLimits();
+});
 
 beforeAll(async () => {
   if (!env) return;
@@ -575,6 +582,7 @@ describe.skipIf(!url)("what the write path refuses", () => {
       { key: keys("split-lines") },
     );
     expect(response.statusCode).toBe(422);
+    expect(response.json().message).toMatch(/available quantity/);
     expect(await stockOf(ids.offerB)).toBe(before);
   });
 
@@ -689,6 +697,59 @@ describe.skipIf(!url)("a double submit", () => {
   });
 });
 
+describe.skipIf(!url)("a response lost after the order committed", () => {
+  it("answers the retry with the order it already placed, and does not place a second", async () => {
+    const before = await stockOf(ids.offerA);
+    const beforeCount = await orderCount();
+    const original = prisma.$transaction.bind(prisma);
+    let lost = false;
+    // The order commits and settles its key inside the transaction, and then the response is
+    // lost. This is the window where a naive guard frees the key and the retry buys again.
+    const spy = vi.spyOn(prisma, "$transaction").mockImplementation((async (...args: unknown[]) => {
+      const result = await (original as unknown as (...a: unknown[]) => Promise<unknown>)(...args);
+      if (!lost) {
+        lost = true;
+        throw new Error("the answer was lost after the commit");
+      }
+      return result;
+    }) as never);
+
+    const body = orderBody([{ offerId: ids.offerA, quantity: 1 }], {
+      expectedGrandTotal: 125_000 + FEE_A,
+    });
+    // The order committed and the response was lost. The guard finds the committed answer
+    // instead of freeing the key, so the caller is answered and nothing is bought twice.
+    const dropped = await postOrder(body, { key: keys("commit-then-fail") });
+    expect(dropped.statusCode).toBe(201);
+    const order = orderSchema.parse(dropped.json().data);
+    expect(order.subtotal).toBe(125_000);
+
+    // The retry a browser sends after a lost response gets the same order back.
+    const retried = await postOrder(body, { key: keys("commit-then-fail") });
+    expect(retried.statusCode).toBe(201);
+    expect(orderSchema.parse(retried.json().data).id).toBe(order.id);
+
+    expect(await orderCount()).toBe(beforeCount + 1);
+    expect(await stockOf(ids.offerA)).toBe(before - 1);
+    spy.mockRestore();
+  });
+});
+
+describe.skipIf(!url)("a key one buyer chose and another also sent", () => {
+  it("refuses the second buyer instead of answering with the first buyer's order", async () => {
+    const body = orderBody([{ offerId: ids.offerA, quantity: 1 }], {
+      expectedGrandTotal: 125_000 + FEE_A,
+    });
+    const mine = await postOrder(body, { who: buyer, key: keys("shared-key") });
+    expect(mine.statusCode).toBe(201);
+    const theirs = await postOrder(body, { who: other, key: keys("shared-key") });
+    expect(theirs.statusCode).toBe(422);
+    expect(theirs.json().code).toBe("IDEMPOTENCY_KEY_REUSED");
+    // No order, no address, no number: the failure envelope carries nothing of the first buyer's.
+    expect(theirs.json().data).toBeNull();
+  });
+});
+
 describe.skipIf(!url)("two buyers and the last unit", () => {
   it("sells it once and tells the other buyer there is none left", async () => {
     expect(await stockOf(ids.offerRace)).toBe(1);
@@ -705,5 +766,18 @@ describe.skipIf(!url)("two buyers and the last unit", () => {
     expect(await stockOf(ids.offerRace)).toBe(0);
     const sold = await prisma.orderLine.count({ where: { offerId: ids.offerRace } });
     expect(sold).toBe(1);
+  });
+});
+
+describe.skipIf(!url)("the order route's own limit", () => {
+  it("stops a caller after twenty requests in a minute", async () => {
+    resetLimits();
+    const body = orderBody([], { expectedGrandTotal: 0 });
+    const codes: number[] = [];
+    for (let attempt = 0; attempt < 21; attempt += 1) {
+      codes.push((await postOrder(body, { key: keys(`limit-${attempt}`) })).statusCode);
+    }
+    expect(codes.slice(0, 20).every((code) => code === 422)).toBe(true);
+    expect(codes[20]).toBe(429);
   });
 });
