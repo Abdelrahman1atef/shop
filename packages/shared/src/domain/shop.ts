@@ -148,6 +148,9 @@ const product = detailsSchema.extend({
    * load, so it says so instead of taking a sample photo that is a different product.
    */
   photoMissing: z.boolean().optional(),
+  /** What the shop says about this listing, in each language it was written in. */
+  description: z.string().trim().max(4000).optional(),
+  descriptionAr: z.string().trim().max(4000).optional(),
   id: text,
   version: z.int(),
   /** When the listing was added, for "newest" ordering. Optional so stored rows still parse. */

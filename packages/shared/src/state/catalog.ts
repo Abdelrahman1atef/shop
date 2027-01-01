@@ -133,6 +133,8 @@ export function productFromView(view: ProductView): Product {
     offers,
     optionGroups: view.optionGroups,
     specs: view.specs,
+    ...(view.description ? { description: view.description } : {}),
+    ...(view.descriptionAr ? { descriptionAr: view.descriptionAr } : {}),
     owner: "admin",
     status: "Published",
     sales: 0,
