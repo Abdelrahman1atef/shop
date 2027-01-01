@@ -25,6 +25,8 @@ const caseOf = (row: ApiOrder["cases"][number]): SupportCase => ({
 export function orderFromApi(row: ApiOrder): Order {
   const shipments = row.shipments.map((shipment) => ({
     supplier: shipment.supplier.id,
+    supplierName: shipment.supplier.name,
+    supplierAr: shipment.supplier.ar,
     stage: stageOf(shipment.stage),
     deliveryFee: shipment.deliveryFee,
     // The order was priced by the shop that charged it, so the fee is neither the supplier's

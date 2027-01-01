@@ -3,6 +3,8 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { OrderCard } from "@shop/shared/features/orders/presentation/widgets/OrderCard";
 import { OrderItems } from "@shop/shared/features/orders/presentation/widgets/OrderItems";
+import { OrderShipmentsSection } from "@shop/shared/features/orders/presentation/sections/OrderShipmentsSection";
+import { useShopStore } from "@shop/shared/state/shop_store";
 import { orderFromApi } from "@shop/shared/features/orders/data/data_source/remote/order_mapping";
 import { store } from "@shop/shared/data/shop_storage";
 import { signInAs } from "./session";
@@ -93,6 +95,7 @@ const payload = {
 beforeEach(() => {
   signInAs("customer");
   store.send("reset", store.snapshot());
+  useShopStore.setState({ screen: { status: "success", shop: store.snapshot() } });
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true;
   };
@@ -131,4 +134,15 @@ it("draws the line with no product id in its label", () => {
   render(<OrderItems order={order} detail />);
   expect(document.body.textContent).not.toContain("p-bien-air-turbine-handpiece");
   expect(screen.getByText(/قيبضة توربين|Bien-Air Turbine Handpiece/)).toBeTruthy();
+});
+
+it("names the seller in the shipments block and prints no offer id", () => {
+  const order = orderFromApi(payload as never);
+  render(<OrderShipmentsSection order={order} role="admin" />);
+  const text = document.body.textContent ?? "";
+  // The seller's own name, as the order carries it - never the id the order keys on.
+  expect(text).toContain("KelanCare Supply");
+  expect(text).not.toContain("kelancare-supply");
+  // And no offer id anywhere a buyer reads.
+  expect(text).not.toContain("cmydg9b59001tnzsmg4w0hbn1");
 });
