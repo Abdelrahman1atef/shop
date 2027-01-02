@@ -25,6 +25,7 @@ import { useCheckoutStore } from "../../state/checkout_store";
 import { useCheckoutRepository } from "../../di/checkout_di";
 import { useOrderPlacement } from "../../state/use_order_placement";
 import { orderLinesFromCart } from "../../data/model/requests/order_request";
+import { ORDER_CONTRACT_VERSION } from "@shop/contract/orders";
 import { catalogSource } from "@shop/shared/state/catalog";
 import { cartAmount, cartOffersResolve } from "@shop/shared/domain/cart";
 import { failureMessageKey } from "@shop/core/result/failure";
@@ -144,6 +145,7 @@ export function CheckoutView() {
       // answers the order it wrote. The cart is cleared only once that answer exists.
       void placement
         .place({
+          contractVersion: ORDER_CONTRACT_VERSION,
           address: {
             recipient: delivery.recipient,
             phone: delivery.phone,

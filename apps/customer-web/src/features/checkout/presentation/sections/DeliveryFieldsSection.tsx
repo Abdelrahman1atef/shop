@@ -532,7 +532,9 @@ export function DeliveryFields({
           rate && (
             <div className="between zone-quote">
               <span>
-                {t("Delivery fee")} · <bdi>{label(rate)}</bdi>
+                {/* The district's fee, named the same way as the line in the order summary: it is
+                    the address's charge, not a seller's delivery fee. */}
+                {t("District fee")} · <bdi>{label(rate)}</bdi>
               </span>
               <strong>{fee === 0 ? t("Free delivery") : money(fee)}</strong>
             </div>

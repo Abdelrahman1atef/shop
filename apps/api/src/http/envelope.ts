@@ -39,6 +39,8 @@ export const errors = {
   notFound: (message = "Not found.") => new ApiError("NOT_FOUND", message),
   gone: (message: string) => new ApiError("GONE", message),
   conflict: (message: string) => new ApiError("CONFLICT", message),
+  /** The request was built by a client whose contract version this server does not serve. */
+  versionMismatch: (message: string) => new ApiError("VERSION_MISMATCH", message),
   precondition: (message = "This item changed. Please reopen it.") =>
     new ApiError("PRECONDITION_FAILED", message),
   validation: (message: string) => new ApiError("VALIDATION_ERROR", message),

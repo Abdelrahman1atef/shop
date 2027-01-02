@@ -64,6 +64,7 @@ function statusFailure(status: number | undefined, message: string) {
   if (status === 403) return failure("unavailable", "You cannot do that.");
   if (status === 404) return failure("unavailable", message || "Not found.");
   if (status === 409 || status === 412) return failure("conflict", message);
+  if (status === 426) return failure("versionMismatch", message);
   if (status === 422) return failure("validation", message);
   if (status === 429) return failure("network", "Too many requests. Try again.");
   if (status !== undefined && status >= 500) {

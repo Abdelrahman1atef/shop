@@ -468,6 +468,55 @@ describe.skipIf(!url)("placing an order", () => {
     ).toBe(1);
   });
 
+  it("refuses a request from a client that does not know this version, before pricing", async () => {
+    const key = keys("stale-version");
+    const response = await postOrder(
+      orderBody([{ offerId: ids.offerA, quantity: 1 }], {
+        expectedGrandTotal: 125_000 + FEE_A + FEE_AREA,
+        contractVersion: 1,
+      }),
+      { key },
+    );
+    // Its own code and its own status, so a stale client is not mistaken for a changed cart.
+    expect(response.statusCode).toBe(426);
+    expect(response.json().code).toBe("VERSION_MISMATCH");
+    // Refused before a key was claimed and before anything was priced.
+    expect(await prisma.idempotencyKey.findUnique({ where: { key } })).toBeNull();
+  });
+
+  it("leaves nothing behind when it refuses a checkout, and the retry runs", async () => {
+    const key = keys("refused-nothing");
+    const before = await stockOf(ids.offerA);
+    const ordersBefore = await prisma.order.count({ where: { customerId: buyer.profileId } });
+
+    // A total that does not match what the server prices: the ordinary cart-changed refusal.
+    const refused = await postOrder(
+      orderBody([{ offerId: ids.offerA, quantity: 1 }], { expectedGrandTotal: 1_000 }),
+      { key },
+    );
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().code).toBe("CONFLICT");
+
+    // No order, no shipment, no stock movement, no fee recorded.
+    expect(await prisma.order.count({ where: { customerId: buyer.profileId } })).toBe(ordersBefore);
+    expect(await stockOf(ids.offerA)).toBe(before);
+    // The key is free, so the retry runs instead of replaying the refusal.
+    expect(await prisma.idempotencyKey.findUnique({ where: { key } })).toBeNull();
+
+    const retried = await postOrder(
+      orderBody([{ offerId: ids.offerA, quantity: 1 }], {
+        expectedGrandTotal: 125_000 + FEE_A + FEE_AREA,
+      }),
+      { key },
+    );
+    expect(retried.statusCode).toBe(201);
+    const order = orderSchema.parse(retried.json().data);
+    expect(order.districtFee).toBe(FEE_AREA);
+    expect(await prisma.order.count({ where: { customerId: buyer.profileId } })).toBe(
+      ordersBefore + 1,
+    );
+  });
+
   it("sells a pack as the pack offer it names", async () => {
     const before = await stockOf(ids.offerPack);
     const response = await postOrder(

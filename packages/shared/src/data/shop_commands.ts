@@ -1647,7 +1647,7 @@ export function apply(current: Shop, action: Action): Shop {
         cases: [],
         date: action.date,
         delivery: details.data,
-        deliveryFee: charged + fee,
+        deliveryFee: charged,
         districtFee: fee,
         placedBy: action.placedBy,
         shipments,
