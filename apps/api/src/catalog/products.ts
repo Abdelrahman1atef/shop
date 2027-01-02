@@ -75,7 +75,42 @@ function visibleWhere() {
  * and the same price the product page would open with, so the card has to name the offer rather
  * than leave the cart to guess one.
  */
-function leadOfferOf(offers: { id: string; supplierId: string; price: bigint; stock: number }[]) {
+/** A seller's row as the catalogue carries it, in both languages and with its terms. */
+type SellerRow = {
+  id: string;
+  name: string;
+  nameAr: string;
+  initials: string;
+  fee: unknown;
+  prepDays: number;
+  rating: number;
+  area: string;
+  returnWindowDays: number;
+  returnPolicy: string;
+  returnPolicyAr: string;
+  status: "ACTIVE" | "SUSPENDED";
+};
+
+function sellerOf(row: SellerRow) {
+  return {
+    id: row.id,
+    name: row.name,
+    ar: row.nameAr,
+    initials: row.initials,
+    fee: row.fee === null ? null : Number(row.fee),
+    prepDays: row.prepDays,
+    rating: row.rating,
+    area: row.area,
+    returnWindowDays: row.returnWindowDays,
+    returnPolicy: row.returnPolicy,
+    returnPolicyAr: row.returnPolicyAr,
+    status: row.status,
+  };
+}
+
+function leadOfferOf<
+  T extends { id: string; supplierId: string; price: bigint; stock: number; supplier?: SellerRow },
+>(offers: T[]) {
   const withStock = offers.filter((offer) => offer.stock > 0);
   const pool = withStock.length ? withStock : offers;
   return pool.reduce<(typeof pool)[number] | undefined>(
@@ -93,7 +128,13 @@ function cardOf(
     categoryId: string;
     addedAt: Date;
     images: { storageKey: string }[];
-    offers: { id: string; supplierId: string; price: bigint; stock: number }[];
+    offers: {
+      id: string;
+      supplierId: string;
+      price: bigint;
+      stock: number;
+      supplier: SellerRow;
+    }[];
   },
   language: "ar" | "en",
 ): ProductCard {
@@ -114,6 +155,9 @@ function cardOf(
     offerId: lead?.id ?? null,
     offerSupplierId: lead?.supplierId ?? null,
     offerStock: lead?.stock ?? 0,
+    // The card's price comes from one seller's listing, so the card says which seller and what
+    // its terms are: the storefront has no supplier book of its own to look them up in.
+    offerSupplier: lead?.supplier ? sellerOf(lead.supplier) : null,
   };
 }
 
@@ -154,7 +198,10 @@ export function registerProductRoutes(app: FastifyInstance, prisma: PrismaClient
       where,
       include: {
         images: { orderBy: { sortOrder: "asc" }, take: 1 },
-        offers: { where: { status: "PUBLISHED", supplier: { status: "ACTIVE" } } },
+        offers: {
+          where: { status: "PUBLISHED", supplier: { status: "ACTIVE" } },
+          include: { supplier: true },
+        },
       },
     });
 
@@ -259,20 +306,7 @@ export function registerProductRoutes(app: FastifyInstance, prisma: PrismaClient
     const offers = row.offers.map((offer) => ({
       id: offer.id,
       productId: offer.productId,
-      supplier: {
-        id: offer.supplier.id,
-        name: offer.supplier.name,
-        ar: offer.supplier.nameAr,
-        initials: offer.supplier.initials,
-        fee: offer.supplier.fee === null ? null : Number(offer.supplier.fee),
-        prepDays: offer.supplier.prepDays,
-        rating: offer.supplier.rating,
-        area: offer.supplier.area,
-        returnWindowDays: offer.supplier.returnWindowDays,
-        returnPolicy: offer.supplier.returnPolicy,
-        returnPolicyAr: offer.supplier.returnPolicyAr,
-        status: offer.supplier.status,
-      },
+      supplier: sellerOf(offer.supplier),
       price: Number(offer.price),
       original: offer.originalPrice === null ? null : Number(offer.originalPrice),
       stock: offer.stock,

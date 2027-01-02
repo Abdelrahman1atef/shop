@@ -278,13 +278,19 @@ export async function fetchCatalogue(
 ): Promise<{ products: Product[]; categories: CategoryLike[]; suppliers: Supplier[] } | null> {
   const categories = await fetchCategories(language);
   const products: Product[] = [];
+  const cards: ProductCard[] = [];
   for (let page = 1; page <= pages; page += 1) {
     const answer = await fetchProducts({ language, page, perPage: 100, sort: "newest" });
     if (answer.isErr()) return null;
+    cards.push(...answer.value.items);
     products.push(...answer.value.items.map(productFromCard));
     if (page >= answer.value.lastPage) break;
   }
-  return { products, categories: categories ?? [], suppliers: [] };
+  return {
+    products,
+    categories: categories ?? [],
+    suppliers: suppliersFromCards(cards),
+  };
 }
 
 /**
@@ -312,6 +318,21 @@ export function supplierFromSummary(summary: SellerSummary): Supplier {
     returnPolicyAr: summary.returnPolicyAr,
     status: summary.status === "ACTIVE" ? "active" : "suspended",
   } as Supplier;
+}
+
+/**
+ * The sellers the grid's cards name.
+ *
+ * A card's price comes from one seller's listing, and the card carries that seller with its terms.
+ * The storefront holds no supplier book of its own in API mode, so without collecting these the
+ * screens that resolve a seller from the book - the card's own dispatch chip, checkout's grouping
+ * - had nothing to read and fell back to defaults.
+ */
+export function suppliersFromCards(cards: ProductCard[]): Supplier[] {
+  return cards
+    .map((card) => card.offerSupplier)
+    .filter((seller): seller is NonNullable<typeof seller> => !!seller)
+    .map((seller) => supplierFromSummary(seller));
 }
 
 /** The sellers named by one product read, which is where the full terms travel. */

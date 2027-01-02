@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { sellerSummarySchema } from "./catalogue.js";
 
 /**
  * The catalogue's read shapes.
@@ -67,6 +68,12 @@ export const productCardSchema = z.object({
   offerId: z.string().min(1).nullable(),
   offerSupplierId: z.string().min(1).nullable(),
   offerStock: z.number().int().nonnegative(),
+  /**
+   * The seller behind the lead offer, with the terms a card needs: its own delivery fee and
+   * preparation time. Optional because a card may name no offer at all, and because a response
+   * written before this field existed is still a valid card.
+   */
+  offerSupplier: sellerSummarySchema.nullable().optional(),
 });
 export type ProductCard = z.infer<typeof productCardSchema>;
 

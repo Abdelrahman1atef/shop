@@ -8,9 +8,9 @@ import { useCategories } from "@shop/shared/state/use_categories";
 import { catalogSource } from "@shop/shared/state/catalog";
 import { ScreenState } from "@shop/shared/presentation/widgets/ScreenState";
 import {
-  defaultSort,
   isCollection,
-  sortOrders,
+  sortOrdersFor,
+  defaultSortFor,
   type CatalogScope,
   type SortOrder,
 } from "../../data/model/enums/collections";
@@ -60,6 +60,8 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
   const scope = useKnownScope(fixed);
   const search = scope === "Search results" ? (params.get("q") ?? "") : "";
   const sort = useCatalogStore((state) => state.sort);
+  // The sorts the source honours: the API has no "Featured" and no sales figure to rank by.
+  const source = catalogSource();
   const setSort = useCatalogStore((state) => state.setSort);
   const filters = useCatalogStore((state) => state.filters);
   const clearFilters = useCatalogStore((state) => state.clearFilters);
@@ -84,9 +86,14 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
   // A new scope or a new search is a new result set: back to the first page, the default
   // order and no filters, so nothing carries over from the list the shopper just left.
   useEffect(() => {
-    setSort(defaultSort);
+    setSort(defaultSortFor(source));
     clearFilters();
-  }, [scope, search, setSort, clearFilters]);
+  }, [scope, search, setSort, clearFilters, source]);
+  // A store that was holding "Featured" when the API catalogue arrived keeps a value the control
+  // no longer offers; settle it on the nearest honest one rather than showing a blank select.
+  useEffect(() => {
+    if (!sortOrdersFor(source).includes(sort)) setSort(defaultSortFor(source));
+  }, [sort, source, setSort]);
 
   // A page that no longer exists is not a result set: land on the last page that does, so the
   // panel, the count and the pager never disagree.
@@ -187,13 +194,10 @@ export function CatalogView({ scope: fixed }: { scope?: CatalogScope }) {
               icon={<ArrowUpDown size={16} aria-hidden />}
               value={sort}
               onChange={(value) => setSort(value as SortOrder)}
-              options={sortOrders
-                // The API ranks by newest, price or name and carries no sales figure, so an
-                // order labelled "Best selling" would be a label doing nothing its words say.
-                .filter(
-                  (option) => option !== "Best selling" || catalogSource() === "demo",
-                )
-                .map((option) => ({ value: option, label: t(option) }))}
+              options={sortOrdersFor(source).map((option) => ({
+                value: option,
+                label: t(option),
+              }))}
             />
           </div>
           )}

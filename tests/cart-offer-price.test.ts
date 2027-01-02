@@ -104,6 +104,39 @@ it("refuses an add whose offer id is not on the product it names", () => {
   ).toThrow(/This item changed/);
 });
 
+it("accepts the second seller's offer once the product page has folded the product in", () => {
+  // The grid's card gives the store one offer - the cheapest seller's. The page reads the whole
+  // product and folds it in; without that fold the add below is refused, which is a buy button
+  // that does nothing for a listing the page is displaying.
+  const state = shop();
+  const product = state.products[0];
+  const second = (product.offers ?? []).find((offer) => offer.id === "offer-dear");
+  if (!second) throw new Error("no second offer in the fixture");
+
+  const fromList: Shop = { ...state, products: [{ ...product, offers: [(product.offers ?? [])[0]] }] };
+  expect(() =>
+    apply(fromList, {
+      type: "quantity",
+      id: product.id,
+      offerId: second.id,
+      value: 1,
+      options: defaults(product),
+    }),
+  ).toThrow(/This item changed/);
+
+  const folded = apply(fromList, { type: "product", product });
+  const next = apply(folded, {
+    type: "quantity",
+    id: product.id,
+    offerId: second.id,
+    value: 1,
+    options: defaults(product),
+  });
+  expect(next.cart).toHaveLength(1);
+  expect(next.cart[0].offerId).toBe(second.id);
+  expect(resolveCartLines(next)[0].price).toBe(second.price);
+});
+
 it("says a cart cannot be priced when a line names an offer its product does not carry", () => {
   const state = shop();
   const product = state.products[0];
