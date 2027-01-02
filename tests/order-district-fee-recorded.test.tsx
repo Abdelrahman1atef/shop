@@ -1,11 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-import { Storefront } from "../apps/customer-web/src/App";
 import { OrderItems } from "@shop/shared/features/orders/presentation/widgets/OrderItems";
 import { store } from "@shop/shared/data/shop_storage";
 import type { Order } from "@shop/shared/domain/shop";
-import { signInFor } from "./session";
 
 /**
  * A placed order reads what it was charged, never what the shop charges today.
