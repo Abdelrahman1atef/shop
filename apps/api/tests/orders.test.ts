@@ -490,6 +490,21 @@ describe.skipIf(!url)("placing an order", () => {
     ).toBeNull();
   });
 
+  it("refuses a request with no version field at all, before validation could call it invalid", async () => {
+    const body = orderBody([{ offerId: ids.offerA, quantity: 1 }], {
+      expectedGrandTotal: 125_000 + FEE_A + FEE_AREA,
+    }) as { contractVersion?: number };
+    // Genuinely absent, not undefined and not defaulted by the helper.
+    delete body.contractVersion;
+    expect("contractVersion" in body).toBe(false);
+
+    const response = await postOrder(body, { key: keys("no-version") });
+    // 426, not 422: the version check runs on the real route before validation could object to
+    // a missing field, which is the difference this case exists to prove.
+    expect(response.statusCode).toBe(426);
+    expect(response.json().code).toBe("VERSION_MISMATCH");
+  });
+
   it("leaves nothing behind when it refuses a checkout, and the retry runs", async () => {
     const key = keys("refused-nothing");
     const before = await stockOf(ids.offerA);

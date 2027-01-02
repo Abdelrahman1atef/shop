@@ -31,6 +31,7 @@ import { cartAmount, cartOffersResolve } from "@shop/shared/domain/cart";
 import { failureMessageKey } from "@shop/core/result/failure";
 import { useCheckoutRouter } from "../../router/checkout_router";
 import { DeliveryFields } from "../sections/DeliveryFieldsSection";
+import { StalePageNotice } from "../widgets/StalePageNotice";
 import type { LocationState } from "../../state/checkout_states";
 
 /** The demo marketplace is thousands of products; the hand-written sample is a couple of hundred. */
@@ -253,12 +254,17 @@ export function CheckoutView() {
             </strong>
             <small>{t("Demo order only. No payment or shipment.")}</small>
           </div>
-          {placement.state.status === "rejected" && (
-            <div role="alert" className="warning stack">
-              <span>{t("Nothing was ordered. Your cart is unchanged.")}</span>
-              <small>{t(failureMessageKey(placement.state.failure))}</small>
-            </div>
-          )}
+          {placement.state.status === "rejected" &&
+            // A stale page gets the reload control rather than a sentence to follow: the version
+            // marker is checked before anything is priced, so reloading is the whole recovery.
+            (placement.state.failure.code === "versionMismatch" ? (
+              <StalePageNotice />
+            ) : (
+              <div role="alert" className="warning stack">
+                <span>{t("Nothing was ordered. Your cart is unchanged.")}</span>
+                <small>{t(failureMessageKey(placement.state.failure))}</small>
+              </div>
+            ))}
           {placement.state.status === "unknown" && (
             <div role="alert" className="warning stack">
               <span>
