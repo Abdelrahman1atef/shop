@@ -4,6 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { OrderItems } from "@shop/shared/features/orders/presentation/widgets/OrderItems";
 import { store } from "@shop/shared/data/shop_storage";
 import type { Order } from "@shop/shared/domain/shop";
+import { orderValue } from "@shop/shared/domain/customers";
 
 /**
  * A placed order reads what it was charged, never what the shop charges today.
@@ -76,4 +77,11 @@ it("shows the fee the order recorded, not the fee the shop charges today", () =>
   expect(document.querySelector(".order-total")?.textContent).toContain(
     String((479500 + 9500 + recorded) / 100).replace(/\B(?=(\d{3})+(?!\d))/g, ","),
   );
+});
+
+it("counts the district's fee in what the order was worth", () => {
+  // A customer's spend is the lines plus every delivery charge on the order, and the district's
+  // fee is one of them; leaving it out would under-report what the buyer paid.
+  expect(orderValue(order({ districtFee: undefined }))).toBe(479500 + 9500);
+  expect(orderValue(order({ districtFee: 3500 }))).toBe(479500 + 9500 + 3500);
 });
