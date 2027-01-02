@@ -48,24 +48,23 @@ function placed(date: string): Shop {
   return apply(shop, { type: "checkout", date, remember: false, delivery });
 }
 
-function delivered(date: string): Shop {
-  const shop = placed(date);
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * An order delivered two days ago, whenever the test runs.
+ *
+ * The delivery used to be pinned to 19 December 2026 at 12:00Z with the supplier's 14-day return
+ * window, so the test was correct until 2 January 2027 at 12:00Z and failed for every run after
+ * that instant, on every tree, for no reason but the clock. The dates are relative to now so the
+ * window is always open and the order is still delivered.
+ */
+function delivered(): Shop {
+  const shop = placed(new Date(Date.now() - 3 * DAY_MS).toISOString());
+  const at = new Date(Date.now() - 2 * DAY_MS).toISOString();
   const id = shop.orders[0].id;
   return apply(
-    apply(shop, {
-      type: "advance",
-      role: "admin",
-      id,
-      stage: "Processing",
-      date: "2026-12-19T12:00:00.000Z",
-    }),
-    {
-      type: "advance",
-      role: "admin",
-      id,
-      stage: "Shipped",
-      date: "2026-12-19T12:00:00.000Z",
-    },
+    apply(shop, { type: "advance", role: "admin", id, stage: "Processing", date: at }),
+    { type: "advance", role: "admin", id, stage: "Shipped", date: at },
   );
 }
 
@@ -131,7 +130,7 @@ it("explains a closed cancellation window instead of offering the button", async
 });
 
 it("shows the supplier's return window and policy, and requests a return", async () => {
-  const shop = delivered("2026-12-18T10:00:00.000Z");
+  const shop = delivered();
   const id = shop.orders[0].id;
   const item = shop.orders[0].shipments![0].items[0];
   install(shop);
@@ -179,14 +178,16 @@ it("opens a complaint case with its own reference", async () => {
 });
 
 it("lets staff decide a return on the order board", async () => {
-  const asked = apply(delivered("2026-12-18T10:00:00.000Z"), {
+  const asked = apply(delivered(), {
     type: "returnRequest",
     actor: customer,
     orderId: "1049",
     offerId: "D101@kelancare-supply",
     quantity: 1,
     reason: "Seal was broken",
-    date: "2026-12-19T15:00:00.000Z",
+    // Relative like the delivery: a fixed date would be before the shipment's delivery as soon
+    // as the fixture's own dates move with the clock.
+    date: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
   });
   install(asked);
   mount("#/orders", Admin);
@@ -204,7 +205,7 @@ it("lets staff decide a return on the order board", async () => {
 
 it("reads in Arabic", async () => {
   await i18n.changeLanguage("ar");
-  const shop = delivered("2026-12-18T10:00:00.000Z");
+  const shop = delivered();
   install(shop);
   mount("#/orders/" + shop.orders[0].id);
   await screen.findByRole("heading", { name: /طلب #/ });
