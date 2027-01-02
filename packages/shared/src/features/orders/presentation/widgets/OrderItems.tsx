@@ -43,10 +43,23 @@ export function OrderItems({
           <bdi>{money(order.deliveryFee)}</bdi>
         </div>
       )}
+      {!!order.districtFee && (
+        <div className="between muted">
+          <small>
+            {t("District fee")}
+            {order.delivery?.district ? ` · ${order.delivery.district}` : ""}
+          </small>
+          <bdi>{money(order.districtFee)}</bdi>
+        </div>
+      )}
       <div className="between order-total">
         <strong>{t("Total")}</strong>
         <strong>
-          <bdi>{money(total(order.items) + (order.deliveryFee ?? 0))}</bdi>
+          <bdi>
+            {money(
+              total(order.items) + (order.deliveryFee ?? 0) + (order.districtFee ?? 0),
+            )}
+          </bdi>
         </strong>
       </div>
     </>

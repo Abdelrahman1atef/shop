@@ -6,13 +6,23 @@ export function CartTotals({
   lines,
   checkout = false,
   fee,
+  districtFee,
+  district,
 }: {
   lines: CartLine[];
   checkout?: boolean;
+  /** The delivery charge in total: the sellers' own fees plus the district's. */
   fee?: number;
+  /** The district's own amount, shown on its own line rather than folded into `fee`. */
+  districtFee?: number;
+  /** The district the fee belongs to, printed with it. */
+  district?: string;
 }) {
   const { t, money } = useLocale();
   const amount = cartAmount(lines);
+  // Two fees, two lines: what the sellers charge for their shipments, and what the address
+  // costs. The buyer adds them up and gets the number they are charged.
+  const sellersFee = fee === undefined ? undefined : Math.max(0, fee - (districtFee ?? 0));
   return (
     <>
       {checkout && (
@@ -24,13 +34,27 @@ export function CartTotals({
           <div className="between muted">
             <span>{t("Delivery fee")}</span>
             <bdi>
-              {fee === undefined
+              {sellersFee === undefined
                 ? "—"
                 : fee === 0
                   ? t("Free delivery")
-                  : money(fee)}
+                  : money(sellersFee)}
             </bdi>
           </div>
+          {!!districtFee && (
+            <div className="between muted" data-district-fee={district ?? ""}>
+              <span>
+                {t("District fee")}
+                {district ? (
+                  <>
+                    {" · "}
+                    <bdi>{district}</bdi>
+                  </>
+                ) : null}
+              </span>
+              <bdi>{money(districtFee)}</bdi>
+            </div>
+          )}
         </>
       )}
       <div className="between">

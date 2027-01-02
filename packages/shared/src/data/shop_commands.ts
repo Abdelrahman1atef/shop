@@ -16,7 +16,7 @@ import {
 } from "../domain/home";
 import { listCartLines, listKey, purchasingListSchema } from "../domain/lists";
 import { afterVisit } from "../domain/recent";
-import { aggregateStage, deliveryFee, type Shipment } from "../domain/shipments";
+import { aggregateStage, type Shipment } from "../domain/shipments";
 import {
   activeSupplierId,
   defaultSuppliers,
@@ -1595,7 +1595,11 @@ export function apply(current: Shop, action: Action): Shop {
       }
       const shipments = [...groups.entries()].map(([supplier, lines]) => {
         const row = suppliers.find((candidate) => candidate.id === supplier);
-        const charge = deliveryFee(row, fee);
+        // The seller's own fee, or none: the district's fee is the order's own charge below.
+        const charge =
+          row?.fee === undefined
+            ? { fee: 0, source: "none" as const }
+            : { fee: row.fee, source: "supplier" as const };
         return {
           supplier: supplier as (typeof suppliers)[number]["id"],
           stage: "Processing" as const,
@@ -1631,8 +1635,10 @@ export function apply(current: Shop, action: Action): Shop {
         "Your cart can only hold items from one supplier.",
       );
       const charged = shipments.reduce((sum, shipment) => sum + shipment.deliveryFee, 0);
+      // The district's fee is charged once, on top of the sellers' own fees, and it is its own
+      // amount on the order so the buyer can add up the screen and get the total.
       check(
-        action.expectedFee === undefined || charged === action.expectedFee,
+        action.expectedFee === undefined || charged + fee === action.expectedFee,
         "Delivery fee changed. Review the total.",
       );
       state.orders.unshift({
@@ -1642,6 +1648,7 @@ export function apply(current: Shop, action: Action): Shop {
         date: action.date,
         delivery: details.data,
         deliveryFee: charged,
+        districtFee: fee,
         placedBy: action.placedBy,
         shipments,
         items,

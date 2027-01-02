@@ -229,14 +229,14 @@ export async function placeOrder(
         }
       }
 
-      // One shipment per seller, each with its own fee: the seller's own when it sets one,
-      // otherwise the fee the area carries. The order total is their sum, never the area fee
-      // charged once on top.
+      // One shipment per seller, carrying the seller's own fee or nothing. The area's fee is the
+      // order's own charge below: charged once for the address the buyer chose, kept out of the
+      // shipments so the order can show and audit it on its own line.
       const drafts = new Map<string, ShipmentDraft>();
       for (const line of priced) {
         const draft = drafts.get(line.offer.supplierId) ?? {
           supplierId: line.offer.supplierId,
-          deliveryFee: line.offer.supplierFee ?? zoneFee,
+          deliveryFee: line.offer.supplierFee ?? 0n,
           subtotal: 0n,
           lines: [],
         };
@@ -247,9 +247,11 @@ export async function placeOrder(
 
       const subtotal = sum(priced.map((line) => line.lineTotal));
       const deliveryFee = sum([...drafts.values()].map((draft) => draft.deliveryFee));
+      // The district's fee, charged once for the address, and its own amount on the order.
+      const districtFee = zoneFee;
       // Nothing in this store is discounted or taxed yet, and a zero is written rather than
       // left null so the order states what it charged and what it did not.
-      const grandTotal = subtotal + deliveryFee;
+      const grandTotal = subtotal + deliveryFee + districtFee;
 
       if (grandTotal !== BigInt(request.expectedGrandTotal)) {
         throw errors.conflict("The total changed. Review the order before placing it.");
@@ -295,6 +297,7 @@ export async function placeOrder(
           discountTotal: 0n,
           taxTotal: 0n,
           deliveryFee,
+          districtFee,
           grandTotal,
           currency: "EGP",
           addressSnapshot: request.address as unknown as Prisma.InputJsonValue,

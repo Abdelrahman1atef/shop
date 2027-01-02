@@ -1,6 +1,10 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { PrismaClient } from "@prisma/client";
-import { orderRequestSchema, type OrderList } from "@shop/contract/orders";
+import {
+  ORDER_CONTRACT_VERSION,
+  orderRequestSchema,
+  type OrderList,
+} from "@shop/contract/orders";
 import { pageQuerySchema } from "@shop/contract/pagination";
 import { errors, ok } from "../http/envelope.js";
 import { assertJsonBody } from "../http/input.js";
@@ -57,6 +61,18 @@ export function registerOrderRoutes(
     return { session, profile };
   }
 
+  /**
+   * The order request, refused before anything is priced if the client and the server disagree
+   * about what an order request means. A stale tab is told to reload, and support can tell this
+   * refusal from a cart that genuinely changed by its code alone.
+   */
+  function assertContractVersion(body: { contractVersion?: number }): void {
+    if (body.contractVersion === ORDER_CONTRACT_VERSION) return;
+    throw errors.versionMismatch(
+      "This page is out of date. Reload it and place the order again.",
+    );
+  }
+
   app.post("/api/v1/orders", async (request, reply) => {
     const { session, profile } = await buyer(request);
     // Every accepted request can hold offer row locks for as long as its transaction runs, so a
@@ -78,6 +94,9 @@ export function registerOrderRoutes(
       );
     }
     const input = parsed.data;
+    // Before the key is claimed and before anything is priced: a stale client is refused on its
+    // version, not on a total that may coincidentally match.
+    assertContractVersion(input);
 
     // The owner settled the methods on 21 December: cash on delivery, Vodafone Cash, InstaPay.
     // The database carries that decision and `packages/contract/src/orders.ts` still says

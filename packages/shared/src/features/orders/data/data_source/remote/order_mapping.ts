@@ -69,6 +69,7 @@ export function orderFromApi(row: ApiOrder): Order {
       ...(row.placedBy.phone ? { phone: row.placedBy.phone } : {}),
     },
     deliveryFee: row.deliveryFee,
+    districtFee: row.districtFee,
     delivery: {
       recipient: row.address.recipient,
       phone: row.address.phone,

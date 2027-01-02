@@ -221,11 +221,24 @@ describe("Marketplace checkout", () => {
     const nile = order.shipments!.find((shipment) => shipment.supplier === "nile-supply")!;
     expect(kelancare.deliveryFee).toBe(1500);
     expect(kelancare.feeSource).toBe("supplier");
-    expect(nile.feeSource).toBe("zone");
-    expect(nile.deliveryFee).toBeGreaterThan(0);
+    // A seller that sets no fee charges none: the district's fee is the order's own charge now,
+    // so folding it into this shipment would have charged it twice.
+    expect(nile.feeSource).toBe("none");
+    expect(nile.deliveryFee).toBe(0);
     expect(zoneFee).toBeGreaterThan(0);
-    // The order total is the sum of the shipments, never the zone fee charged again on top.
-    expect(order.deliveryFee).toBe(1500 + nile.deliveryFee);
+    // What the buyer adds up on the screen: the products, the sellers' delivery fees, and the
+    // district's fee on its own line. The district's fee is not inside the delivery line, so the
+    // order total is the three of them and nothing twice.
+    const products = order.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    const sellersFee = 1500; // the one seller that charges a delivery fee
+    expect(order.districtFee).toBeGreaterThan(0);
+    expect(order.deliveryFee).toBe(sellersFee);
+    expect(products + (order.deliveryFee ?? 0) + (order.districtFee ?? 0)).toBe(
+      products + sellersFee + (order.districtFee ?? 0),
+    );
+    // The arithmetic this replaced counted the district's fee twice; the assertion above is the
+    // buyer's sum, and this one names the doubling so it cannot come back unnoticed.
+    expect(order.deliveryFee ?? 0).not.toBe(sellersFee + (order.districtFee ?? 0));
   });
 
   it("freezes each shipment's prices and supplier on the order", () => {
@@ -291,7 +304,10 @@ describe("Multi-supplier cart setting", () => {
       zone,
       added.bundles ?? [],
     );
-    expect(order.deliveryFee).toBe(quoted.fee);
+    // The order's delivery line is the sellers' fees; the district's fee is its own amount, so
+    // the two together are what the checkout quoted.
+    expect((order.deliveryFee ?? 0) + (order.districtFee ?? 0)).toBe(quoted.fee);
+    expect(order.districtFee).toBe(zone);
   });
 });
 

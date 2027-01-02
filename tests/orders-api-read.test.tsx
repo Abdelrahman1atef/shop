@@ -82,7 +82,8 @@ const payload = {
   discountTotal: 0,
   taxTotal: 0,
   deliveryFee: 4500,
-  grandTotal: 302500,
+  districtFee: 3500,
+  grandTotal: 306000,
   currency: "EGP" as const,
   selfCancelUntil: null,
   cancelledAt: null,
@@ -141,5 +142,7 @@ it("charges one delivery fee per seller, which is what the server does", () => {
     [],
   );
   expect(quote.shipments).toHaveLength(2);
-  expect(quote.fee).toBe(4500 + 2000);
+  // The seller with no fee charges none; the district's fee is the 4,500, charged once.
+  expect(quote.districtFee).toBe(4500);
+  expect(quote.fee).toBe(2000 + 4500);
 });

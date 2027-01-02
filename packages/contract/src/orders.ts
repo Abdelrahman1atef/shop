@@ -74,6 +74,8 @@ export const orderSchema = z.object({
   discountTotal: piastres,
   taxTotal: piastres,
   deliveryFee: piastres,
+  /** The district's delivery fee, its own amount so it can be shown and audited apart. */
+  districtFee: piastres,
   grandTotal: piastres,
   currency: z.literal("EGP"),
   selfCancelUntil: z.iso.datetime().nullable(),
@@ -105,7 +107,25 @@ export type OrderRow = z.infer<typeof orderRowSchema>;
  * it computed itself, and a difference refuses the order rather than charging a number nobody
  * agreed to.
  */
+/**
+ * The shape of an order request, as a number the client sends and the server checks.
+ *
+ * A deploy that changes what the server prices - this one adds the district's delivery fee - must
+ * not accept a request built by a client that does not know about it. The total check alone
+ * cannot do that: where the old and new formulas coincide it lets a stale client through. So the
+ * marker is checked first, before any pricing, and a mismatch is its own refusal with its own
+ * code, which also makes it distinguishable from a cart that genuinely changed.
+ *
+ * 2: the district's delivery fee is charged once, as its own amount.
+ */
+export const ORDER_CONTRACT_VERSION = 2;
+
 export const orderRequestSchema = checkoutSchema.extend({
+  /**
+   * Optional so an older client is refused with VERSION_MISMATCH rather than a validation error:
+   * the refusal should say what happened, and a missing marker is exactly a version mismatch.
+   */
+  contractVersion: z.int().optional(),
   lines: z.array(cartLineInputSchema).min(1).max(50),
 });
 export type OrderRequest = z.infer<typeof orderRequestSchema>;

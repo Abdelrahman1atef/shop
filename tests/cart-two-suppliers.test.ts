@@ -63,21 +63,24 @@ it("charges one delivery fee per seller and totals what the server computes", ()
     state.bundles ?? [],
   );
 
-  // The server's rule, applied to the same inputs: each seller's own fee, else the zone fee.
+  // The server's rule, applied to the same inputs: the sellers' own fees, and the district's fee
+  // once for the address the buyer chose.
   const sellers = new Map<string, number>();
   for (const line of state.cart) {
     const product = state.products.find((row) => row.id === line.id);
     const offer = product?.offers?.find((row) => row.id === line.offerId);
     const supplier = state.suppliers?.find((row) => row.id === offer?.supplier);
     if (!offer?.supplier) continue;
-    if (!sellers.has(offer.supplier)) sellers.set(offer.supplier, supplier?.fee ?? ZONE_FEE);
+    if (!sellers.has(offer.supplier)) sellers.set(offer.supplier, supplier?.fee ?? 0);
   }
-  const serverFee = [...sellers.values()].reduce((sum, fee) => sum + fee, 0);
+  const serverFee =
+    [...sellers.values()].reduce((sum, fee) => sum + fee, 0) + ZONE_FEE;
 
   expect(sellers.size).toBe(2);
   expect(quote.shipments).toHaveLength(2);
+  expect(quote.districtFee).toBe(ZONE_FEE);
   expect(quote.fee).toBe(serverFee);
-  // Per seller, not per line and not per order: 2,500 for the seller that sets its own fee and
-  // the 4,500 zone fee for the one that does not. Per line would be 9,500; per order 4,500.
+  // Per seller, not per line: 2,500 for the seller that sets its own fee and nothing for the one
+  // that does not, plus the district's 4,500 once for the address. Per line would be 9,500.
   expect(subtotal + quote.fee).toBe(10000 * 2 + 20000 * 1 + 3000 + 2500 + ZONE_FEE);
 });

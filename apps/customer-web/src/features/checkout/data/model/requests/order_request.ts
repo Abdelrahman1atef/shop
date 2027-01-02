@@ -12,6 +12,12 @@ import type { Failure } from "@shop/core/result/failure";
  * fail validation on every single-unit order.
  */
 export const orderRequest = z.object({
+  /**
+   * What this client means by an order request. The server refuses a pair that disagrees before
+   * it prices anything, so a tab left open through a deploy is told to reload instead of being
+   * charged a total it was never shown.
+   */
+  contractVersion: z.int().optional(),
   address: addressSchema,
   rememberAddress: z.boolean().default(false),
   paymentMethod: z.enum(["COD", "TRANSFER"]),
@@ -62,6 +68,7 @@ export function outcomeOf(failure: Failure): OrderOutcome {
   if (
     failure.code === "validation" ||
     failure.code === "conflict" ||
+    failure.code === "versionMismatch" ||
     failure.code === "unavailable"
   )
     return { kind: "rejected", failure };

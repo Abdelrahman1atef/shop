@@ -79,7 +79,7 @@ export const shipmentSchema = z.object({
    * "imported" is a fee that arrived with a migrated order: it was charged by the previous
    * store, so it is neither the supplier's current fee nor the zone's.
    */
-  feeSource: z.enum(["supplier", "zone", "imported"]),
+  feeSource: z.enum(["supplier", "zone", "imported", "none"]),
   shippedAt: at,
   deliveredAt: at,
   receivedAt: at,
@@ -116,9 +116,14 @@ export function shipmentsBySupplier(shipments: Shipment[]) {
 }
 
 /**
- * What the customer will be charged for delivery: one fee per supplier in the cart, the
- * supplier's own fee when it sets one and the zone fee otherwise. The cart, the checkout and
- * the order all read this same function, so the total shown is the total written.
+ * What the customer will be charged for delivery: the sellers' own fees, and the district's fee
+ * once for the address the buyer chose.
+ *
+ * The district fee used to be the fallback a seller without a fee was charged, per shipment, so
+ * the checkout could print the district's rate and still not charge it whenever every seller set
+ * its own. It is now its own charge: one amount, once per order, for the address the buyer
+ * picked, kept apart from the sellers' fees so the order can show and audit it on its own line.
+ * `fee` is the delivery charge in total, which is what the checkout prints and the order writes.
  */
 export function cartDeliveryFee(
   lines: { id: string; offerId?: string; bundleId?: string }[],
@@ -126,9 +131,13 @@ export function cartDeliveryFee(
   suppliers: Supplier[],
   zoneFee: number,
   bundles: { id: string; supplier: string }[],
-): { fee: number; shipments: { supplier: SupplierId; fee: number; source: "supplier" | "zone" }[] } {
+): {
+  fee: number;
+  shipments: { supplier: SupplierId; fee: number; source: "supplier" | "none" }[];
+  districtFee: number;
+} {
   const byId = new Map(products.map((product) => [product.id, product]));
-  const owners = new Map<SupplierId, { fee: number; source: "supplier" | "zone" }>();
+  const owners = new Map<SupplierId, { fee: number; source: "supplier" | "none" }>();
   for (const line of lines) {
     // A bundle line belongs to the bundle's supplier; a product line to its offer's.
     const supplier =
@@ -140,12 +149,13 @@ export function cartDeliveryFee(
       byId.get(line.id)?.offers?.[0]?.supplier;
     if (!supplier) continue;
     if (!owners.has(supplier)) {
+      // The seller's own fee or nothing: the district's fee is charged once, on its own line,
+      // and folding it into a shipment here is what made the printed rate and the charged total
+      // two different numbers.
+      const own = suppliers.find((candidate) => candidate.id === supplier)?.fee;
       owners.set(
         supplier,
-        deliveryFee(
-          suppliers.find((candidate) => candidate.id === supplier),
-          zoneFee,
-        ),
+        own === undefined ? { fee: 0, source: "none" } : { fee: own, source: "supplier" },
       );
     }
   }
@@ -154,8 +164,10 @@ export function cartDeliveryFee(
     fee: charge.fee,
     source: charge.source,
   }));
+  const districtFee = zoneFee;
   return {
-    fee: shipments.reduce((sum, shipment) => sum + shipment.fee, 0),
+    fee: shipments.reduce((sum, shipment) => sum + shipment.fee, 0) + districtFee,
     shipments,
+    districtFee,
   };
 }

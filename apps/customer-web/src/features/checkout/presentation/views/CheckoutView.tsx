@@ -25,6 +25,7 @@ import { useCheckoutStore } from "../../state/checkout_store";
 import { useCheckoutRepository } from "../../di/checkout_di";
 import { useOrderPlacement } from "../../state/use_order_placement";
 import { orderLinesFromCart } from "../../data/model/requests/order_request";
+import { ORDER_CONTRACT_VERSION } from "@shop/contract/orders";
 import { catalogSource } from "@shop/shared/state/catalog";
 import { cartAmount, cartOffersResolve } from "@shop/shared/domain/cart";
 import { failureMessageKey } from "@shop/core/result/failure";
@@ -43,7 +44,7 @@ export function CheckoutView() {
   const { t, label } = useLocale();
   const { shop, send } = useShop();
   const lines = useCartLines();
-  const { gps, fee, setGps, setFee } = useCheckoutStore();
+  const { gps, fee, district, setGps, setFee } = useCheckoutStore();
   const { openCart, openOrder, openOrders } = useCheckoutRouter();
   /**
    * A storefront that sells the API's listings places its order on the API: the demo store's
@@ -144,6 +145,7 @@ export function CheckoutView() {
       // answers the order it wrote. The cart is cleared only once that answer exists.
       void placement
         .place({
+          contractVersion: ORDER_CONTRACT_VERSION,
           address: {
             recipient: delivery.recipient,
             phone: delivery.phone,
@@ -224,7 +226,13 @@ export function CheckoutView() {
           data-cart-review={armed ? "true" : "false"}>
           <h2>{t("Order summary")}</h2>
           <CartLinesList lines={lines} editable={false} />
-          <CartTotals lines={lines} checkout fee={charge} />
+          <CartTotals
+            lines={lines}
+            checkout
+            fee={charge}
+            districtFee={quote?.districtFee}
+            district={district}
+          />
           <DispatchPanel suppliers={dispatch} />
           {changed && !invalid && (
             <div role="alert" className="warning stack">

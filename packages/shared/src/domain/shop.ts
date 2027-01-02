@@ -242,6 +242,8 @@ const order = z.object({
     .object({ id: text, name: text, ar: text.optional(), phone: text.optional() })
     .optional(),
   deliveryFee: z.int().nonnegative().optional(),
+  /** The district's delivery fee, charged once for the address the buyer chose. */
+  districtFee: z.int().nonnegative().optional(),
   delivery: deliverySchema.optional(),
   shippedAt: z.iso.datetime().optional(),
   deliveredAt: z.iso.datetime().optional(),

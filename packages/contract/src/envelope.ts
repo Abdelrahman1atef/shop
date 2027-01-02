@@ -15,6 +15,7 @@ export const apiErrorCodes = [
   "PRECONDITION_FAILED",
   "RATE_LIMITED",
   "IDEMPOTENCY_KEY_REUSED",
+  "VERSION_MISMATCH",
   "UNAVAILABLE",
   "INTERNAL",
 ] as const;
@@ -57,6 +58,9 @@ export const httpStatusForCode: Record<ApiErrorCode, number> = {
   PRECONDITION_FAILED: 412,
   RATE_LIMITED: 429,
   IDEMPOTENCY_KEY_REUSED: 422,
+  // The client and the server disagree about the shape of the order request. Its own status so a
+  // support person can tell it from a cart that genuinely changed.
+  VERSION_MISMATCH: 426,
   UNAVAILABLE: 503,
   INTERNAL: 500,
 };

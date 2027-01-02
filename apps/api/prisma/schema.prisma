@@ -709,6 +709,8 @@ model Order {
   discountTotal   BigInt        @default(0)
   taxTotal        BigInt        @default(0)
   deliveryFee     BigInt        @default(0)
+  /// The district's delivery fee, charged once per order and kept out of the shipments' fees.
+  districtFee     BigInt        @default(0)
   grandTotal      BigInt
   currency        String        @default("EGP")
   addressSnapshot Json
