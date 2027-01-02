@@ -60,10 +60,18 @@ export function salesReport(shop: Shop, role: Role, filters: Filters = {}) {
     }
   }
   const gross = stages.reduce((sum, s) => sum + amounts[s], 0);
+  // The district fee is collected from the buyer for the delivery area, so it is not a seller's
+  // money. The admin's revenue view counts it as its own amount beside the product value, and a
+  // seller's report leaves it out: product value is what that seller sold.
+  const districtFees =
+    role === "admin"
+      ? orders.reduce((sum, order) => sum + (order.districtFee ?? 0), 0)
+      : 0;
   return {
     orders,
     units,
     gross,
+    districtFees,
     amounts,
     products: [...products.values()].sort((a, b) => b.value - a.value),
     dates: [...dates].sort(([a], [b]) => a.localeCompare(b)),
@@ -157,6 +165,9 @@ export function supplierReport(shop: Shop, supplier: SupplierId, filters: Filter
   const gross = stages.reduce((sum, s) => sum + amounts[s], 0);
   return {
     supplier,
+    // The district fee is collected for the delivery area, never for a seller, so a seller's
+    // report has none to show. It is here so both reports are one shape for the screens.
+    districtFees: 0,
     orders,
     units,
     gross,

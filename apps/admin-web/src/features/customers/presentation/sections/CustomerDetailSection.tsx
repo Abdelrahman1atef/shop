@@ -2,7 +2,7 @@ import { useForm } from "react-hook-form";
 import { Ban, MapPin, X } from "lucide-react";
 import { useLocale } from "@shop/core/i18n";
 import { Button, Card } from "@shop/core/ui";
-import { total } from "@shop/shared/domain/shop";
+import { orderTotal } from "@shop/shared/domain/shop";
 import type { Customer } from "@shop/shared/domain/customers";
 import { useShop } from "@shop/shared/state/use_shop";
 
@@ -142,15 +142,9 @@ export function CustomerDetailSection({
                   <span className="pill Rejected">{t("Cancelled")}</span>
                 )}
                 <span className="pill">{t(order.stage)}</span>
-                <bdi>
-                  {money(
-                    total(order.items) +
-                      (order.deliveryFee ?? 0) +
-                      // The district's fee is money the buyer paid, so the row adds up to the
-                      // spend figure above it instead of falling short by that amount.
-                      (order.districtFee ?? 0),
-                  )}
-                </bdi>
+                {/* The row and the spend figure above it both read the order's own total, so
+                    they add up even when the fee was charged on the order. */}
+                <bdi>{money(orderTotal(order))}</bdi>
               </span>
             </li>
           ))}

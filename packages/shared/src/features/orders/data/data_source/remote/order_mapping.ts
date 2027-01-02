@@ -70,6 +70,7 @@ export function orderFromApi(row: ApiOrder): Order {
     },
     deliveryFee: row.deliveryFee,
     districtFee: row.districtFee,
+    grandTotal: row.grandTotal,
     delivery: {
       recipient: row.address.recipient,
       phone: row.address.phone,
