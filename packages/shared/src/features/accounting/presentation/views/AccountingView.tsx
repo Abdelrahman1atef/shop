@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   ChartColumn,
+  MapPin,
   Package,
   ShoppingBag,
   Truck,
@@ -64,10 +65,11 @@ export function AccountingView({ role }: { role: Role }) {
   const screen = useAccountingScreen(role);
   const report = screen.status === "success" ? screen.report : undefined;
   const orders = report?.orders ?? [];
-  const { units, amounts, gross, products, dates } = report ?? {
+  const { units, amounts, gross, districtFees, products, dates } = report ?? {
     units: 0,
     amounts: { Processing: 0, Shipped: 0, Delivered: 0 },
     gross: 0,
+    districtFees: 0,
     products: [],
     dates: [],
   };
@@ -89,6 +91,11 @@ export function AccountingView({ role }: { role: Role }) {
   const filtered = Boolean(start || end || stage !== "All");
   const metrics = [
     { title: "Order value", value: money(gross), icon: ChartColumn },
+    // District fees are the buyer's money for the delivery area, so they sit beside the product
+    // value rather than inside it, and only the admin sees them.
+    ...(role === "admin"
+      ? [{ title: "District fees", value: money(districtFees), icon: MapPin }]
+      : []),
     { title: "Delivered value", value: money(amounts.Delivered), icon: Truck },
     { title: "Order count", value: number(orders.length), icon: ShoppingBag },
     { title: "Units ordered", value: number(units), icon: Package },

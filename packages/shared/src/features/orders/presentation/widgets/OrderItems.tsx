@@ -1,7 +1,7 @@
 import { LineOptions, Photo } from "@shop/core/ui";
 import { useLocale } from "@shop/core/i18n";
 import { lineKey } from "../../../../domain/options";
-import { total, type Order } from "../../../../domain/shop";
+import { orderTotal, type Order } from "../../../../domain/shop";
 import { BuyAgainButton } from "./BuyAgainButton";
 
 export function OrderItems({
@@ -55,11 +55,7 @@ export function OrderItems({
       <div className="between order-total">
         <strong>{t("Total")}</strong>
         <strong>
-          <bdi>
-            {money(
-              total(order.items) + (order.deliveryFee ?? 0) + (order.districtFee ?? 0),
-            )}
-          </bdi>
+          <bdi>{money(orderTotal(order))}</bdi>
         </strong>
       </div>
     </>

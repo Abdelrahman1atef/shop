@@ -79,6 +79,13 @@ it("shows the fee the order recorded, not the fee the shop charges today", () =>
   );
 });
 
+it("shows the total the order recorded, not a sum the screen makes up", () => {
+  // The order records what it charged. Even when the parts would add to something else - a fee
+  // edited afterwards, a line repriced - the screen shows the recorded number.
+  render(<OrderItems order={order({ districtFee: 3500, grandTotal: 480000 })} />);
+  expect(document.querySelector(".order-total")?.textContent).toContain("4,800");
+});
+
 it("counts the district's fee in what the order was worth", () => {
   // A customer's spend is the lines plus every delivery charge on the order, and the district's
   // fee is one of them; leaving it out would under-report what the buyer paid.

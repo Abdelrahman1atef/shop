@@ -244,6 +244,8 @@ const order = z.object({
   deliveryFee: z.int().nonnegative().optional(),
   /** The district's delivery fee, charged once for the address the buyer chose. */
   districtFee: z.int().nonnegative().optional(),
+  /** What the order came to - lines, delivery and district fee - recorded when it was placed. */
+  grandTotal: z.int().nonnegative().optional(),
   delivery: deliverySchema.optional(),
   shippedAt: z.iso.datetime().optional(),
   deliveredAt: z.iso.datetime().optional(),
@@ -388,6 +390,16 @@ export const nextOrderId = (shop: Shop) => {
 };
 export const total = (items: { price: number; quantity: number }[]) =>
   items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+/**
+ * What an order was worth: the total it recorded, or - for an order placed before totals were
+ * recorded - the parts it was priced from, which is exactly how it was charged.
+ *
+ * This is the one place that knows how to add an old order up. Delete the fallback once every
+ * order in the database carries a recorded total.
+ */
+export const orderTotal = (order: Order): number =>
+  order.grandTotal ??
+  (total(order.items) + (order.deliveryFee ?? 0) + (order.districtFee ?? 0));
 export const available = (p: Product) =>
   p.status === "Published" && p.stock > 0;
 export const nextStage = (stage: Order["stage"]): Order["stage"] | undefined =>

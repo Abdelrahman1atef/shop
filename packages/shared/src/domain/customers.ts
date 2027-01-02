@@ -1,4 +1,4 @@
-import type { Order, Shop } from "./shop";
+import { orderTotal, type Order, type Shop } from "./shop";
 import { phoneKey, type CustomerStatus } from "./customer_record";
 
 export {
@@ -56,14 +56,12 @@ export type Customer = {
   updatedAt?: string;
 };
 
-/** What one order was worth: its lines plus the delivery charged on it, district fee included. */
+/**
+ * What one order was worth. It reads the order's recorded total, and falls back to the parts it
+ * was priced from for an order placed before totals were recorded.
+ */
 export function orderValue(order: Order): number {
-  return (
-    order.items.reduce((sum, item) => sum + item.price * item.quantity, 0) +
-    (order.deliveryFee ?? 0) +
-    // The district's fee is money the buyer paid, so it belongs to what the order was worth.
-    (order.districtFee ?? 0)
-  );
+  return orderTotal(order);
 }
 
 const newestFirst = (a: Order, b: Order) =>
