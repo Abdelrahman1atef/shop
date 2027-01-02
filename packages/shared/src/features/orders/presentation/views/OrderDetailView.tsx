@@ -1,4 +1,5 @@
 import { useLocation, useParams } from "react-router";
+import { useShop } from "../../../../state/use_shop";
 import { CheckCircle2 } from "lucide-react";
 import { useLocale } from "@shop/core/i18n";
 import { SkeletonGroup, SkeletonRows } from "@shop/core/ui";
@@ -10,7 +11,9 @@ import { ownsOrder } from "@shop/shared/domain/ownership";
 import { useOrdersRepository } from "../../di/orders_di";
 import { OrderDetailsSection } from "../sections/OrderDetailsSection";
 import { useStorefrontNavigation } from "../../../../presentation/navigation/storefront_navigation";
+import { useEffect, useRef } from "react";
 import { useAsyncAnswer } from "../../state/use_async_answer";
+import { suppliersFromOrder } from "../../state/order_suppliers";
 
 export function OrderDetailView() {
   const { t } = useLocale();
@@ -34,6 +37,20 @@ export function OrderDetailView() {
         ? { status: "error", failure: answer.error }
         : { status: "success" };
   const order = answer === null || answer.isErr() ? undefined : answer.value;
+  /*
+   * The sellers this order names, folded into the store's book: the page reads a shipment's
+   * preparation time, return window and policy from the book, and a browser that has never
+   * opened a product page holds none. Visiting a product first made the page right by accident.
+   */
+  const { send: sendToShop } = useShop();
+  const folded = useRef("");
+  useEffect(() => {
+    if (!order || folded.current === order.id) return;
+    const rows = suppliersFromOrder(order);
+    if (!rows.length) return;
+    folded.current = order.id;
+    sendToShop({ type: "suppliers", rows }, "Order loaded");
+  }, [order, sendToShop]);
   const placed = (location.state as { placed?: string } | null)?.placed;
   return (
     <div className="shopping-flow stack">

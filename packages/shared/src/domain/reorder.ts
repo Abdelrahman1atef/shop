@@ -58,6 +58,13 @@ export function reorderLine(
   shop: Shop,
   item: PurchasedLine,
   date: string,
+  /**
+   * Who sold the line, from the order's own shipment. The store's product can be a thinner
+   * record than the order: the grid's card carries one offer per product, so a line bought from
+   * another seller is not in it. The order is authoritative about what was bought, so a line the
+   * store cannot resolve is rebuilt from the order rather than declared gone.
+   */
+  soldBy?: { supplier: string },
 ): ReorderLine {
   const base = {
     key: lineKey(item.id, item.options, item.packSize, item.offerId ?? item.bundleId),
@@ -92,6 +99,11 @@ export function reorderLine(
       : undefined;
   // A withdrawn listing is as gone as a deleted one: neither can be bought from that seller.
   const listed = !!offer && offer.status === "Published";
+  // The order knows the listing even when the store's record of the product does not carry it.
+  const fromOrder =
+    !offer && item.offerId && product && soldBy?.supplier
+      ? { id: item.offerId, supplier: soldBy.supplier, price: item.price, stock: 1 }
+      : undefined;
   const fits =
     !!product &&
     (!item.options || validOptions(product, item.options)) &&
@@ -100,11 +112,17 @@ export function reorderLine(
     ...base,
     // The offer that was actually bought: for an older order that named none, the product's only
     // listing, and never a pick from several.
-    offerId: offer?.id,
-    price: offer?.price ?? item.price,
-    supplier: offer?.supplier,
-    supplierName: supplierName(shop, offer?.supplier),
-    state: !listed || !fits ? "gone" : (offer?.stock ?? 0) > 0 ? "available" : "sold-out",
+    offerId: offer?.id ?? fromOrder?.id,
+    price: offer?.price ?? fromOrder?.price ?? item.price,
+    supplier: offer?.supplier ?? fromOrder?.supplier,
+    supplierName: supplierName(shop, offer?.supplier ?? fromOrder?.supplier),
+    state: fromOrder
+      ? "available"
+      : !listed || !fits
+        ? "gone"
+        : (offer?.stock ?? 0) > 0
+          ? "available"
+          : "sold-out",
   };
 }
 

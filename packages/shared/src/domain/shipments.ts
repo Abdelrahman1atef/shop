@@ -50,6 +50,28 @@ export const shipmentSchema = z.object({
    */
   supplierName: z.string().trim().min(1).max(80).optional(),
   supplierAr: z.string().trim().min(1).max(80).optional(),
+  /**
+   * The seller's terms as this order carries them: preparation time, return window and its
+   * sentence, the fee it charged. A storefront reading the API holds no supplier book of its own,
+   * so without these the order page fell back to defaults - a shipment that says it ships in one
+   * day and has no return window, for a seller that ships in two and allows ten days.
+   */
+  supplierSummary: z
+    .object({
+      id: z.string().min(1),
+      name: z.string().min(1),
+      ar: z.string().min(1),
+      initials: z.string().min(1).max(4).optional(),
+      fee: z.int().nonnegative().nullable().optional(),
+      prepDays: z.int().min(0).max(30),
+      rating: z.number().min(0).max(5).optional(),
+      area: z.string().max(80).optional(),
+      returnWindowDays: z.int().min(0).max(90),
+      returnPolicy: z.string().max(160),
+      returnPolicyAr: z.string().max(160),
+      status: z.enum(["ACTIVE", "SUSPENDED"]).optional(),
+    })
+    .optional(),
   stage: z.enum(stages),
   deliveryFee: z.int().nonnegative(),
   /**

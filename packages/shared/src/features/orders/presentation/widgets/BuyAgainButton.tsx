@@ -20,7 +20,16 @@ export function BuyAgainButton({
 }) {
   const { shop, send } = useShop();
   const { t } = useLocale();
-  const line = reorderLine(shop, item, order.date);
+  // The shipment that carried this line names the seller it was bought from.
+  const shipment = (order.shipments ?? []).find((row) =>
+    row.items.some((candidate) => candidate.offerId === item.offerId),
+  );
+  const line = reorderLine(
+    shop,
+    item,
+    order.date,
+    shipment ? { supplier: shipment.supplier } : undefined,
+  );
   if (line.state !== "available") {
     return (
       <small className="reorder-note">
