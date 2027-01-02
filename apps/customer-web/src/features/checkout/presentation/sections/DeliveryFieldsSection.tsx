@@ -49,7 +49,7 @@ export function DeliveryFields({
   status: (value: LocationState) => void;
   place: (delivery: Delivery, remember: boolean) => void;
 }) {
-  const { t, label, money } = useLocale();
+  const { t, label } = useLocale();
   const { shop, send } = useShop();
   const [map, openMap] = useState(false);
   const [newId] = useState(() => crypto.randomUUID());
@@ -103,7 +103,7 @@ export function DeliveryFields({
   const [baseline, setBaseline] = useState(shop.delivery);
   const active = locations.find((a) => a.id === activeId);
   const stale = JSON.stringify(baseline) !== JSON.stringify(active);
-  const { fee, nation, town, area, rate, center } = quote(
+  const { fee, nation, town, area, center } = quote(
     shop.zones,
     country,
     city,
@@ -219,9 +219,7 @@ export function DeliveryFields({
           {cities.map((c) => (
             <div className="area-group" key={c.id}>
               <div className="between">
-                <h3>
-                  {label(c)} · <bdi>{money(c.fee)}</bdi>
-                </h3>
+                <h3>{label(c)}</h3>
                 <button
                   className="text-link"
                   aria-label={t("Choose city") + " " + label(c)}
@@ -244,7 +242,6 @@ export function DeliveryFields({
                     >
                       {a.popular && <Star size={14} />}
                       {label(a)}
-                      <small>{money(a.fee)}</small>
                     </button>
                   ))}
               </div>
@@ -435,7 +432,6 @@ export function DeliveryFields({
                   aria-label={[
                     label(z),
                     label(cities.find((c) => c.id === z.parent)!),
-                    money(z.fee),
                   ].join(" · ")}
                   aria-pressed={area?.id === z.id}
                   onClick={() =>
@@ -445,7 +441,7 @@ export function DeliveryFields({
                     )
                   }
                 >
-                  {label(z)} <bdi>{money(z.fee)}</bdi>
+                  {label(z)}
                 </button>
               ))}
             </div>
@@ -524,16 +520,13 @@ export function DeliveryFields({
           <p role="alert" className="warning">
             {t("Delivery is unavailable for this location.")}
           </p>
-        ) : (
-          rate && (
-            <div className="between zone-quote">
-              <span>
-                {t("Delivery fee")} · <bdi>{label(rate)}</bdi>
-              </span>
-              <strong>{fee === 0 ? t("Free delivery") : money(fee)}</strong>
-            </div>
-          )
-        )}
+        ) : null}
+        {/*
+          The district used to quote a fee of its own here. Delivery on this shop is charged per
+          product by the seller who owns it - the admin's for the admin's products, the supplier's
+          for theirs - and the server charges nothing for the district. A number here was a
+          leftover from a zone-priced model, in neither the delivery line nor the total.
+        */}
         <div className="location-box stack">
           <div className="between">
             <button
