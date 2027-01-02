@@ -58,14 +58,20 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * that instant, on every tree, for no reason but the clock. The dates are relative to now so the
  * window is always open and the order is still delivered.
  */
-function delivered(): Shop {
-  const shop = placed(new Date(Date.now() - 3 * DAY_MS).toISOString());
-  const at = new Date(Date.now() - 2 * DAY_MS).toISOString();
+/** Delivered `days` days ago, so a test can sit inside or outside the supplier's window. */
+function deliveredDaysAgo(days: number): Shop {
+  const shop = placed(new Date(Date.now() - (days + 1) * DAY_MS).toISOString());
+  const at = new Date(Date.now() - days * DAY_MS).toISOString();
   const id = shop.orders[0].id;
   return apply(
     apply(shop, { type: "advance", role: "admin", id, stage: "Processing", date: at }),
     { type: "advance", role: "admin", id, stage: "Shipped", date: at },
   );
+}
+
+/** Delivered two days ago: inside the supplier's 14-day return window. */
+function delivered(): Shop {
+  return deliveredDaysAgo(2);
 }
 
 /** Installs a snapshot the way the store reads one, then lets the app boot from it. */
@@ -175,6 +181,19 @@ it("opens a complaint case with its own reference", async () => {
     expect(await screen.findByText("SR-" + id + "-P1")).toBeTruthy(),
   );
   expect(await screen.findByText("Complaint")).toBeTruthy();
+});
+
+it("closes the return window once the supplier's window has passed, and offers no return", async () => {
+  // Deliberately outside the window: delivered 30 days ago against the seeded 14-day window, so
+  // this reaches the closed branch by construction rather than by the clock. It is not the
+  // cancellation window - that is the 30-minute one, tested above and a different branch.
+  const shop = deliveredDaysAgo(30);
+  install(shop);
+  mount("#/orders/" + shop.orders[0].id);
+  await screen.findByRole("heading", { name: /Order #/ });
+  expect(await screen.findByText(/Return window closed on/)).toBeTruthy();
+  expect(screen.queryByText(/Returns open until/)).toBeNull();
+  expect(screen.queryByRole("button", { name: "Request a return" })).toBeNull();
 });
 
 it("lets staff decide a return on the order board", async () => {
