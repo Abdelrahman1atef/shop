@@ -27,6 +27,18 @@ export class ProductDetailsRemoteDataSource implements ProductDetailsDataSource 
      * through `supplierById` against the book. The catalogue carries them with each offer, so
      * this is the read that fills it rather than a supplier read of its own.
      */
+    /*
+     * The store holds the grid's card for this product - one offer, the cheapest seller's. The
+     * page can show every seller's offer, so the store is given the same record: otherwise a
+     * buyer who picks the second seller gets a cart that refuses the line they can see.
+     */
+    if (answer.value.product) {
+      try {
+        store.send({ type: "product", product: answer.value.product }, store.snapshot());
+      } catch {
+        /* a store that is not ready keeps its record; the page still renders from the read */
+      }
+    }
     if (answer.value.suppliers?.length) {
       try {
         store.send({ type: "suppliers", rows: answer.value.suppliers }, store.snapshot());

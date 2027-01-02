@@ -129,6 +129,19 @@ export type Action =
     type: "suppliers";
     rows: Shop["suppliers"];
   }
+  | {
+    /**
+     * The full record a product page read, folded into the store's list for the same id.
+     *
+     * The grid's cards carry one offer each - the cheapest seller's - so the store knows a single
+     * listing per product. A page that reads the product itself knows every seller's offer, every
+     * option group and every stock. Without folding that back, the page could display a seller's
+     * offer the cart then refused, which is a buy button that does nothing and says why only after
+     * the buyer presses it.
+     */
+    type: "product";
+    product: Product;
+  }
   | { type: "favorite"; id: string }
   | { type: "follow"; supplier: string }
   | { type: "view"; id: string }
@@ -1043,6 +1056,15 @@ export function apply(current: Shop, action: Action): Shop {
     }
     case "cartClear": {
       state.cart = [];
+      break;
+    }
+    case "product": {
+      // A product whose category the store does not hold would fail the snapshot's own check on
+      // the next read, so a listing from another catalogue is not folded in.
+      if (!state.categories.some((row) => row.id === action.product.category)) break;
+      const at = state.products.findIndex((row) => row.id === action.product.id);
+      if (at === -1) state.products = [...state.products, action.product];
+      else state.products = state.products.map((row, index) => (index === at ? action.product : row));
       break;
     }
     case "suppliers": {
