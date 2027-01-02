@@ -27,6 +27,7 @@ export function orderFromApi(row: ApiOrder): Order {
     supplier: shipment.supplier.id,
     supplierName: shipment.supplier.name,
     supplierAr: shipment.supplier.ar,
+    supplierSummary: shipment.supplier,
     stage: stageOf(shipment.stage),
     deliveryFee: shipment.deliveryFee,
     // The order was priced by the shop that charged it, so the fee is neither the supplier's
