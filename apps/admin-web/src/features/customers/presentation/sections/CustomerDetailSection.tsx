@@ -142,7 +142,15 @@ export function CustomerDetailSection({
                   <span className="pill Rejected">{t("Cancelled")}</span>
                 )}
                 <span className="pill">{t(order.stage)}</span>
-                <bdi>{money(total(order.items) + (order.deliveryFee ?? 0))}</bdi>
+                <bdi>
+                  {money(
+                    total(order.items) +
+                      (order.deliveryFee ?? 0) +
+                      // The district's fee is money the buyer paid, so the row adds up to the
+                      // spend figure above it instead of falling short by that amount.
+                      (order.districtFee ?? 0),
+                  )}
+                </bdi>
               </span>
             </li>
           ))}

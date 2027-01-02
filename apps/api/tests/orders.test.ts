@@ -480,8 +480,11 @@ describe.skipIf(!url)("placing an order", () => {
     // Its own code and its own status, so a stale client is not mistaken for a changed cart.
     expect(response.statusCode).toBe(426);
     expect(response.json().code).toBe("VERSION_MISMATCH");
-    // Refused before a key was claimed and before anything was priced.
-    expect(await prisma.idempotencyKey.findUnique({ where: { key } })).toBeNull();
+    // Refused before a key was claimed and before anything was priced. The unique constraint is
+    // (key, route), so the lookup names the route rather than the key alone.
+    expect(
+      await prisma.idempotencyKey.findFirst({ where: { key, route: "POST /api/v1/orders" } }),
+    ).toBeNull();
   });
 
   it("leaves nothing behind when it refuses a checkout, and the retry runs", async () => {
@@ -501,7 +504,9 @@ describe.skipIf(!url)("placing an order", () => {
     expect(await prisma.order.count({ where: { customerId: buyer.profileId } })).toBe(ordersBefore);
     expect(await stockOf(ids.offerA)).toBe(before);
     // The key is free, so the retry runs instead of replaying the refusal.
-    expect(await prisma.idempotencyKey.findUnique({ where: { key } })).toBeNull();
+    expect(
+      await prisma.idempotencyKey.findFirst({ where: { key, route: "POST /api/v1/orders" } }),
+    ).toBeNull();
 
     const retried = await postOrder(
       orderBody([{ offerId: ids.offerA, quantity: 1 }], {
