@@ -221,11 +221,15 @@ describe("Marketplace checkout", () => {
     const nile = order.shipments!.find((shipment) => shipment.supplier === "nile-supply")!;
     expect(kelancare.deliveryFee).toBe(1500);
     expect(kelancare.feeSource).toBe("supplier");
-    expect(nile.feeSource).toBe("zone");
-    expect(nile.deliveryFee).toBeGreaterThan(0);
+    // A seller that sets no fee charges none: the district's fee is the order's own charge now,
+    // so folding it into this shipment would have charged it twice.
+    expect(nile.feeSource).toBe("none");
+    expect(nile.deliveryFee).toBe(0);
     expect(zoneFee).toBeGreaterThan(0);
-    // The order total is the sum of the shipments, never the zone fee charged again on top.
-    expect(order.deliveryFee).toBe(1500 + nile.deliveryFee);
+    // The district the order goes to carries its own fee, charged once for the address.
+    expect(order.districtFee).toBeGreaterThan(0);
+    // The order's delivery charge is the sellers' fees plus the district's fee, once.
+    expect(order.deliveryFee).toBe(1500 + (order.districtFee ?? 0));
   });
 
   it("freezes each shipment's prices and supplier on the order", () => {

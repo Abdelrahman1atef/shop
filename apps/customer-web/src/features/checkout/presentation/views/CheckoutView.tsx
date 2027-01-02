@@ -43,7 +43,7 @@ export function CheckoutView() {
   const { t, label } = useLocale();
   const { shop, send } = useShop();
   const lines = useCartLines();
-  const { gps, fee, setGps, setFee } = useCheckoutStore();
+  const { gps, fee, district, setGps, setFee } = useCheckoutStore();
   const { openCart, openOrder, openOrders } = useCheckoutRouter();
   /**
    * A storefront that sells the API's listings places its order on the API: the demo store's
@@ -224,7 +224,13 @@ export function CheckoutView() {
           data-cart-review={armed ? "true" : "false"}>
           <h2>{t("Order summary")}</h2>
           <CartLinesList lines={lines} editable={false} />
-          <CartTotals lines={lines} checkout fee={charge} />
+          <CartTotals
+            lines={lines}
+            checkout
+            fee={charge}
+            districtFee={quote?.districtFee}
+            district={district}
+          />
           <DispatchPanel suppliers={dispatch} />
           {changed && !invalid && (
             <div role="alert" className="warning stack">

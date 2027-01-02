@@ -144,6 +144,7 @@ export function projectOrder(row: OrderWithRelations): Order {
     discountTotal: Number(row.discountTotal),
     taxTotal: Number(row.taxTotal),
     deliveryFee: Number(row.deliveryFee),
+    districtFee: Number(row.districtFee),
     grandTotal: Number(row.grandTotal),
     currency: row.currency as Order["currency"],
     selfCancelUntil: row.selfCancelUntil ? row.selfCancelUntil.toISOString() : null,

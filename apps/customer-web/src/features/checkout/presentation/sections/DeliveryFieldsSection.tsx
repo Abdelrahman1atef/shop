@@ -44,7 +44,7 @@ export function DeliveryFields({
   gps,
   status,
 }: {
-  rateChanged: (fee: number | undefined) => void;
+  rateChanged: (fee: number | undefined, district: string | undefined) => void;
   gps: LocationState;
   status: (value: LocationState) => void;
   place: (delivery: Delivery, remember: boolean) => void;
@@ -115,9 +115,13 @@ export function DeliveryFields({
   const areas = shop.zones.filter(
     (z) => z.parent === town?.id && z.enabled && z.parent,
   );
+  // The summary names the district its fee belongs to, so the rate and its name travel
+  // together: a line reading ٣٥ with no district would be a number nobody can check. The name is
+  // resolved here, into a string, so the effect depends on a value rather than on a render.
+  const districtName = rate ? label(rate) : undefined;
   useEffect(() => {
-    rateChanged(stale ? undefined : fee);
-  }, [fee, stale, rateChanged]);
+    rateChanged(stale ? undefined : fee, stale ? undefined : districtName);
+  }, [fee, stale, districtName, rateChanged]);
   function selectAddress(address?: Delivery) {
     setBaseline(address);
     clearPin();

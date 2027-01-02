@@ -74,6 +74,8 @@ export const orderSchema = z.object({
   discountTotal: piastres,
   taxTotal: piastres,
   deliveryFee: piastres,
+  /** The district's delivery fee, its own amount so it can be shown and audited apart. */
+  districtFee: piastres,
   grandTotal: piastres,
   currency: z.literal("EGP"),
   selfCancelUntil: z.iso.datetime().nullable(),

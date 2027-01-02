@@ -315,7 +315,7 @@ describe.skipIf(!url)("placing an order", () => {
     const before = await stockOf(ids.offerA);
     const response = await postOrder(
       // Two of offer A: 2 × 125000 = 250000, plus the seller's own fee of 4500.
-      orderBody([{ offerId: ids.offerA, quantity: 2 }], { expectedGrandTotal: 250_000 + FEE_A }),
+      orderBody([{ offerId: ids.offerA, quantity: 2 }], { expectedGrandTotal: 250_000 + FEE_A + FEE_AREA }),
       { key: keys("main") },
     );
     expect(response.statusCode).toBe(201);
@@ -327,8 +327,10 @@ describe.skipIf(!url)("placing an order", () => {
     const order = orderSchema.parse(body.data);
     expect(order.number).toMatch(/^KC-\d{8}-[0-9A-F]{6}$/);
     expect(order.subtotal).toBe(250_000);
+    // The seller's own fee, and the district's fee as its own amount on the order.
     expect(order.deliveryFee).toBe(FEE_A);
-    expect(order.grandTotal).toBe(250_000 + FEE_A);
+    expect(order.districtFee).toBe(FEE_AREA);
+    expect(order.grandTotal).toBe(250_000 + FEE_A + FEE_AREA);
     expect(order.taxTotal).toBe(0);
     expect(order.currency).toBe("EGP");
     expect(order.stage).toBe("PROCESSING");
@@ -354,7 +356,7 @@ describe.skipIf(!url)("placing an order", () => {
     expect(stored.customerId).toBe(buyer.profileId);
     expect(stored.shipments).toHaveLength(1);
     expect(stored.lines).toHaveLength(1);
-    expect(stored.grandTotal).toBe(BigInt(250_000 + FEE_A));
+    expect(stored.grandTotal).toBe(BigInt(250_000 + FEE_A + FEE_AREA));
     expect(await stockOf(ids.offerA)).toBe(before - 2);
     const product = await prisma.product.findUniqueOrThrow({ where: { id: ids.product } });
     expect(product.sales).toBeGreaterThanOrEqual(2);
@@ -375,14 +377,14 @@ describe.skipIf(!url)("placing an order", () => {
             lineTotal: 1,
           },
         ],
-        { expectedGrandTotal: 125_000 + FEE_A },
+        { expectedGrandTotal: 125_000 + FEE_A + FEE_AREA },
       ),
       { key: keys("client-price") },
     );
     expect(response.statusCode).toBe(201);
     const order = orderSchema.parse(response.json().data);
     expect(order.subtotal).toBe(125_000);
-    expect(order.grandTotal).toBe(125_000 + FEE_A);
+    expect(order.grandTotal).toBe(125_000 + FEE_A + FEE_AREA);
     expect(order.shipments[0].lines[0].unitPrice).toBe(125_000);
     expect(order.shipments[0].lines[0].name).toBe("Order Test Composite");
   });
@@ -394,7 +396,8 @@ describe.skipIf(!url)("placing an order", () => {
           { offerId: ids.offerA, quantity: 1 },
           { offerId: ids.offerB, quantity: 1 },
         ],
-        // Seller A charges 4500; seller B charges nothing, so the area's 3500 applies.
+        // Seller A charges 4500 and seller B charges nothing; the area's 3500 is the order's own
+        // district fee, charged once for the address.
         { expectedGrandTotal: 125_000 + 130_000 + FEE_A + FEE_AREA },
       ),
       { key: keys("two-sellers") },
@@ -404,15 +407,50 @@ describe.skipIf(!url)("placing an order", () => {
     expect(order.shipments).toHaveLength(2);
     const bySeller = new Map(order.shipments.map((shipment) => [shipment.supplier.id, shipment]));
     expect(bySeller.get(ids.supplierA)?.deliveryFee).toBe(FEE_A);
-    expect(bySeller.get(ids.supplierB)?.deliveryFee).toBe(FEE_AREA);
-    expect(order.deliveryFee).toBe(FEE_A + FEE_AREA);
+    // A seller that charges no delivery fee charges none: the district's fee is the order's own
+    // charge, and folding it into this shipment would charge it twice.
+    expect(bySeller.get(ids.supplierB)?.deliveryFee).toBe(0);
+    expect(order.deliveryFee).toBe(FEE_A);
+    expect(order.districtFee).toBe(FEE_AREA);
+    expect(order.grandTotal).toBe(125_000 + 130_000 + FEE_A + FEE_AREA);
+  });
+
+  it("charges the district's fee once, as its own amount, and takes it from configuration", async () => {
+    const response = await postOrder(
+      // A body that carries its own idea of the fee: the server must price from the area's row,
+      // never from what the request says the fee is.
+      orderBody(
+        [
+          { offerId: ids.offerA, quantity: 1 },
+          { offerId: ids.offerB, quantity: 1 },
+        ],
+        {
+          expectedGrandTotal: 125_000 + 130_000 + FEE_A + FEE_AREA,
+          districtFee: 1,
+        },
+      ),
+      { key: keys("district-once") },
+    );
+    expect(response.statusCode).toBe(201);
+    const order = orderSchema.parse(response.json().data);
+
+    // Its own amount, and the amount the area carries rather than the one the body named.
+    expect(order.districtFee).toBe(FEE_AREA);
+    expect(order.grandTotal).toBe(order.subtotal + order.deliveryFee + order.districtFee);
+    // Once: what is left after the products and the sellers' fees is the district's fee, alone.
+    expect(order.grandTotal - order.subtotal - order.deliveryFee).toBe(FEE_AREA);
+    // Not once per shipment and not once per line: the shipments carry the sellers' fees only.
+    expect(order.shipments).toHaveLength(2);
+    expect(order.shipments.reduce((sum, shipment) => sum + shipment.deliveryFee, 0)).toBe(
+      order.deliveryFee,
+    );
   });
 
   it("sells a pack as the pack offer it names", async () => {
     const before = await stockOf(ids.offerPack);
     const response = await postOrder(
       orderBody([{ offerId: ids.offerPack, quantity: 1, packSize: 12 }], {
-        expectedGrandTotal: 900_000 + FEE_A,
+        expectedGrandTotal: 900_000 + FEE_A + FEE_AREA,
       }),
       { key: keys("pack") },
     );
@@ -425,7 +463,7 @@ describe.skipIf(!url)("placing an order", () => {
   it("refuses a line whose pack is not the offer's pack", async () => {
     const response = await postOrder(
       orderBody([{ offerId: ids.offerA, quantity: 1, packSize: 12 }], {
-        expectedGrandTotal: 125_000 + FEE_A,
+        expectedGrandTotal: 125_000 + FEE_A + FEE_AREA,
       }),
       { key: keys("wrong-pack") },
     );
@@ -437,7 +475,7 @@ describe.skipIf(!url)("placing an order", () => {
     const before = await prisma.address.count({ where: { customerId: other.profileId } });
     const response = await postOrder(
       orderBody([{ offerId: ids.offerA, quantity: 1 }], {
-        expectedGrandTotal: 125_000 + FEE_A,
+        expectedGrandTotal: 125_000 + FEE_A + FEE_AREA,
         rememberAddress: true,
       }),
       { who: other, key: keys("remember") },
@@ -486,7 +524,7 @@ describe.skipIf(!url)("reading an order back", () => {
       (
         await postOrder(
           orderBody([{ offerId: ids.offerA, quantity: 1 }], {
-            expectedGrandTotal: 125_000 + FEE_A,
+            expectedGrandTotal: 125_000 + FEE_A + FEE_AREA,
           }),
           { key: keys("not-yours") },
         )
@@ -521,7 +559,7 @@ describe.skipIf(!url)("what the write path refuses", () => {
   it("refuses a request without the CSRF header the cookie has to be echoed in", async () => {
     const response = await postOrder(
       orderBody([{ offerId: ids.offerA, quantity: 1 }], {
-        expectedGrandTotal: 125_000 + FEE_A,
+        expectedGrandTotal: 125_000 + FEE_A + FEE_AREA,
       }),
       { key: keys("no-csrf"), csrf: null },
     );
@@ -533,7 +571,7 @@ describe.skipIf(!url)("what the write path refuses", () => {
     const before = await orderCount();
     const response = await postOrder(
       orderBody([{ offerId: ids.offerHidden, quantity: 1 }], {
-        expectedGrandTotal: 100_000 + FEE_A,
+        expectedGrandTotal: 100_000 + FEE_A + FEE_AREA,
       }),
       { key: keys("hidden") },
     );
@@ -602,7 +640,7 @@ describe.skipIf(!url)("what the write path refuses", () => {
   it("refuses a location with no delivery fee", async () => {
     const response = await postOrder(
       orderBody([{ offerId: ids.offerA, quantity: 1 }], {
-        expectedGrandTotal: 125_000 + FEE_A,
+        expectedGrandTotal: 125_000 + FEE_A + FEE_AREA,
         address: address({ district: `Nowhere ${stamp}` }),
       }),
       { key: keys("no-zone") },
@@ -615,7 +653,7 @@ describe.skipIf(!url)("what the write path refuses", () => {
     const before = await orderCount();
     const response = await postOrder(
       orderBody([{ offerId: ids.offerA, quantity: 1 }], {
-        expectedGrandTotal: 125_000 + FEE_A,
+        expectedGrandTotal: 125_000 + FEE_A + FEE_AREA,
         paymentMethod: "TRANSFER",
       }),
       { key: keys("transfer") },
@@ -646,7 +684,7 @@ describe.skipIf(!url)("what the write path refuses", () => {
 describe.skipIf(!url)("a double submit", () => {
   it("answers the second send of one key with the first order, and creates one order", async () => {
     const body = orderBody([{ offerId: ids.offerA, quantity: 1 }], {
-      expectedGrandTotal: 125_000 + FEE_A,
+      expectedGrandTotal: 125_000 + FEE_A + FEE_AREA,
     });
     const first = await postOrder(body, { key: keys("double") });
     const second = await postOrder(body, { key: keys("double") });
@@ -664,14 +702,14 @@ describe.skipIf(!url)("a double submit", () => {
     const key = keys("reused");
     const first = await postOrder(
       orderBody([{ offerId: ids.offerA, quantity: 1 }], {
-        expectedGrandTotal: 125_000 + FEE_A,
+        expectedGrandTotal: 125_000 + FEE_A + FEE_AREA,
       }),
       { key },
     );
     expect(first.statusCode).toBe(201);
     const second = await postOrder(
       orderBody([{ offerId: ids.offerA, quantity: 2 }], {
-        expectedGrandTotal: 250_000 + FEE_A,
+        expectedGrandTotal: 250_000 + FEE_A + FEE_AREA,
       }),
       { key },
     );
@@ -681,7 +719,7 @@ describe.skipIf(!url)("a double submit", () => {
 
   it("creates one order when both sends arrive together", async () => {
     const body = orderBody([{ offerId: ids.offerA, quantity: 1 }], {
-      expectedGrandTotal: 125_000 + FEE_A,
+      expectedGrandTotal: 125_000 + FEE_A + FEE_AREA,
     });
     const [first, second] = await Promise.all([
       postOrder(body, { key: keys("race-same") }),
@@ -715,7 +753,7 @@ describe.skipIf(!url)("a response lost after the order committed", () => {
     }) as never);
 
     const body = orderBody([{ offerId: ids.offerA, quantity: 1 }], {
-      expectedGrandTotal: 125_000 + FEE_A,
+      expectedGrandTotal: 125_000 + FEE_A + FEE_AREA,
     });
     // The order committed and the response was lost. The guard finds the committed answer
     // instead of freeing the key, so the caller is answered and nothing is bought twice.
@@ -738,7 +776,7 @@ describe.skipIf(!url)("a response lost after the order committed", () => {
 describe.skipIf(!url)("a key one buyer chose and another also sent", () => {
   it("refuses the second buyer instead of answering with the first buyer's order", async () => {
     const body = orderBody([{ offerId: ids.offerA, quantity: 1 }], {
-      expectedGrandTotal: 125_000 + FEE_A,
+      expectedGrandTotal: 125_000 + FEE_A + FEE_AREA,
     });
     const mine = await postOrder(body, { who: buyer, key: keys("shared-key") });
     expect(mine.statusCode).toBe(201);
@@ -754,7 +792,7 @@ describe.skipIf(!url)("two buyers and the last unit", () => {
   it("sells it once and tells the other buyer there is none left", async () => {
     expect(await stockOf(ids.offerRace)).toBe(1);
     const body = orderBody([{ offerId: ids.offerRace, quantity: 1 }], {
-      expectedGrandTotal: 50_000 + FEE_A,
+      expectedGrandTotal: 50_000 + FEE_A + FEE_AREA,
     });
     // Two different keys, so idempotency is not what decides this: the row lock is.
     const [first, second] = await Promise.all([

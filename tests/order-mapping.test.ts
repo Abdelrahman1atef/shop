@@ -88,7 +88,8 @@ const apiOrder: ApiOrder = {
   discountTotal: 0,
   taxTotal: 35000,
   deliveryFee: 3500,
-  grandTotal: 288500,
+  districtFee: 3500,
+  grandTotal: 292000,
   currency: "EGP",
   selfCancelUntil: null,
   cancelledAt: null,
@@ -122,6 +123,8 @@ describe("ORDERS an API order on the screens", () => {
     const order = orderFromApi(apiOrder);
     expect(order.shipments?.[0].feeSource).toBe("imported");
     expect(order.deliveryFee).toBe(3500);
+    // The district's fee is its own amount on the order, not folded into the shipments' fees.
+    expect(order.districtFee).toBe(3500);
     expect(order.delivery?.district).toBe("Maadi");
     expect(order.delivery?.phone).toBe("+201010000000");
   });
