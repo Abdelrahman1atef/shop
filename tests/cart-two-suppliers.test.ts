@@ -20,17 +20,21 @@ const ZONE_FEE = 4500;
 
 function shop(): Shop {
   const base = demoShop({ products: 12 });
-  const [a, b] = base.products.filter(
+  const [a, b, c] = base.products.filter(
     (row) => row.status === "Published" && row.stock > 0 && (row.offers ?? []).length > 0,
   );
   const first = { ...(a.offers ?? [])[0], id: "offer-a", supplier: "sup-a", price: 10000, stock: 9 };
   const second = { ...(b.offers ?? [])[0], id: "offer-b", supplier: "sup-b", price: 20000, stock: 9 };
+  // A second listing from the first seller: two lines, still one seller, so a client that charged
+  // per line would come out dearer than one that charges per seller.
+  const third = { ...(c.offers ?? [])[0], id: "offer-c", supplier: "sup-a", price: 3000, stock: 9 };
   return {
     ...base,
     products: [
       { ...a, offers: [first] },
       { ...b, offers: [second] },
-      ...base.products.filter((row) => row.id !== a.id && row.id !== b.id),
+      { ...c, offers: [third] },
+      ...base.products.filter((row) => row.id !== a.id && row.id !== b.id && row.id !== c.id),
     ],
     suppliers: [
       // One seller sets its own fee, the other takes the zone's: both halves of the rule.
@@ -40,6 +44,7 @@ function shop(): Shop {
     cart: [
       { id: a.id, offerId: "offer-a", quantity: 2, options: defaults(a) },
       { id: b.id, offerId: "offer-b", quantity: 1, options: defaults(b) },
+      { id: c.id, offerId: "offer-c", quantity: 1, options: defaults(c) },
     ],
   };
 }
@@ -48,7 +53,7 @@ it("charges one delivery fee per seller and totals what the server computes", ()
   const state = shop();
   const lines = resolveCartLines(state);
   const subtotal = cartAmount(lines);
-  expect(subtotal).toBe(10000 * 2 + 20000 * 1);
+  expect(subtotal).toBe(10000 * 2 + 20000 * 1 + 3000);
 
   const quote = cartDeliveryFee(
     state.cart,
@@ -72,5 +77,7 @@ it("charges one delivery fee per seller and totals what the server computes", ()
   expect(sellers.size).toBe(2);
   expect(quote.shipments).toHaveLength(2);
   expect(quote.fee).toBe(serverFee);
-  expect(subtotal + quote.fee).toBe(10000 * 2 + 20000 * 1 + 2500 + ZONE_FEE);
+  // Per seller, not per line and not per order: 2,500 for the seller that sets its own fee and
+  // the 4,500 zone fee for the one that does not. Per line would be 9,500; per order 4,500.
+  expect(subtotal + quote.fee).toBe(10000 * 2 + 20000 * 1 + 3000 + 2500 + ZONE_FEE);
 });
