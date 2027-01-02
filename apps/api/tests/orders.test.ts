@@ -446,6 +446,28 @@ describe.skipIf(!url)("placing an order", () => {
     );
   });
 
+  it("charges the district's fee once when the same request is submitted twice", async () => {
+    const key = keys("district-replay");
+    const body = orderBody([{ offerId: ids.offerA, quantity: 1 }], {
+      expectedGrandTotal: 125_000 + FEE_A + FEE_AREA,
+    });
+    const first = await postOrder(body, { key });
+    // The retry a double click or a lost response sends: same key, same body.
+    const second = await postOrder(body, { key });
+    expect(first.statusCode).toBe(201);
+    expect(second.statusCode).toBe(201);
+    const a = orderSchema.parse(first.json().data);
+    const b = orderSchema.parse(second.json().data);
+    // The stored answer, not a second order: same id, same total, one district fee.
+    expect(b.id).toBe(a.id);
+    expect(b.grandTotal).toBe(a.grandTotal);
+    expect(b.districtFee).toBe(FEE_AREA);
+    expect(await prisma.order.count({ where: { number: a.number } })).toBe(1);
+    expect(
+      await prisma.order.count({ where: { customerId: buyer.profileId, id: a.id } }),
+    ).toBe(1);
+  });
+
   it("sells a pack as the pack offer it names", async () => {
     const before = await stockOf(ids.offerPack);
     const response = await postOrder(

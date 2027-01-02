@@ -85,3 +85,16 @@ it("counts the district's fee in what the order was worth", () => {
   expect(orderValue(order({ districtFee: undefined }))).toBe(479500 + 9500);
   expect(orderValue(order({ districtFee: 3500 }))).toBe(479500 + 9500 + 3500);
 });
+
+it("a pre-migration order keeps the district money inside its delivery line", () => {
+  // The shape the old code wrote for a fee-less seller: the area's 35 was charged inside that
+  // shipment's delivery fee, and there was no district fee column to record it in. The page must
+  // keep showing that money where it was charged, and must not invent a district line from
+  // today's settings.
+  render(<OrderItems order={order({ deliveryFee: 3500, districtFee: undefined })} />);
+  const delivery = screen.getByText("Delivery fee").parentElement;
+  expect(delivery?.textContent).toContain("35");
+  expect(screen.queryByText(/District fee/)).toBeNull();
+  // ٤٬٧٩٥ + ٣٥ = ٤٬٨٣٠, which is what the buyer paid.
+  expect(document.querySelector(".order-total")?.textContent).toContain("4,830");
+});
