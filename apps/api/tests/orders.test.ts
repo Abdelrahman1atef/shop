@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { orderSchema } from "@shop/contract/orders";
+import { ORDER_CONTRACT_VERSION, orderSchema } from "@shop/contract/orders";
 import { buildApp } from "../src/app";
 import { disconnect, db } from "../src/db";
 import { readEnv } from "../src/env";
@@ -101,6 +101,9 @@ function orderBody(
   overrides: Record<string, unknown> = {},
 ) {
   return {
+    // Every request a current client builds names the contract version it was written against;
+    // a test that wants a stale client overrides it.
+    contractVersion: ORDER_CONTRACT_VERSION,
     address: address(),
     rememberAddress: false,
     paymentMethod: "COD",
